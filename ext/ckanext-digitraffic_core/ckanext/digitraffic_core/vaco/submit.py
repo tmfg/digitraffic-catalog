@@ -21,6 +21,14 @@ VALIDATION_RULES = {
     "netex": "netex.entur",
     "gbfs": "gbfs.entur",
 }
+# netex2gtfs.entur fails without a codespace. Entur's converter puts it at the start of every
+# GTFS service_id. gtfs2netex.fintraffic has no settings: it takes the codespace
+# of the NeTEx IDs from the feed's feed_publisher_name.
+CONVERSIONS = {
+    "gtfs": {"name": "gtfs2netex.fintraffic"},
+    "netex": {"name": "netex2gtfs.entur", "config": {"codespace": "FSR"}},
+}
+CONVERSION_RULES = {format: rule["name"] for format, rule in CONVERSIONS.items()}
 SEND_FAILED = "send_failed"
 FORMAT_NAMES = {"gtfs": "GTFS", "netex": "NeTEx", "gbfs": "GBFS"}
 
@@ -42,7 +50,7 @@ def build_payload(
     dataset_label = _id_with_name(package["id"], package.get("title_translated"))
     resource_label = _id_with_name(resource["id"], resource.get("name_translated"))
 
-    return {
+    payload = {
         "url": feed_url(resource),
         "format": format,
         "name": f"{dataset_label} / {resource_label} / {FORMAT_NAMES[format]}",
@@ -55,6 +63,9 @@ def build_payload(
         "metadata": {"caller": "FINAP", "operator-name": operator_name},
         "notifications": _contact_emails(package),
     }
+    if format in CONVERSIONS:
+        payload["conversions"] = [CONVERSIONS[format]]
+    return payload
 
 
 def _id_with_name(id: str, names: Optional[dict[str, str]]) -> str:

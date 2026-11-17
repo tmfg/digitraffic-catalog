@@ -103,6 +103,51 @@ class TestPoll:
         assert validation.validation_status == "cancelled"
         assert validation.etag == '"feed-etag"'
 
+    def test_a_finished_request_stores_the_conversion_result(self):
+        validation_id = sent("entry-1")
+        client = FakeVacoClient(
+            entries={
+                "entry-1": entry(
+                    "success",
+                    {
+                        "prepare.download": "success",
+                        "gtfs.canonical": "success",
+                        "gtfs2netex.fintraffic": "warnings",
+                    },
+                )
+            }
+        )
+
+        poll_all(client)
+
+        validation = row(validation_id)
+        assert validation.complete
+        assert validation.validation_status == "success"
+        assert validation.conversion_status == "warnings"
+
+    def test_a_request_whose_conversion_is_still_running_stays_unfinished(self):
+        validation_id = sent("entry-1")
+        client = FakeVacoClient(
+            entries={
+                "entry-1": entry(
+                    "processing",
+                    {
+                        "prepare.download": "success",
+                        "netex.entur": "success",
+                        "netex2gtfs.entur": "processing",
+                    },
+                )
+            }
+        )
+
+        result = poll_all(client)
+
+        assert result.unfinished == 1
+        validation = row(validation_id)
+        assert not validation.complete
+        assert validation.validation_status == "success"
+        assert validation.conversion_status == "processing"
+
     @pytest.mark.parametrize(
         "error",
         [requests.ConnectionError("no route"), VacoApiError("GET returned 502: boom")],

@@ -2,13 +2,13 @@ import json
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 import requests
 from ckan import model
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
-from ckanext.digitraffic_core.vaco.submit import VALIDATION_RULES
+from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES, VALIDATION_RULES
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +30,8 @@ class PollOutcome:
     status: Optional[str] = None
     validation_rule: Optional[str] = None
     validation_status: Optional[str] = None
+    conversion_rule: Optional[str] = None
+    conversion_status: Optional[str] = None
     complete: bool = False
     etag: Optional[str] = None
     # Set when VACO could not be asked; the request is asked again on the next run
@@ -48,9 +50,7 @@ def poll_all(client: VacoClient) -> PollResult:
         .order_by(VacoEntry.submitted_at)
         .all()
     )
-    log.info(
-        "Polling %d unfinished VACO entries sent in the last 7 days", len(entries)
-    )
+    log.info("Polling %d unfinished VACO entries sent in the last 7 days", len(entries))
     finished = unfinished = failed = 0
     for entry in entries:
         outcome = _poll(client, entry)
@@ -81,28 +81,35 @@ def _poll(client: VacoClient, entry: VacoEntry) -> PollOutcome:
 
     outcome = _outcome_from(response.get("data") or {})
     log.info(
-        "VACO entry %s of resource %s (%s): validation %s status: %s",
+        "VACO entry %s of resource %s (%s): validation %s status: %s, conversion %s status: %s",
         entry.entry_public_id,
         entry.resource_id,
         resource_name,
         outcome.validation_rule,
         outcome.validation_status,
+        outcome.conversion_rule,
+        outcome.conversion_status,
     )
     return outcome
 
 
 def _outcome_from(vaco_entry: dict[str, Any]) -> PollOutcome:
-    """Reads the validation's state from VACO's entry."""
+    """Reads the state of the validation and the conversion from VACO's entry."""
     tasks = {
         task.get("name"): task.get("status") for task in vaco_entry.get("tasks") or []
     }
     status = vaco_entry.get("status")
+    # VACO changes the entry's status from "received" or "processing" only after both the
+    # validation and the conversion have finished
     complete = status not in UNFINISHED_STATUSES
-    validation_rule = _validation_rule(tasks)
+    validation_rule = _first_rule(VALIDATION_RULES.values(), tasks)
+    conversion_rule = _first_rule(CONVERSION_RULES.values(), tasks)
     return PollOutcome(
         status=status,
         validation_rule=validation_rule,
         validation_status=tasks.get(validation_rule),
+        conversion_rule=conversion_rule,
+        conversion_status=tasks.get(conversion_rule),
         complete=complete,
         # VACO sets the feed's ETag only after downloading it
         etag=vaco_entry.get("etag") if complete else None,
@@ -118,6 +125,7 @@ def _save(entry: VacoEntry, outcome: PollOutcome) -> None:
     entry.error = None
     entry.status = outcome.status
     entry.validation_status = outcome.validation_status
+    entry.conversion_status = outcome.conversion_status
     entry.complete = outcome.complete
     if outcome.complete:
         entry.etag = outcome.etag
@@ -131,5 +139,5 @@ def _english_name(resource_id: str) -> str:
     return (names or {}).get("en") or "no English name"
 
 
-def _validation_rule(tasks: dict[str, Any]) -> Optional[str]:
-    return next((rule for rule in VALIDATION_RULES.values() if rule in tasks), None)
+def _first_rule(rules: Iterable[str], tasks: dict[str, Any]) -> Optional[str]:
+    return next((rule for rule in rules if rule in tasks), None)

@@ -70,6 +70,7 @@ class TestSubmit:
                 "context": gtfs["id"],
                 "metadata": metadata,
                 "notifications": ["foo@example.com"],
+                "conversions": [{"name": "gtfs2netex.fintraffic"}],
             },
             {
                 "url": "https://feed.example/netex.zip",
@@ -80,6 +81,9 @@ class TestSubmit:
                 "context": netex["id"],
                 "metadata": metadata,
                 "notifications": ["foo@example.com"],
+                "conversions": [
+                    {"name": "netex2gtfs.entur", "config": {"codespace": "FSR"}}
+                ],
             },
             {
                 "url": "https://feed.example/gbfs.json",
