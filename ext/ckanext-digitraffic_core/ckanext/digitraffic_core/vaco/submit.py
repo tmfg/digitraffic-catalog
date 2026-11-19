@@ -121,7 +121,7 @@ def _submit(
     payload: dict[str, Any],
 ) -> bool:
     submitted_at = datetime.now(timezone.utc)
-    log.info(
+    log.debug(
         "Sending resource %s of dataset %s (%s) to %s",
         resource["id"],
         package["name"],
@@ -147,7 +147,7 @@ def _submit(
     else:
         links = response.get("links") or {}
         magic_link = ((links.get("refs") or {}).get("magic") or {}).get("href")
-        log.info(
+        log.debug(
             "Sent resource %s to VACO as entry %s, status is %s, results at %s",
             resource["id"],
             data["publicId"],

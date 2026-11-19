@@ -67,7 +67,7 @@ class VacoClient:
             body = response.json()
         except ValueError:
             body = None
-        log.info("%s %s returned %s", method, url, response.status_code)
+        log.debug("%s %s returned %s", method, url, response.status_code)
         log.debug(
             "%s %s answer: %s", method, url, body if body is not None else response.text
         )
