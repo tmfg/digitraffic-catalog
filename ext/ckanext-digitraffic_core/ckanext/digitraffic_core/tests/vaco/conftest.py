@@ -1,3 +1,4 @@
+import hashlib
 from typing import Any, Optional
 
 import pytest
@@ -69,9 +70,13 @@ class FakeConvertedFiles:
         self.stored: list[tuple[str, str, bytes]] = []
         self._error = error
 
-    def store(self, resource_id: str, conversion: str, path: str) -> StoredFile:
+    def store(self, resource_id: str, file_name: str, path: str) -> StoredFile:
         if self._error:
             raise self._error
         with open(path, "rb") as file:
-            self.stored.append((resource_id, conversion, file.read()))
-        return StoredFile(f"{resource_id}/{conversion}.zip", "checksum")
+            content = file.read()
+        self.stored.append((resource_id, file_name, content))
+        return StoredFile(
+            f"converted-files/{resource_id}/{file_name}",
+            hashlib.sha256(content).hexdigest(),
+        )

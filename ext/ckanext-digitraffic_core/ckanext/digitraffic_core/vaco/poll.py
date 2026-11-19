@@ -9,9 +9,11 @@ from typing import Any, Iterable, Optional
 import requests
 from botocore.exceptions import BotoCoreError, ClientError
 from ckan import model
+from ckan.plugins import toolkit
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
+from ckanext.digitraffic_core.vaco.converted_resources import converted_file_name
 from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES, VALIDATION_RULES
 
 log = logging.getLogger(__name__)
@@ -153,18 +155,18 @@ def _store_conversion(
     outcome: PollOutcome,
 ) -> StoredConversion:
     try:
+        file_name = converted_file_name(entry.resource_id, outcome.conversion_rule)
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "result.zip")
             client.download_result(outcome.conversion_result_href, path)
-            stored = converted_files.store(
-                entry.resource_id, outcome.conversion_rule, path
-            )
+            stored = converted_files.store(entry.resource_id, file_name, path)
     except (
         requests.RequestException,
         VacoApiError,
         BotoCoreError,
         ClientError,
         OSError,
+        toolkit.ObjectNotFound,
     ) as e:
         log.exception(
             "Storing the %s result of VACO entry %s failed",

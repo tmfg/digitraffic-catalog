@@ -3,18 +3,23 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import requests
 from ckan import model
+from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
+from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
+    create_dataset,
+)
 from ckanext.digitraffic_core.tests.vaco.conftest import (
     FakeConvertedFiles,
     FakeVacoClient,
 )
+from ckanext.digitraffic_core.tests.vaco.test_submit import resource
 from ckanext.digitraffic_core.vaco.client import VacoApiError
 from ckanext.digitraffic_core.vaco.poll import poll_all
 
 
-def sent(public_id, submitted_at=None, complete=False):
+def sent(public_id, submitted_at=None, complete=False, resource_id=None):
     validation = VacoEntry(
-        f"resource-of-{public_id}",
+        resource_id or f"resource-of-{public_id}",
         "package-id",
         submitted_at or datetime.now(timezone.utc),
         entry_public_id=public_id,
@@ -24,6 +29,15 @@ def sent(public_id, submitted_at=None, complete=False):
     model.Session.add(validation)
     model.Session.commit()
     return validation.id
+
+
+def gtfs_resource():
+    organization = factories.Organization()
+    dataset = create_dataset(
+        organization,
+        resources=[resource("https://feed.example/gtfs.zip", "gtfs", "GTFS")],
+    )
+    return dataset["resources"][0]
 
 
 def entry(status, tasks, etag=None):
@@ -158,8 +172,10 @@ class TestPoll:
         assert validation.validation_status == "success"
         assert validation.conversion_status == "processing"
 
+    @pytest.mark.usefixtures("clean_index")
     def test_a_finished_conversion_is_stored(self):
-        validation_id = sent("entry-1")
+        source = gtfs_resource()
+        validation_id = sent("entry-1", resource_id=source["id"])
         result_href = "https://vaco.example/packages/entry-1/gtfs2netex.fintraffic/result"
         client = FakeVacoClient(
             entries={"entry-1": entry("success", CONVERTED_TASKS)},
@@ -171,13 +187,16 @@ class TestPoll:
         result = poll_all(client, converted_files)
 
         assert result.finished == 1
-        assert converted_files.stored == [
-            ("resource-of-entry-1", "gtfs2netex.fintraffic", b"netex zip")
-        ]
+        organization = helpers.call_action(
+            "package_show", id=source["package_id"]
+        )["organization"]["name"]
+        file_name = f"{organization}_{source['package_id']}_{source['id']}_netex.zip"
+        assert converted_files.stored == [(source["id"], file_name, b"netex zip")]
         validation = row(validation_id)
         assert validation.complete
-        assert validation.converted_file_checksum == "checksum"
+        assert validation.converted_file_checksum
 
+    @pytest.mark.usefixtures("clean_index")
     @pytest.mark.parametrize(
         "download, store_error",
         [
@@ -188,7 +207,8 @@ class TestPoll:
     def test_a_conversion_that_could_not_be_stored_is_tried_again(
         self, download, store_error
     ):
-        validation_id = sent("entry-1")
+        source = gtfs_resource()
+        validation_id = sent("entry-1", resource_id=source["id"])
         result_href = "https://vaco.example/packages/entry-1/gtfs2netex.fintraffic/result"
         client = FakeVacoClient(
             entries={"entry-1": entry("success", CONVERTED_TASKS)},

@@ -8,6 +8,9 @@ import boto3
 log = logging.getLogger(__name__)
 
 
+KEY_PREFIX = "converted-files"
+
+
 @dataclass(frozen=True)
 class StoredFile:
     key: str
@@ -21,12 +24,14 @@ class ConvertedFiles:
         self._bucket = bucket
         self._s3 = s3 or boto3.client("s3")
 
-    def store(self, resource_id: str, conversion: str, path: str) -> StoredFile:
+    def store(self, resource_id: str, file_name: str, path: str) -> StoredFile:
         """Stores the file at `path` as the latest conversion of the resource.
 
-        Each resource and conversion has one fixed key, so the file's address stays the same.
+        Each resource has its own folder, so the file's address stays the same from one conversion
+        to the next.
         """
-        key = f"{resource_id}/{conversion}.zip"
+        # CloudFront serves the bucket under the same path on the catalog's own address
+        key = f"{KEY_PREFIX}/{resource_id}/{file_name}"
         self._s3.upload_file(
             path, self._bucket, key, ExtraArgs={"ContentType": "application/zip"}
         )
