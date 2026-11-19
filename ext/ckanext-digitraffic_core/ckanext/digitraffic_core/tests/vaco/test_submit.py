@@ -82,7 +82,7 @@ class TestSubmit:
                 "metadata": metadata,
                 "notifications": ["foo@example.com"],
                 "conversions": [
-                    {"name": "netex2gtfs.entur", "config": {"codespace": "FSR"}}
+                    {"name": "netex2gtfs.entur", "config": {"codespace": "FTG"}}
                 ],
             },
             {

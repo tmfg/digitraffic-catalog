@@ -21,12 +21,11 @@ VALIDATION_RULES = {
     "netex": "netex.entur",
     "gbfs": "gbfs.entur",
 }
-# netex2gtfs.entur fails without a codespace. Entur's converter puts it at the start of every
-# GTFS service_id. gtfs2netex.fintraffic has no settings: it takes the codespace
-# of the NeTEx IDs from the feed's feed_publisher_name.
+# codespace is currently a required parameter for NeTEx->GTFS conversions,
+# but in the future it should be assigned by VACO
 CONVERSIONS = {
     "gtfs": {"name": "gtfs2netex.fintraffic"},
-    "netex": {"name": "netex2gtfs.entur", "config": {"codespace": "FSR"}},
+    "netex": {"name": "netex2gtfs.entur", "config": {"codespace": "FTG"}},
 }
 CONVERSION_RULES = {format: rule["name"] for format, rule in CONVERSIONS.items()}
 SEND_FAILED = "send_failed"

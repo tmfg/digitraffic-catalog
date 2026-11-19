@@ -8,6 +8,7 @@ import click
 from ckan import model
 from ckan.plugins import toolkit
 from ckanext.digitraffic_core.vaco.client import VacoClient
+from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
 from ckanext.digitraffic_core.vaco.login import TrivoreLogin
 from ckanext.digitraffic_core.vaco.poll import poll_all
 from ckanext.digitraffic_core.vaco.submit import submit_all
@@ -20,6 +21,7 @@ API_BASE_URL = "ckanext.digitraffic_core.vaco.api_base_url"
 TOKEN_URL = "ckanext.digitraffic_core.vaco.token_url"
 CLIENT_ID = "ckanext.digitraffic_core.vaco.client_id"
 CLIENT_SECRET = "ckanext.digitraffic_core.vaco.client_secret"
+CONVERTED_FILES_BUCKET = "ckanext.digitraffic_core.vaco.converted_files_bucket"
 
 
 @click.group(name="digitraffic-vaco", short_help="Validate resources in VACO")
@@ -66,7 +68,7 @@ def poll():
             if not started:
                 return
             started_at = time.monotonic()
-            result = poll_all(client)
+            result = poll_all(client, _converted_files())
         log.info(
             "VACO poll done in %.1f s: finished %d, still in progress %d, failed to poll %d",
             time.monotonic() - started_at,
@@ -111,6 +113,14 @@ def _only_run(command: str) -> Generator[bool, None, None]:
                     text("SELECT pg_advisory_unlock(hashtext(:command))"),
                     {"command": command},
                 )
+
+
+def _converted_files() -> Optional[ConvertedFiles]:
+    bucket = toolkit.config.get(CONVERTED_FILES_BUCKET)
+    if not bucket:
+        log.info("Converted files are not stored (%s is not set)", CONVERTED_FILES_BUCKET)
+        return None
+    return ConvertedFiles(bucket)
 
 
 def _vaco_client() -> Optional[VacoClient]:

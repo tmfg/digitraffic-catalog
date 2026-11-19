@@ -30,3 +30,7 @@ groups:
       - key: ckanext.digitraffic_core.vaco.client_secret
         description: >-
           The catalog's client secret in Trivore ID.
+      - key: ckanext.digitraffic_core.vaco.converted_files_bucket
+        description: >-
+          Name of the S3 bucket where the poll job stores the GTFS and NeTEx files VACO has
+          converted. When not set, the poll job does not store them.

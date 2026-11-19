@@ -121,3 +121,57 @@ class TestVacoClient:
         client.queue_create({})
 
         assert sleeps == [pytest.approx(5.2)]
+
+
+class FakeDownload:
+    def __init__(self, status_code: int, content: bytes = b""):
+        self.status_code = status_code
+        self.ok = 200 <= status_code < 400
+        self._content = content
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def iter_content(self, chunk_size):
+        for start in range(0, len(self._content), chunk_size):
+            yield self._content[start : start + chunk_size]
+
+
+class TestDownloadResult:
+    def test_writes_the_file_with_the_login_header(self, monkeypatch, tmp_path):
+        calls = []
+
+        def fake_get(url, **kwargs):
+            calls.append({"url": url, **kwargs})
+            return FakeDownload(200, b"converted zip")
+
+        monkeypatch.setattr(client_module.requests, "get", fake_get)
+        client = VacoClient(
+            "https://vaco.example", fixed_token, seconds_between_calls=0
+        )
+        destination = tmp_path / "result.zip"
+
+        client.download_result(
+            "https://vaco.example/packages/abc/gtfs2netex.fintraffic/result",
+            str(destination),
+        )
+
+        assert destination.read_bytes() == b"converted zip"
+        assert calls[0]["headers"] == {"Authorization": "Bearer test-token"}
+
+    def test_an_error_answer_raises(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(
+            client_module.requests, "get", lambda url, **kwargs: FakeDownload(404)
+        )
+        client = VacoClient(
+            "https://vaco.example", fixed_token, seconds_between_calls=0
+        )
+
+        with pytest.raises(VacoApiError):
+            client.download_result(
+                "https://vaco.example/packages/abc/gtfs2netex.fintraffic/result",
+                str(tmp_path / "result.zip"),
+            )

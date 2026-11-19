@@ -1,13 +1,17 @@
 import json
 import logging
+import os
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Optional
 
 import requests
+from botocore.exceptions import BotoCoreError, ClientError
 from ckan import model
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
+from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
 from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES, VALIDATION_RULES
 
 log = logging.getLogger(__name__)
@@ -32,14 +36,28 @@ class PollOutcome:
     validation_status: Optional[str] = None
     conversion_rule: Optional[str] = None
     conversion_status: Optional[str] = None
+    # Address of the converted file, when VACO made one
+    conversion_result_href: Optional[str] = None
     complete: bool = False
     etag: Optional[str] = None
     # Set when VACO could not be asked; the request is asked again on the next run
     error: Optional[str] = None
 
 
-def poll_all(client: VacoClient) -> PollResult:
-    """Ask VACO for the state of every unfinished validation request sent in the last 7 days."""
+@dataclass(frozen=True)
+class StoredConversion:
+    """The result of storing a converted file in the bucket."""
+
+    checksum: Optional[str] = None
+    # Set when the file could not be downloaded or stored; the request is asked again on the next run
+    error: Optional[str] = None
+
+
+def poll_all(
+    client: VacoClient, converted_files: Optional[ConvertedFiles]
+) -> PollResult:
+    """Ask VACO for the state of every unfinished validation request sent in the last 7 days,
+    and store the files of finished conversions when `converted_files` is given."""
     entries = (
         model.Session.query(VacoEntry)
         .filter(
@@ -54,9 +72,16 @@ def poll_all(client: VacoClient) -> PollResult:
     finished = unfinished = failed = 0
     for entry in entries:
         outcome = _poll(client, entry)
-        _save(entry, outcome)
+        stored = None
+        if (
+            converted_files is not None
+            and outcome.complete
+            and outcome.conversion_result_href
+        ):
+            stored = _store_conversion(client, converted_files, entry, outcome)
+        _save(entry, outcome, stored)
         model.Session.commit()
-        if outcome.error is not None:
+        if outcome.error is not None or (stored and stored.error is not None):
             failed += 1
         elif outcome.complete:
             finished += 1
@@ -79,7 +104,7 @@ def _poll(client: VacoClient, entry: VacoEntry) -> PollOutcome:
         log.exception("Polling VACO entry %s failed", entry.entry_public_id)
         return PollOutcome(error=str(e))
 
-    outcome = _outcome_from(response.get("data") or {})
+    outcome = _outcome_from(response.get("data") or {}, response.get("links") or {})
     log.info(
         "VACO entry %s of resource %s (%s): validation %s status: %s, conversion %s status: %s",
         entry.entry_public_id,
@@ -93,7 +118,7 @@ def _poll(client: VacoClient, entry: VacoEntry) -> PollOutcome:
     return outcome
 
 
-def _outcome_from(vaco_entry: dict[str, Any]) -> PollOutcome:
+def _outcome_from(vaco_entry: dict[str, Any], links: dict[str, Any]) -> PollOutcome:
     """Reads the state of the validation and the conversion from VACO's entry."""
     tasks = {
         task.get("name"): task.get("status") for task in vaco_entry.get("tasks") or []
@@ -110,16 +135,55 @@ def _outcome_from(vaco_entry: dict[str, Any]) -> PollOutcome:
         validation_status=tasks.get(validation_rule),
         conversion_rule=conversion_rule,
         conversion_status=tasks.get(conversion_rule),
+        conversion_result_href=(
+            ((links.get(conversion_rule) or {}).get("result") or {}).get("href")
+            if conversion_rule
+            else None
+        ),
         complete=complete,
         # VACO sets the feed's ETag only after downloading it
         etag=vaco_entry.get("etag") if complete else None,
     )
 
 
-def _save(entry: VacoEntry, outcome: PollOutcome) -> None:
+def _store_conversion(
+    client: VacoClient,
+    converted_files: ConvertedFiles,
+    entry: VacoEntry,
+    outcome: PollOutcome,
+) -> StoredConversion:
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "result.zip")
+            client.download_result(outcome.conversion_result_href, path)
+            stored = converted_files.store(
+                entry.resource_id, outcome.conversion_rule, path
+            )
+    except (
+        requests.RequestException,
+        VacoApiError,
+        BotoCoreError,
+        ClientError,
+        OSError,
+    ) as e:
+        log.exception(
+            "Storing the %s result of VACO entry %s failed",
+            outcome.conversion_rule,
+            entry.entry_public_id,
+        )
+        return StoredConversion(error=str(e))
+    return StoredConversion(checksum=stored.checksum)
+
+
+def _save(
+    entry: VacoEntry, outcome: PollOutcome, stored: Optional[StoredConversion]
+) -> None:
+    # On either error, the last known state is kept, so the next run asks again
     if outcome.error is not None:
-        # Keeps the last known state, so the next run asks again
         entry.error = outcome.error
+        return
+    if stored is not None and stored.error is not None:
+        entry.error = stored.error
         return
     entry.polled_at = datetime.now(timezone.utc)
     entry.error = None
@@ -129,6 +193,8 @@ def _save(entry: VacoEntry, outcome: PollOutcome) -> None:
     entry.complete = outcome.complete
     if outcome.complete:
         entry.etag = outcome.etag
+    if stored and stored.checksum:
+        entry.converted_file_checksum = stored.checksum
 
 
 def _english_name(resource_id: str) -> str:

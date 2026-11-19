@@ -16,7 +16,6 @@ from ckanext.digitraffic_core.model.mobility_theme import MOBILITY_THEME_TREE
 from ckanext.digitraffic_core.model.network_coverage import NetworkCoverage
 from ckanext.digitraffic_core.model.transport_mode import TransportMode
 
-
 CONTACT_POINT = {
     "contact_point_type": "http://www.w3.org/2006/vcard/ns#Organization",
     "fn": "Foo Bar",
@@ -224,7 +223,9 @@ class TestDatasetValidators:
             update(user["name"], [{"organization": member_organization["id"]}])
 
         updated_dataset = update(user["name"], [{"organization": organization["id"]}])
-        assert updated_dataset["rights_holder"] == [{"organization": organization["id"]}]
+        assert updated_dataset["rights_holder"] == [
+            {"organization": organization["id"]}
+        ]
 
         updated_dataset = update(
             sysadmin["name"], [{"organization": member_organization["id"]}]

@@ -203,13 +203,19 @@ def rights_holder_organization_validator(value: Any, context: Context):
     if not value:
         return value
     organization = model.Group.get(value)
-    if not organization or not organization.is_organization or organization.state != "active":
+    if (
+        not organization
+        or not organization.is_organization
+        or organization.state != "active"
+    ):
         raise toolkit.Invalid(_("Organization does not exist"))
     package = context.get("package")
     if package is not None:
         # Keeps rights holders added earlier by users of other organisations
         stored_rights_holders = json.loads(package.extras.get("rights_holder") or "[]")
-        if organization.id in {rights_holder.get("organization") for rights_holder in stored_rights_holders}:
+        if organization.id in {
+            rights_holder.get("organization") for rights_holder in stored_rights_holders
+        }:
             return organization.id
     if context.get("ignore_auth"):
         return organization.id
@@ -289,9 +295,7 @@ def keep_stored_extras_value(key, data, errors, context):
 
 
 def contact_point_required_validator(key, data, errors, context):
-    has_contact_point = any(
-        len(k) == 3 and k[0] == "contact_point" for k in data
-    )
+    has_contact_point = any(len(k) == 3 and k[0] == "contact_point" for k in data)
     if not has_contact_point:
         errors.setdefault(("contact_point",), []).append(
             _("At least one contact point is required")

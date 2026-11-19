@@ -40,6 +40,19 @@ class VacoClient:
         """The current state of a validation request. Returns `{data, error, links}`."""
         return self._request("GET", f"{self.queue_url}/{public_id}")
 
+    def download_result(self, href: str, destination: str) -> None:
+        """Downloads a file VACO made, such as a converted feed, to the path `destination`."""
+        self._wait_for_turn()
+        with requests.get(
+            href, headers=self._auth_header(), timeout=self._timeout, stream=True
+        ) as response:
+            log.info("GET %s returned %s", href, response.status_code)
+            if not response.ok:
+                raise VacoApiError(f"GET {href} returned {response.status_code}")
+            with open(destination, "wb") as file:
+                for chunk in response.iter_content(chunk_size=1024 * 1024):
+                    file.write(chunk)
+
     def _request(self, method: str, url: str, **kwargs: Any) -> dict[str, Any]:
         self._wait_for_turn()
         log.debug("%s %s request body: %s", method, url, kwargs.get("json"))

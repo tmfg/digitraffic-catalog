@@ -4,7 +4,10 @@ import pytest
 import requests
 from ckan import model
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
-from ckanext.digitraffic_core.tests.vaco.conftest import FakeVacoClient
+from ckanext.digitraffic_core.tests.vaco.conftest import (
+    FakeConvertedFiles,
+    FakeVacoClient,
+)
 from ckanext.digitraffic_core.vaco.client import VacoApiError
 from ckanext.digitraffic_core.vaco.poll import poll_all
 
@@ -38,6 +41,13 @@ def row(validation_id):
     return model.Session.get(VacoEntry, validation_id)
 
 
+CONVERTED_TASKS = {
+    "prepare.download": "success",
+    "gtfs.canonical": "success",
+    "gtfs2netex.fintraffic": "success",
+}
+
+
 @pytest.mark.usefixtures("vaco_table")
 class TestPoll:
     def test_a_finished_request_stores_the_validation_result_and_etag(self):
@@ -52,7 +62,7 @@ class TestPoll:
             }
         )
 
-        result = poll_all(client)
+        result = poll_all(client, FakeConvertedFiles())
 
         assert (result.finished, result.unfinished, result.failed) == (1, 0, 0)
         validation = row(validation_id)
@@ -74,7 +84,7 @@ class TestPoll:
             }
         )
 
-        result = poll_all(client)
+        result = poll_all(client, FakeConvertedFiles())
 
         assert (result.finished, result.unfinished) == (0, 1)
         validation = row(validation_id)
@@ -95,7 +105,7 @@ class TestPoll:
             }
         )
 
-        poll_all(client)
+        poll_all(client, FakeConvertedFiles())
 
         validation = row(validation_id)
         assert validation.complete
@@ -118,7 +128,7 @@ class TestPoll:
             }
         )
 
-        poll_all(client)
+        poll_all(client, FakeConvertedFiles())
 
         validation = row(validation_id)
         assert validation.complete
@@ -140,13 +150,92 @@ class TestPoll:
             }
         )
 
-        result = poll_all(client)
+        result = poll_all(client, FakeConvertedFiles())
 
         assert result.unfinished == 1
         validation = row(validation_id)
         assert not validation.complete
         assert validation.validation_status == "success"
         assert validation.conversion_status == "processing"
+
+    def test_a_finished_conversion_is_stored(self):
+        validation_id = sent("entry-1")
+        result_href = "https://vaco.example/packages/entry-1/gtfs2netex.fintraffic/result"
+        client = FakeVacoClient(
+            entries={"entry-1": entry("success", CONVERTED_TASKS)},
+            links={"entry-1": {"gtfs2netex.fintraffic": {"result": {"href": result_href}}}},
+            results={result_href: b"netex zip"},
+        )
+        converted_files = FakeConvertedFiles()
+
+        result = poll_all(client, converted_files)
+
+        assert result.finished == 1
+        assert converted_files.stored == [
+            ("resource-of-entry-1", "gtfs2netex.fintraffic", b"netex zip")
+        ]
+        validation = row(validation_id)
+        assert validation.complete
+        assert validation.converted_file_checksum == "checksum"
+
+    @pytest.mark.parametrize(
+        "download, store_error",
+        [
+            (VacoApiError("GET returned 404"), None),
+            (b"netex zip", OSError("bucket not reachable")),
+        ],
+    )
+    def test_a_conversion_that_could_not_be_stored_is_tried_again(
+        self, download, store_error
+    ):
+        validation_id = sent("entry-1")
+        result_href = "https://vaco.example/packages/entry-1/gtfs2netex.fintraffic/result"
+        client = FakeVacoClient(
+            entries={"entry-1": entry("success", CONVERTED_TASKS)},
+            links={"entry-1": {"gtfs2netex.fintraffic": {"result": {"href": result_href}}}},
+            results={result_href: download},
+        )
+
+        result = poll_all(client, FakeConvertedFiles(error=store_error))
+
+        assert result.failed == 1
+        validation = row(validation_id)
+        assert not validation.complete
+        assert validation.error
+        assert validation.converted_file_checksum is None
+
+    def test_a_finished_conversion_completes_without_storing_when_there_is_no_bucket(
+        self,
+    ):
+        validation_id = sent("entry-1")
+        result_href = "https://vaco.example/packages/entry-1/gtfs2netex.fintraffic/result"
+        client = FakeVacoClient(
+            entries={"entry-1": entry("success", CONVERTED_TASKS)},
+            links={"entry-1": {"gtfs2netex.fintraffic": {"result": {"href": result_href}}}},
+        )
+
+        result = poll_all(client, None)
+
+        assert result.finished == 1
+        assert client.downloaded == []
+        assert row(validation_id).complete
+
+    def test_nothing_is_stored_when_vaco_made_no_file(self):
+        validation_id = sent("entry-1")
+        client = FakeVacoClient(
+            entries={
+                "entry-1": entry(
+                    "failed",
+                    {"gtfs.canonical": "success", "gtfs2netex.fintraffic": "failed"},
+                )
+            }
+        )
+        converted_files = FakeConvertedFiles()
+
+        poll_all(client, converted_files)
+
+        assert converted_files.stored == []
+        assert row(validation_id).complete
 
     @pytest.mark.parametrize(
         "error",
@@ -155,7 +244,9 @@ class TestPoll:
     def test_a_failed_poll_is_tried_again_on_the_next_run(self, error):
         validation_id = sent("entry-1")
 
-        result = poll_all(FakeVacoClient(entries={"entry-1": error}))
+        result = poll_all(
+            FakeVacoClient(entries={"entry-1": error}), FakeConvertedFiles()
+        )
 
         assert result.failed == 1
         validation = row(validation_id)
@@ -180,6 +271,6 @@ class TestPoll:
             entries={"recent": entry("processing", {"gtfs.canonical": "processing"})}
         )
 
-        poll_all(client)
+        poll_all(client, FakeConvertedFiles())
 
         assert client.fetched == ["recent"]
