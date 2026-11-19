@@ -9,6 +9,7 @@ import ckanext.digitraffic_core.actions.group as group_actions
 import ckanext.digitraffic_core.actions.organization as organization_actions
 import ckanext.digitraffic_core.actions.package as package_actions
 import ckanext.digitraffic_core.actions.user as user_actions
+import ckanext.digitraffic_core.auth.resource as resource_auth
 import ckanext.digitraffic_core.auth.user as user_auth
 from ckan.lib.plugins import DefaultTranslation
 from ckanext.digitraffic_core.helpers.helpers import helpers
@@ -172,6 +173,11 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "user_update": user_auth.user_update,
             "user_list": user_auth.user_list,
             "member_list": user_auth.member_list,
+            "resource_update": resource_auth.resource_update,
+            "resource_delete": resource_auth.resource_delete,
+            "resource_view_create": resource_auth.resource_view_create,
+            "resource_view_update": resource_auth.resource_view_update,
+            "resource_view_delete": resource_auth.resource_view_delete,
         }
 
     def get_helpers(self):

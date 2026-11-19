@@ -37,8 +37,20 @@ def as_user(user, action, **data):
     )
 
 
+def resources_of(package_id):
+    return helpers.call_action("package_show", id=package_id)["resources"]
+
+
 @pytest.mark.usefixtures("vaco_table", "clean_index", "with_plugins")
 class TestConvertedResource:
+    def test_an_editor_cannot_change_or_delete_it(self, editor_and_dataset):
+        editor, _, _, converted_id = editor_and_dataset
+
+        with pytest.raises(toolkit.NotAuthorized):
+            as_user(editor, "resource_patch", id=converted_id, url="https://x.example")
+        with pytest.raises(toolkit.NotAuthorized):
+            as_user(editor, "resource_delete", id=converted_id)
+
     def test_an_editor_cannot_mark_a_resource_as_converted(self, editor_and_dataset):
         editor, _, source_id, _ = editor_and_dataset
 
@@ -46,6 +58,29 @@ class TestConvertedResource:
             as_user(editor, "resource_patch", id=source_id, converted_from="other")
 
         assert "converted_from" in str(error.value.error_dict)
+
+    def test_a_dataset_save_by_an_editor_keeps_it(self, editor_and_dataset):
+        editor, package_id, source_id, converted_id = editor_and_dataset
+        package = helpers.call_action("package_show", id=package_id)
+        source = next(r for r in package["resources"] if r["id"] == source_id)
+
+        as_user(
+            editor,
+            "package_update",
+            **{**package, "notes_translated": {"en": "Changed"}, "resources": [source]},
+        )
+
+        assert converted_id in [r["id"] for r in resources_of(package_id)]
+        shown = helpers.call_action("package_show", id=package_id)
+        assert shown["notes_translated"]["en"] == "Changed"
+
+    def test_a_sysadmin_can_delete_it(self, editor_and_dataset):
+        _, package_id, _, converted_id = editor_and_dataset
+        sysadmin = factories.Sysadmin()
+
+        as_user(sysadmin, "resource_delete", id=converted_id)
+
+        assert converted_id not in [r["id"] for r in resources_of(package_id)]
 
     def test_it_is_sent_for_validation_but_not_converted_again(self):
         payload = build_payload(

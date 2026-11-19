@@ -29,7 +29,7 @@
     </a>
 </li>
 {% endif %}
-{% if can_edit %}
+{% if can_edit and h.check_access('resource_update', {'id': res.id}) %}
     <li>{% link_for _('Edit resource'), named_route=pkg.type ~ '_resource.edit', id=pkg.name, resource_id=res.id, class_='dropdown-item', icon='pencil' %}</li>
     {% block resource_item_explore_inner scoped %}{% endblock %}
 {% endif %}

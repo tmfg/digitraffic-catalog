@@ -1238,6 +1238,9 @@ msgstr "Endast en systemadministratör kan ange eller ändra denna identifierare
 msgid "Only a system administrator can set this field."
 msgstr "Endast en systemadministratör kan ange detta fält."
 
+msgid "This resource is created automatically and cannot be edited."
+msgstr "Denna distribution har skapats automatiskt och kan inte redigeras."
+
 #: ckanext/digitraffic_core/validators/organization_validators.py:179
 msgid "The Finnish EUID does not match the Y-tunnus."
 msgstr "Det finska EUID:t motsvarar inte FO-numret."

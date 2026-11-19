@@ -1,4 +1,5 @@
 from typing import Callable
+from ckan import authz
 from ckan.types import ActionResult, Context, DataDict, Schema
 import ckan.plugins.toolkit as toolkit
 import uuid
@@ -13,6 +14,40 @@ log = logging.getLogger(__name__)
 _CREATE_KEY_VALUE = str(uuid.uuid4())
 
 
+def _with_converted_resources(context: Context, data_dict: DataDict) -> list:
+    """
+    The resources to store in a dataset save, with the VACO-converted resources protected.
+
+    A dataset save (package_update, and package_revise which calls it) replaces the dataset's
+    whole list of resources, and CKAN checks only that the user may update the dataset, not the
+    per-resource permissions. An editor could otherwise delete a converted resource by leaving it
+    out of the list, or change it by sending a changed copy. So unless the save is made by a
+    sysadmin or the VACO poll job, each converted resource is stored as it already is: its stored
+    version replaces the one in the list, or is added if the list leaves it out.
+    """
+    resources = data_dict["resources"]
+    if context.get("ignore_auth") or authz.is_sysadmin(context.get("user")):
+        return resources
+    package_id = data_dict.get("id")
+    if not package_id:
+        return resources
+    try:
+        stored = toolkit.get_action("package_show")(
+            {"ignore_auth": True, "use_cache": False}, {"id": package_id}
+        )
+    except toolkit.ObjectNotFound:
+        return resources
+    converted = {
+        resource["id"]: resource
+        for resource in stored.get("resources", [])
+        if resource.get("converted_from")
+    }
+    if not converted:
+        return resources
+    kept = [converted.pop(resource.get("id"), resource) for resource in resources or []]
+    return kept + list(converted.values())
+
+
 @toolkit.chained_action
 def package_update(
     original_action: Callable, context: Context, data_dict: DataDict
@@ -21,6 +56,8 @@ def package_update(
     if (context.get("create_in_process") != _CREATE_KEY_VALUE and
         "name" in data_dict):
         del data_dict["name"]
+    if "resources" in data_dict:
+        data_dict["resources"] = _with_converted_resources(context, data_dict)
     transaction = PackageTransaction(context)
     try:
         package_id = transaction.call(original_action, data_dict)
