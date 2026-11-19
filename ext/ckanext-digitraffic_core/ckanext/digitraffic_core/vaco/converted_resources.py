@@ -101,7 +101,7 @@ def _fields(source: dict[str, Any], conversion: str, url: str) -> dict[str, Any]
         "format": converted["format"],
         "mobility_data_standard": converted["mobility_data_standard"],
         "name_translated": {
-            "fi": f"{name} – muunnettu matkatietoaineisto",
+            "fi": f"{name} – muunnettu tiedosto",
             "sv": f"{name} – konverterad fil",
             "en": f"{name} – converted file",
         },
