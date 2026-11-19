@@ -6548,3 +6548,8 @@ resource_fields:
   required: false
   form_snippet: null
   validators: set_format_iri
+- field_name: converted_from
+  required: false
+  form_snippet: null
+  display_snippet: null
+  validators: converted_from_validator

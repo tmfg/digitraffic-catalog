@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import requests
 from ckan import model
+from ckan.plugins import toolkit
 from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
@@ -12,7 +13,7 @@ from ckanext.digitraffic_core.tests.vaco.conftest import (
     FakeConvertedFiles,
     FakeVacoClient,
 )
-from ckanext.digitraffic_core.tests.vaco.test_submit import resource
+from ckanext.digitraffic_core.tests.vaco.test_submit import STANDARD, resource
 from ckanext.digitraffic_core.vaco.client import VacoApiError
 from ckanext.digitraffic_core.vaco.poll import poll_all
 
@@ -31,6 +32,16 @@ def sent(public_id, submitted_at=None, complete=False, resource_id=None):
     return validation.id
 
 
+def converted_by_vaco(public_id, content):
+    """A client for which VACO has finished the entry and converted the feed to `content`."""
+    result_href = f"https://vaco.example/packages/{public_id}/gtfs2netex.fintraffic/result"
+    return FakeVacoClient(
+        entries={public_id: entry("success", CONVERTED_TASKS)},
+        links={public_id: {"gtfs2netex.fintraffic": {"result": {"href": result_href}}}},
+        results={result_href: content},
+    )
+
+
 def gtfs_resource():
     organization = factories.Organization()
     dataset = create_dataset(
@@ -38,6 +49,11 @@ def gtfs_resource():
         resources=[resource("https://feed.example/gtfs.zip", "gtfs", "GTFS")],
     )
     return dataset["resources"][0]
+
+
+def converted_resources(package_id):
+    package = helpers.call_action("package_show", id=package_id)
+    return [r for r in package["resources"] if r.get("converted_from")]
 
 
 def entry(status, tasks, etag=None):
@@ -173,18 +189,12 @@ class TestPoll:
         assert validation.conversion_status == "processing"
 
     @pytest.mark.usefixtures("clean_index")
-    def test_a_finished_conversion_is_stored(self):
+    def test_a_finished_conversion_is_stored_and_added_to_the_dataset(self):
         source = gtfs_resource()
         validation_id = sent("entry-1", resource_id=source["id"])
-        result_href = "https://vaco.example/packages/entry-1/gtfs2netex.fintraffic/result"
-        client = FakeVacoClient(
-            entries={"entry-1": entry("success", CONVERTED_TASKS)},
-            links={"entry-1": {"gtfs2netex.fintraffic": {"result": {"href": result_href}}}},
-            results={result_href: b"netex zip"},
-        )
         converted_files = FakeConvertedFiles()
 
-        result = poll_all(client, converted_files)
+        result = poll_all(converted_by_vaco("entry-1", b"netex zip"), converted_files)
 
         assert result.finished == 1
         organization = helpers.call_action(
@@ -192,9 +202,39 @@ class TestPoll:
         )["organization"]["name"]
         file_name = f"{organization}_{source['package_id']}_{source['id']}_netex.zip"
         assert converted_files.stored == [(source["id"], file_name, b"netex zip")]
+        [converted] = converted_resources(source["package_id"])
+        site_url = toolkit.config.get("ckan.site_url").rstrip("/")
+        assert converted["url"] == (
+            f"{site_url}/converted-files/{source['id']}/{file_name}"
+        )
+        assert converted["converted_from"] == source["id"]
+        assert converted["format"] == "ZIP"
+        assert converted["mobility_data_standard"] == STANDARD + "netex"
+        assert converted["name_translated"]["en"] == "NeTEx – converted file"
+        assert converted["rights_type"] == source["rights_type"]
         validation = row(validation_id)
         assert validation.complete
+        assert validation.converted_resource_id == converted["id"]
         assert validation.converted_file_checksum
+
+    @pytest.mark.usefixtures("clean_index")
+    @pytest.mark.parametrize(
+        "second_file, updated", [(b"netex zip", False), (b"changed netex zip", True)]
+    )
+    def test_the_converted_distribution_is_updated_only_when_the_file_changes(
+        self, second_file, updated
+    ):
+        source = gtfs_resource()
+        sent("entry-1", resource_id=source["id"])
+        poll_all(converted_by_vaco("entry-1", b"netex zip"), FakeConvertedFiles())
+        [first] = converted_resources(source["package_id"])
+        sent("entry-2", resource_id=source["id"])
+
+        poll_all(converted_by_vaco("entry-2", second_file), FakeConvertedFiles())
+
+        [second] = converted_resources(source["package_id"])
+        assert second["id"] == first["id"]
+        assert (second["last_modified"] != first["last_modified"]) == updated
 
     @pytest.mark.usefixtures("clean_index")
     @pytest.mark.parametrize(

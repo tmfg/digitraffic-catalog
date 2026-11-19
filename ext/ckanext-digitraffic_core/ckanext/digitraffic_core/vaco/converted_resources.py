@@ -1,5 +1,11 @@
+import logging
+from datetime import datetime, timezone
+from typing import Any
+
 from ckan import model
 from ckan.plugins import toolkit
+
+log = logging.getLogger(__name__)
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
 # What each VACO conversion produces
@@ -15,6 +21,98 @@ CONVERTED = {
         "mobility_data_standard": STANDARD + "gtfs",
     },
 }
+# The terms of use are the same as the source's, because the converted file is the same data
+COPIED_FIELDS = ("rights_type", "license_id", "license_text")
+
+
+def upsert_converted_resource(
+    source_resource_id: str,
+    conversion: str,
+    url: str,
+    file_changed: bool,
+) -> str:
+    """Adds the converted distribution to the source distribution's dataset, or updates the one
+    added earlier. Returns its id.
+
+    `file_changed` tells whether the converted file differs from the previous one; it then gets a
+    new `last_modified` time, so that harvesters see the change. Otherwise the distribution is
+    updated only when one of its fields is out of date.
+    """
+    context = _site_context()
+    source = toolkit.get_action("resource_show")(
+        dict(context), {"id": source_resource_id}
+    )
+    package = toolkit.get_action("package_show")(
+        dict(context), {"id": source["package_id"]}
+    )
+    fields = _fields(source, conversion, url)
+    existing = next(
+        (
+            resource
+            for resource in package.get("resources", [])
+            if resource.get("converted_from") == source_resource_id
+        ),
+        None,
+    )
+    now = datetime.now(timezone.utc).isoformat()
+
+    if existing is None:
+        created = toolkit.get_action("resource_create")(
+            dict(context),
+            {
+                "package_id": source["package_id"],
+                **{key: value for key, value in fields.items() if value},
+                "last_modified": now,
+            },
+        )
+        log.info(
+            "Added distribution %s converted from %s to dataset %s",
+            created["id"],
+            source_resource_id,
+            source["package_id"],
+        )
+        return created["id"]
+
+    changes = {
+        key: value
+        for key, value in fields.items()
+        if (existing.get(key) or "") != value
+    }
+    if file_changed:
+        changes["last_modified"] = now
+    if changes:
+        toolkit.get_action("resource_patch")(
+            dict(context), {"id": existing["id"], **changes}
+        )
+        log.info(
+            "Updated distribution %s converted from %s: %s",
+            existing["id"],
+            source_resource_id,
+            ", ".join(sorted(changes)),
+        )
+    return existing["id"]
+
+
+def _fields(source: dict[str, Any], conversion: str, url: str) -> dict[str, Any]:
+    converted = CONVERTED[conversion]
+    name = converted["name"]
+    return {
+        "url": url,
+        "format": converted["format"],
+        "mobility_data_standard": converted["mobility_data_standard"],
+        "name_translated": {
+            "fi": f"{name} – muunnettu matkatietoaineisto",
+            "sv": f"{name} – konverterad fil",
+            "en": f"{name} – converted file",
+        },
+        "converted_from": source["id"],
+        **{key: source.get(key) or "" for key in COPIED_FIELDS},
+    }
+
+
+def _site_context() -> dict[str, Any]:
+    site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
+    return {"user": site_user["name"], "ignore_auth": True}
 
 
 def converted_file_name(source_resource_id: str, conversion: str) -> str:
@@ -28,3 +126,8 @@ def converted_file_name(source_resource_id: str, conversion: str) -> str:
     organization_name = organization.name if organization else "no-organization"
     file_format = CONVERTED[conversion]["name"].lower()
     return f"{organization_name}_{package.id}_{source_resource_id}_{file_format}.zip"
+
+
+def file_url(key: str) -> str:
+    """The address the catalog's CloudFront serves a stored file from."""
+    return f"{toolkit.config.get('ckan.site_url').rstrip('/')}/{key}"

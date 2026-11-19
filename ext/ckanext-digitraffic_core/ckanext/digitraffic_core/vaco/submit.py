@@ -62,7 +62,8 @@ def build_payload(
         "metadata": {"caller": "FINAP", "operator-name": operator_name},
         "notifications": _contact_emails(package),
     }
-    if format in CONVERSIONS:
+    # A distribution made by converting is validated, but not converted back again
+    if format in CONVERSIONS and not resource.get("converted_from"):
         payload["conversions"] = [CONVERSIONS[format]]
     return payload
 

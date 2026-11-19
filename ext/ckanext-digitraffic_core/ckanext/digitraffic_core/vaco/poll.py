@@ -13,7 +13,11 @@ from ckan.plugins import toolkit
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
-from ckanext.digitraffic_core.vaco.converted_resources import converted_file_name
+from ckanext.digitraffic_core.vaco.converted_resources import (
+    converted_file_name,
+    file_url,
+    upsert_converted_resource,
+)
 from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES, VALIDATION_RULES
 
 log = logging.getLogger(__name__)
@@ -47,19 +51,22 @@ class PollOutcome:
 
 
 @dataclass(frozen=True)
-class StoredConversion:
-    """The result of storing a converted file in the bucket."""
+class PublishedConversion:
+    """The result of storing a converted file and adding it to the dataset as a distribution."""
 
     checksum: Optional[str] = None
-    # Set when the file could not be downloaded or stored; the request is asked again on the next run
+    resource_id: Optional[str] = None
+    # Set when the file could not be downloaded, stored or added; the request is asked again on
+    # the next run
     error: Optional[str] = None
 
 
 def poll_all(
     client: VacoClient, converted_files: Optional[ConvertedFiles]
 ) -> PollResult:
-    """Ask VACO for the state of every unfinished validation request sent in the last 7 days,
-    and store the files of finished conversions when `converted_files` is given."""
+    """Ask VACO for the state of every unfinished validation request sent in the last 7 days.
+    When `converted_files` is given, store the files of finished conversions and add them to
+    their datasets."""
     entries = (
         model.Session.query(VacoEntry)
         .filter(
@@ -74,16 +81,16 @@ def poll_all(
     finished = unfinished = failed = 0
     for entry in entries:
         outcome = _poll(client, entry)
-        stored = None
+        published = None
         if (
             converted_files is not None
             and outcome.complete
             and outcome.conversion_result_href
         ):
-            stored = _store_conversion(client, converted_files, entry, outcome)
-        _save(entry, outcome, stored)
+            published = _publish_conversion(client, converted_files, entry, outcome)
+        _save(entry, outcome, published)
         model.Session.commit()
-        if outcome.error is not None or (stored and stored.error is not None):
+        if outcome.error is not None or (published and published.error is not None):
             failed += 1
         elif outcome.complete:
             finished += 1
@@ -148,44 +155,66 @@ def _outcome_from(vaco_entry: dict[str, Any], links: dict[str, Any]) -> PollOutc
     )
 
 
-def _store_conversion(
+def _publish_conversion(
     client: VacoClient,
     converted_files: ConvertedFiles,
     entry: VacoEntry,
     outcome: PollOutcome,
-) -> StoredConversion:
+) -> PublishedConversion:
     try:
         file_name = converted_file_name(entry.resource_id, outcome.conversion_rule)
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "result.zip")
             client.download_result(outcome.conversion_result_href, path)
             stored = converted_files.store(entry.resource_id, file_name, path)
+        resource_id = upsert_converted_resource(
+            entry.resource_id,
+            outcome.conversion_rule,
+            file_url(stored.key),
+            file_changed=stored.checksum != _previous_checksum(entry),
+        )
     except (
         requests.RequestException,
         VacoApiError,
         BotoCoreError,
         ClientError,
         OSError,
+        toolkit.ValidationError,
         toolkit.ObjectNotFound,
     ) as e:
         log.exception(
-            "Storing the %s result of VACO entry %s failed",
+            "Publishing the %s result of VACO entry %s failed",
             outcome.conversion_rule,
             entry.entry_public_id,
         )
-        return StoredConversion(error=str(e))
-    return StoredConversion(checksum=stored.checksum)
+        return PublishedConversion(error=str(e))
+    return PublishedConversion(checksum=stored.checksum, resource_id=resource_id)
+
+
+def _previous_checksum(entry: VacoEntry) -> Optional[str]:
+    """The checksum of the converted file stored for the resource before this request."""
+    return (
+        model.Session.query(VacoEntry.converted_file_checksum)
+        .filter(
+            VacoEntry.resource_id == entry.resource_id,
+            VacoEntry.id != entry.id,
+            VacoEntry.converted_file_checksum.isnot(None),
+        )
+        .order_by(VacoEntry.submitted_at.desc())
+        .limit(1)
+        .scalar()
+    )
 
 
 def _save(
-    entry: VacoEntry, outcome: PollOutcome, stored: Optional[StoredConversion]
+    entry: VacoEntry, outcome: PollOutcome, published: Optional[PublishedConversion]
 ) -> None:
     # On either error, the last known state is kept, so the next run asks again
     if outcome.error is not None:
         entry.error = outcome.error
         return
-    if stored is not None and stored.error is not None:
-        entry.error = stored.error
+    if published is not None and published.error is not None:
+        entry.error = published.error
         return
     entry.polled_at = datetime.now(timezone.utc)
     entry.error = None
@@ -195,8 +224,9 @@ def _save(
     entry.complete = outcome.complete
     if outcome.complete:
         entry.etag = outcome.etag
-    if stored and stored.checksum:
-        entry.converted_file_checksum = stored.checksum
+    if published is not None:
+        entry.converted_file_checksum = published.checksum
+        entry.converted_resource_id = published.resource_id
 
 
 def _english_name(resource_id: str) -> str:
