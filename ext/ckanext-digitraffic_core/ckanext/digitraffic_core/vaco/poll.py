@@ -17,6 +17,7 @@ from ckanext.digitraffic_core.vaco.converted_resources import (
     converted_file_name,
     dataset_errors,
     file_url,
+    log_fields,
     upsert_converted_resource,
 )
 from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES, VALIDATION_RULES
@@ -167,12 +168,11 @@ def _publish_conversion(
         errors = dataset_errors(entry.resource_id)
         if errors:
             log.warning(
-                "Not adding the %s result of VACO entry %s to the dataset of resource %s: "
-                "the dataset does not pass validation: %s",
-                outcome.conversion_rule,
-                entry.entry_public_id,
+                "Resource converted from resource %s: not added, its dataset does not pass "
+                "validation: %s",
                 entry.resource_id,
                 errors,
+                extra=log_fields("not_added", entry.resource_id, entry.package_id),
             )
             return PublishedConversion()
         file_name = converted_file_name(entry.resource_id, outcome.conversion_rule)
@@ -196,9 +196,11 @@ def _publish_conversion(
         toolkit.ObjectNotFound,
     ) as e:
         log.exception(
-            "Publishing the %s result of VACO entry %s failed",
-            outcome.conversion_rule,
+            "Resource converted from resource %s: failed, VACO entry %s is tried again on "
+            "the next run",
+            entry.resource_id,
             entry.entry_public_id,
+            extra=log_fields("failed", entry.resource_id, entry.package_id),
         )
         return PublishedConversion(error=str(e))
     return PublishedConversion(checksum=stored.checksum, resource_id=resource_id)

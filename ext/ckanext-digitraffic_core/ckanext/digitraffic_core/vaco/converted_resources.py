@@ -67,10 +67,11 @@ def upsert_converted_resource(
             },
         )
         log.info(
-            "Added distribution %s converted from %s to dataset %s",
+            "Resource %s converted from resource %s in dataset %s: added",
             created["id"],
             source_resource_id,
             source["package_id"],
+            extra=log_fields("added", source["id"], source["package_id"]),
         )
         return created["id"]
 
@@ -85,13 +86,27 @@ def upsert_converted_resource(
         toolkit.get_action("resource_patch")(
             dict(context), {"id": existing["id"], **changes}
         )
-        log.info(
-            "Updated distribution %s converted from %s: %s",
-            existing["id"],
-            source_resource_id,
-            ", ".join(sorted(changes)),
-        )
+    log.info(
+        "Resource %s converted from resource %s in dataset %s: %s",
+        existing["id"],
+        source_resource_id,
+        source["package_id"],
+        f"updated {', '.join(sorted(changes))}" if changes else "unchanged",
+        extra=log_fields(
+            "updated" if changes else "unchanged", source["id"], source["package_id"]
+        ),
+    )
     return existing["id"]
+
+
+def log_fields(outcome: str, resource_id: str, dataset_id: str) -> dict[str, str]:
+    """Fields the deployed log formatter writes on their own, for searching in OpenSearch.
+    `resource_id` is the resource the file was converted from."""
+    return {
+        "conversion_outcome": outcome,
+        "resource_id": resource_id,
+        "dataset_id": dataset_id,
+    }
 
 
 def _fields(source: dict[str, Any], conversion: str, url: str) -> dict[str, Any]:
