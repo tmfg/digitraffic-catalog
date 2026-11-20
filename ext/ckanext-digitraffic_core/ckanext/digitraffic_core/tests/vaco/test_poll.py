@@ -212,6 +212,11 @@ class TestPoll:
         assert converted["format"] == "ZIP"
         assert converted["mobility_data_standard"] == STANDARD + "netex"
         assert converted["name_translated"]["en"] == "NeTEx – converted file"
+        assert converted["description_translated"]["en"].startswith(
+            "Converted automatically from the resource "
+        )
+        assert converted["communication_method"].endswith("/pull")
+        assert converted["application_layer_protocol"].endswith("/http-https")
         assert converted["rights_type"] == source["rights_type"]
         validation = row(validation_id)
         assert validation.complete

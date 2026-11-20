@@ -9,7 +9,7 @@ from ckan.plugins import toolkit
 log = logging.getLogger(__name__)
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
-# What each VACO conversion produces
+# What each VACO conversion produces. Both are zip files; mobility_data_standard tells which kind
 CONVERTED = {
     "gtfs2netex.fintraffic": {
         "name": "NeTEx",
@@ -18,12 +18,19 @@ CONVERTED = {
     },
     "netex2gtfs.entur": {
         "name": "GTFS",
-        "format": "GTFS",
+        "format": "ZIP",
         "mobility_data_standard": STANDARD + "gtfs",
     },
 }
 # The terms of use are the same as the source's, because the converted file is the same data
 COPIED_FIELDS = ("rights_type", "license_id", "license_text")
+# Every converted file is fetched from the catalog's own address over HTTPS
+DELIVERY_FIELDS = {
+    "communication_method": "https://w3id.org/mobilitydcat-ap/communication-method/pull",
+    "application_layer_protocol": (
+        "https://w3id.org/mobilitydcat-ap/application-layer-protocol/http-https"
+    ),
+}
 
 
 def upsert_converted_resource(
@@ -112,6 +119,16 @@ def log_fields(outcome: str, resource_id: str, dataset_id: str) -> dict[str, str
 def _fields(source: dict[str, Any], conversion: str, url: str) -> dict[str, Any]:
     converted = CONVERTED[conversion]
     name = converted["name"]
+    source_names = source.get("name_translated") or {}
+
+    def source_name(language: str) -> str:
+        return (
+            source_names.get(language)
+            or source_names.get("en")
+            or source_names.get("fi")
+            or source["id"]
+        )
+
     return {
         "url": url,
         "format": converted["format"],
@@ -121,6 +138,12 @@ def _fields(source: dict[str, Any], conversion: str, url: str) -> dict[str, Any]
             "sv": f"{name} – konverterad fil",
             "en": f"{name} – converted file",
         },
+        "description_translated": {
+            "fi": f"Muunnettu automaattisesti jakelusta {source_name('fi')}.",
+            "sv": f"Automatiskt konverterad från distributionen {source_name('sv')}.",
+            "en": f"Converted automatically from the resource {source_name('en')}.",
+        },
+        **DELIVERY_FIELDS,
         "converted_from": source["id"],
         **{key: source.get(key) or "" for key in COPIED_FIELDS},
     }
@@ -134,7 +157,10 @@ def _site_context() -> dict[str, Any]:
 def dataset_errors(source_resource_id: str) -> dict[str, Any]:
     """The reasons the source distribution's dataset cannot be saved as it is, for example a
     missing English title. Adding a distribution saves the whole dataset, so it fails for the
-    same reasons."""
+    same reasons.
+
+    Nothing is saved: package_update is not called. The stored dataset is only run through the
+    same validation package_update runs, and the errors are returned."""
     context = _site_context()
     source = toolkit.get_action("resource_show")(
         dict(context), {"id": source_resource_id}
