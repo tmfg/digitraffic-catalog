@@ -11,7 +11,7 @@ from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.resources import (
     feed_url,
-    public_datasets,
+    public_dataset_ids,
     vaco_format,
 )
 
@@ -87,7 +87,13 @@ def submit_all(client: VacoClient) -> SubmitResult:
     site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
     context = {"user": site_user["name"], "ignore_auth": True}
     sent = failed = skipped = 0
-    for package in public_datasets(context):
+    package_ids = public_dataset_ids()
+    log.info(
+        "Sending the GTFS, NeTEx and GBFS resources of %d public datasets to VACO",
+        len(package_ids),
+    )
+    for package_id in package_ids:
+        package = toolkit.get_action("package_show")(dict(context), {"id": package_id})
         organization = model.Group.get(package["owner_org"])
         business_id = (
             (organization.extras or {}).get(Ytunnus.KEY) if organization else None

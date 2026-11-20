@@ -1,8 +1,6 @@
-from typing import Any, Iterator, Optional
+from typing import Any, Optional
 
 from ckan import model
-from ckan.plugins import toolkit
-from ckan.types import Context
 
 MOBILITY_DATA_STANDARD_FORMATS = {
     "https://w3id.org/mobilitydcat-ap/mobility-data-standard/gtfs": "gtfs",
@@ -29,9 +27,9 @@ def feed_url(resource: dict[str, Any]) -> str:
     return resource.get("download_url") or resource["url"]
 
 
-def public_datasets(context: Context) -> Iterator[dict[str, Any]]:
-    """Every public dataset that is not deleted, as `package_show` returns it."""
-    package_ids = [
+def public_dataset_ids() -> list[str]:
+    """The ids of every public dataset that is not deleted."""
+    return [
         package_id
         for (package_id,) in model.Session.query(model.Package.id)
         .filter(
@@ -41,5 +39,3 @@ def public_datasets(context: Context) -> Iterator[dict[str, Any]]:
         )
         .order_by(model.Package.name)
     ]
-    for package_id in package_ids:
-        yield toolkit.get_action("package_show")(dict(context), {"id": package_id})
