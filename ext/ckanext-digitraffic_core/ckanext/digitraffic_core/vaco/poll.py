@@ -101,7 +101,7 @@ def poll_all(
 
 def _poll(client: VacoClient, entry: VacoEntry) -> PollOutcome:
     resource_name = _english_name(entry.resource_id)
-    log.info(
+    log.debug(
         "Polling VACO entry %s of resource %s (%s)",
         entry.entry_public_id,
         entry.resource_id,
@@ -114,7 +114,8 @@ def _poll(client: VacoClient, entry: VacoEntry) -> PollOutcome:
         return PollOutcome(error=str(e))
 
     outcome = _outcome_from(response.get("data") or {}, response.get("links") or {})
-    log.info(
+    log.log(
+        logging.INFO if outcome.complete else logging.DEBUG,
         "VACO entry %s of resource %s (%s): validation %s status: %s, conversion %s status: %s",
         entry.entry_public_id,
         entry.resource_id,

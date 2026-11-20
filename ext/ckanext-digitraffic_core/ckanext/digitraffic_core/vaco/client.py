@@ -46,7 +46,7 @@ class VacoClient:
         with requests.get(
             href, headers=self._auth_header(), timeout=self._timeout, stream=True
         ) as response:
-            log.info("GET %s returned %s", href, response.status_code)
+            log.debug("GET %s returned %s", href, response.status_code)
             if not response.ok:
                 raise VacoApiError(f"GET {href} returned {response.status_code}")
             with open(destination, "wb") as file:
