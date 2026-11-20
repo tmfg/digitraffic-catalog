@@ -15,6 +15,7 @@ from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
 from ckanext.digitraffic_core.vaco.converted_resources import (
     converted_file_name,
+    dataset_errors,
     file_url,
     upsert_converted_resource,
 )
@@ -163,6 +164,17 @@ def _publish_conversion(
     outcome: PollOutcome,
 ) -> PublishedConversion:
     try:
+        errors = dataset_errors(entry.resource_id)
+        if errors:
+            log.warning(
+                "Not adding the %s result of VACO entry %s to the dataset of resource %s: "
+                "the dataset does not pass validation: %s",
+                outcome.conversion_rule,
+                entry.entry_public_id,
+                entry.resource_id,
+                errors,
+            )
+            return PublishedConversion()
         file_name = converted_file_name(entry.resource_id, outcome.conversion_rule)
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "result.zip")

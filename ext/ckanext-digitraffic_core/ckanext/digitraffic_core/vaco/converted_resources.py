@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from ckan import model
+from ckan.lib import plugins as lib_plugins
 from ckan.plugins import toolkit
 
 log = logging.getLogger(__name__)
@@ -113,6 +114,29 @@ def _fields(source: dict[str, Any], conversion: str, url: str) -> dict[str, Any]
 def _site_context() -> dict[str, Any]:
     site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
     return {"user": site_user["name"], "ignore_auth": True}
+
+
+def dataset_errors(source_resource_id: str) -> dict[str, Any]:
+    """The reasons the source distribution's dataset cannot be saved as it is, for example a
+    missing English title. Adding a distribution saves the whole dataset, so it fails for the
+    same reasons."""
+    context = _site_context()
+    source = toolkit.get_action("resource_show")(
+        dict(context), {"id": source_resource_id}
+    )
+    package = toolkit.get_action("package_show")(
+        dict(context, for_update=True, use_cache=False), {"id": source["package_id"]}
+    )
+    package_model = model.Package.get(package["id"])
+    package_plugin = lib_plugins.lookup_package_plugin(package_model.type)
+    _, errors = lib_plugins.plugin_validate(
+        package_plugin,
+        dict(context, package=package_model, model=model, session=model.Session),
+        package,
+        package_plugin.update_package_schema(),
+        "package_update",
+    )
+    return errors
 
 
 def converted_file_name(source_resource_id: str, conversion: str) -> str:
