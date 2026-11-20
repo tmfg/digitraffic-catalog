@@ -116,8 +116,7 @@ def _poll(client: VacoClient, entry: VacoEntry) -> PollOutcome:
         return PollOutcome(error=str(e))
 
     outcome = _outcome_from(response.get("data") or {}, response.get("links") or {})
-    log.log(
-        logging.INFO if outcome.complete else logging.DEBUG,
+    log.debug(
         "VACO entry %s of resource %s (%s): validation %s status: %s, conversion %s status: %s",
         entry.entry_public_id,
         entry.resource_id,
