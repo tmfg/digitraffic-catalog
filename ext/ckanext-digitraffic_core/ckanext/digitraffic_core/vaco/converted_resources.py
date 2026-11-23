@@ -180,19 +180,18 @@ def dataset_errors(source_resource_id: str) -> dict[str, Any]:
     return errors
 
 
-def converted_file_name(source_resource_id: str, conversion: str) -> str:
-    """The name of the converted file: the date it was converted, the organisation, dataset and
-    source distribution, and the format the file is in."""
+def converted_file_location(source_resource_id: str, conversion: str) -> tuple[str, str]:
+    """The folder and name of the converted file. The folder is the dataset's id. The file name
+    starts with the source distribution's id, so a downloaded file still tells where it came from,
+    and is followed by the date it was converted and the format the file is in."""
     resource = model.Resource.get(source_resource_id)
     if resource is None:
         raise toolkit.ObjectNotFound(f"Resource {source_resource_id} not found")
-    package = resource.package
-    organization = model.Group.get(package.owner_org) if package.owner_org else None
-    organization_name = organization.name if organization else "no-organization"
     file_format = CONVERTED[conversion]["name"].lower()
     date = datetime.now(timezone.utc).date().isoformat()
     return (
-        f"{date}_{organization_name}_{package.id}_{source_resource_id}_{file_format}.zip"
+        resource.package_id,
+        f"{source_resource_id}_{date}_{file_format}.zip",
     )
 
 

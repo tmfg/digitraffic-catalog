@@ -198,19 +198,13 @@ class TestPoll:
         result = poll_all(converted_by_vaco("entry-1", b"netex zip"), converted_files)
 
         assert result.finished == 1
-        organization = helpers.call_action(
-            "package_show", id=source["package_id"]
-        )["organization"]["name"]
         date = datetime.now(timezone.utc).date().isoformat()
-        file_name = (
-            f"{date}_{organization}_{source['package_id']}_{source['id']}_netex.zip"
-        )
-        assert converted_files.stored == [(source["id"], file_name, b"netex zip")]
+        folder = source["package_id"]
+        file_name = f"{source['id']}_{date}_netex.zip"
+        assert converted_files.stored == [(folder, file_name, b"netex zip")]
         [converted] = converted_resources(source["package_id"])
         site_url = toolkit.config.get("ckan.site_url").rstrip("/")
-        assert converted["url"] == (
-            f"{site_url}/converted-files/{source['id']}/{file_name}"
-        )
+        assert converted["url"] == f"{site_url}/converted-files/{folder}/{file_name}"
         assert converted["converted_from"] == source["id"]
         assert converted["format"] == "ZIP"
         assert converted["mobility_data_standard"] == STANDARD + "netex"

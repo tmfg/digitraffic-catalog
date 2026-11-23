@@ -14,7 +14,7 @@ from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
 from ckanext.digitraffic_core.vaco.converted_resources import (
-    converted_file_name,
+    converted_file_location,
     dataset_errors,
     file_url,
     log_fields,
@@ -174,11 +174,13 @@ def _publish_conversion(
                 extra=log_fields("not_added", entry.resource_id, entry.package_id),
             )
             return PublishedConversion()
-        file_name = converted_file_name(entry.resource_id, outcome.conversion_rule)
+        folder, file_name = converted_file_location(
+            entry.resource_id, outcome.conversion_rule
+        )
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "result.zip")
             client.download_result(outcome.conversion_result_href, path)
-            stored = converted_files.store(entry.resource_id, file_name, path)
+            stored = converted_files.store(folder, file_name, path)
         resource_id = upsert_converted_resource(
             entry.resource_id,
             outcome.conversion_rule,

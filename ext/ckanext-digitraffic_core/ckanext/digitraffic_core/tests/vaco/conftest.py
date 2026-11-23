@@ -70,13 +70,13 @@ class FakeConvertedFiles:
         self.stored: list[tuple[str, str, bytes]] = []
         self._error = error
 
-    def store(self, resource_id: str, file_name: str, path: str) -> StoredFile:
+    def store(self, folder: str, file_name: str, path: str) -> StoredFile:
         if self._error:
             raise self._error
         with open(path, "rb") as file:
             content = file.read()
-        self.stored.append((resource_id, file_name, content))
+        self.stored.append((folder, file_name, content))
         return StoredFile(
-            f"converted-files/{resource_id}/{file_name}",
+            f"converted-files/{folder}/{file_name}",
             hashlib.sha256(content).hexdigest(),
         )
