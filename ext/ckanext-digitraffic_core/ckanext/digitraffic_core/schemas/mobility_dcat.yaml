@@ -3029,28 +3029,27 @@ dataset_fields:
     fi: Yhteyspiste
     sv: Kontaktpunkt
   repeating_subfields:
-  - field_name: contact_point_type
+  - field_name: organization_contact
     label:
-      en: Contact point type
-      fi: Yhteyspisteen tyyppi
-      sv: Typ av kontaktpunkt
+      en: Contact
+      fi: Yhteystieto
+      sv: Kontaktuppgift
+    help_text:
+      en: One of the organization's contacts. Organization admins manage them on the
+        organization's Contacts page.
+      fi: Jokin organisaation yhteystiedoista. Organisaation ylläpitäjät hallinnoivat
+        niitä organisaation Yhteystiedot-sivulla.
+      sv: En av organisationens kontaktuppgifter. Organisationens administratörer
+        hanterar dem på organisationens sida Kontaktuppgifter.
     required: true
     necessity: mandatory
-    preset: select
-    form_include_blank_choice: false
-    sorted_choices: true
-    default: http://www.w3.org/2006/vcard/ns#Organization
-    choices:
-    - value: http://www.w3.org/2006/vcard/ns#Organization
-      label:
-        en: Organization
-        fi: Organisaatio
-        sv: Organisation
-    - value: http://www.w3.org/2006/vcard/ns#Individual
-      label:
-        en: Person
-        fi: Henkilö
-        sv: Person
+    form_snippet: organization_contact.html
+    validators: scheming_required organization_contact_validator
+  form_blanks: 1
+  required: true
+  error_snippet: repeating_field_errors.html
+  display_snippet: contact_points.html
+  contact_fields:
   - field_name: fn
     label:
       en: Full name
@@ -3058,13 +3057,6 @@ dataset_fields:
       sv: Fullständigt namn
     required: true
     necessity: mandatory
-  - field_name: organization_name
-    label:
-      en: Organization name
-      fi: Organisaation nimi
-      sv: Organisationens namn
-    required: false
-    necessity: optional
   - field_name: has_email
     label:
       en: Email
@@ -3274,11 +3266,6 @@ dataset_fields:
         sv: Sverige
     validators: scheming_required country_validator
     necessity: optional
-  subfield_form_attrs:
-    data-module: digitraffic_core_contact_detail
-  form_blanks: 1
-  required: true
-  error_snippet: repeating_field_errors.html
 - field_name: network_coverage
   label:
     en: Network coverage

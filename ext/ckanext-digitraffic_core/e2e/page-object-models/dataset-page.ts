@@ -292,11 +292,8 @@ export class DatasetPage extends BasePage {
           region: finnishContactPoint["Alue"],
           streetAddress: finnishContactPoint["Katuosoite"],
           telephone: telephone ? telephone.replace(/ /g, '') : undefined,
-          type: (finnishContactPoint["Yhteyspisteen tyyppi"] === "Organisaatio" ? 'http://www.w3.org/2006/vcard/ns#Organization' : 'http://www.w3.org/2006/vcard/ns#Individual'),
+          type: (finnishContactPoint["Yhteyspisteen tyyppi"] === "Henkilö" ? 'http://www.w3.org/2006/vcard/ns#Individual' : 'http://www.w3.org/2006/vcard/ns#Organization'),
           url: finnishContactPoint["Verkkosivu"],
-          ...(finnishContactPoint["Organisaation nimi"] ? {
-            organizationName: finnishContactPoint["Organisaation nimi"]
-          } : {})
         }
       }
 

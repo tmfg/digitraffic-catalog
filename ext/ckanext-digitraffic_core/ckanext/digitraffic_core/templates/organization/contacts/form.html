@@ -1,0 +1,22 @@
+{% extends "organization/edit_base.html" %}
+{% import 'macros/form.html' as form %}
+
+{% block subtitle %}{{ _('Contacts') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h2 class="page-heading">{{ _('Contacts') }}</h2>
+  <h3>{{ _('Edit contact') if contact else _('Add a contact') }}</h3>
+  {%- set contact_point = h.scheming_field_by_name(h.scheming_get_dataset_schema('dataset').dataset_fields, 'contact_point') -%}
+  <form class="organization-contact-form" method="post">
+    {{ h.csrf_input() }}
+    {%- for contact_field in contact_point.contact_fields -%}
+      {%- snippet 'scheming/snippets/form_field.html',
+        field=contact_field, data=data, errors=errors,
+        entity_type='organization', object_type='organization' -%}
+    {%- endfor -%}
+    <div class="form-actions">
+      {% link_for _('Cancel'), named_route='organization_contacts.index', id=group_dict.name, class_='btn btn-secondary' %}
+      <button class="btn btn-primary" type="submit" name="save">{{ _('Save') }}</button>
+    </div>
+  </form>
+{% endblock %}

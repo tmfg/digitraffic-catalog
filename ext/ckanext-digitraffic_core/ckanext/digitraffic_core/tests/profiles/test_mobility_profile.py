@@ -12,7 +12,13 @@ from ckanext.digitraffic_core.model.mobility_theme import (
 )
 from ckanext.digitraffic_core.model.rights_type import RightsType
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
-from rdflib import DCAT, DCTERMS, FOAF, RDF, URIRef
+from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    links,
+    organization_contact,
+)
+from rdflib import DCAT, DCTERMS, FOAF, RDF, URIRef, Namespace
+
+VCARD = Namespace("http://www.w3.org/2006/vcard/ns#")
 
 
 # @pytest.mark.ckan_config('ckan.plugins', 'digitraffic_core')
@@ -66,13 +72,9 @@ class TestProfile:
             notes_translated=notes,
             title_translated=titles,
             is_referenced_by=[],
-            contact_point=[
-                {
-                    "contact_point_type": "http://www.w3.org/2006/vcard/ns#Organization",
-                    "fn": "Foo Bar",
-                    "has_email": "foo@example.com",
-                }
-            ],
+            contact_point=links(
+                organization_contact(owner_org, fn="Foo Bar", has_email="foo@example.com")
+            ),
         )
         serializer = RDFSerializer()
         dataset_ref = serializer.graph_from_dataset(dataset)
@@ -112,6 +114,11 @@ class TestProfile:
             MobilityThemeSub(dataset_mobility_theme_sub).iri,
         ) in g
         assert (dataset_ref, DCTERMS.spatial, Location(dataset_spatial).iri) in g
+        # the linked organisation contact is published as before, as a vCard
+        contact_ref = g.value(dataset_ref, DCAT.contactPoint, None)
+        assert (contact_ref, RDF.type, VCARD.Kind) in g
+        assert str(g.value(contact_ref, VCARD.fn, None)) == "Foo Bar"
+        assert g.value(contact_ref, VCARD.hasEmail, None) == URIRef("mailto:foo@example.com")
         assert str(g.value(dataset_ref, DCTERMS.title, None)) != dataset_name
         assert dataset["id"] == dataset["name"]
         publisher_ref = g.value(dataset_ref, DCTERMS.publisher, None)

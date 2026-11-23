@@ -8,6 +8,9 @@ from ckan.lib.helpers import get_translated
 from ckan.logic import NotAuthorized, NotFound, check_access, get_action
 from ckan.plugins import toolkit
 from ckan.types import Context
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+    OrganizationContactRepository,
+)
 
 
 def print_field_and_data(field_name: str, data: dict):
@@ -122,6 +125,33 @@ def get_site_title():
     return titles.get(lang, config.get("ckan.site_title", "CKAN"))
 
 
+def organization_contact_choices() -> list[dict[str, Any]]:
+    """
+    The contacts the dataset form's picker offers: for every organisation the user may create
+    datasets in, its contacts (id and label), and the contacts page for those who manage them.
+    """
+    organizations = toolkit.h.organizations_available("create_dataset")
+    contacts = OrganizationContactRepository(model.Session).contacts_of_organizations(
+        organization["id"] for organization in organizations
+    )
+    return [
+        {
+            "organization_id": organization["id"],
+            "title": organization.get("display_name") or organization.get("title") or organization["name"],
+            "contacts": [
+                {"id": contact.id, "label": contact.as_choice_label()}
+                for contact in contacts[organization["id"]]
+            ],
+            "contacts_url": (
+                toolkit.url_for("organization_contacts.index", id=organization["name"])
+                if toolkit.h.check_access("organization_contact_create", {"organization_id": organization["id"]})
+                else None
+            ),
+        }
+        for organization in organizations
+    ]
+
+
 helpers = {
     "print_field_and_data": print_field_and_data,
     "get_datasets_as_form_choices": get_datasets_as_form_choices,
@@ -131,4 +161,5 @@ helpers = {
     "dataset_display_name": dataset_display_name,
     "get_organization_dataset_counts": get_organization_dataset_counts,
     "get_site_title": get_site_title,
+    "organization_contact_choices": organization_contact_choices,
 }

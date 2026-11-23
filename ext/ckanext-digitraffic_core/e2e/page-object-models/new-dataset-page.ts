@@ -4,8 +4,8 @@ import { transportModeLabels } from "../../src/ts/model/transport-mode";
 import {
     type Assessment,
     type ContactPoint,
+    contactPointLabel,
     type DatasetInfo,
-    isPersonContactPoint,
     type RightsHolder
 } from '../models/dataset-info';
 import { BasePage, type JSLoadedInterface } from './base';
@@ -215,35 +215,30 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       await this.addContactPointButton.click();
     }
     const newContactPointIndex = await getNewestRepeatingFieldGroupIndex(this.contactPointGroup)
-    await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Yhteyspisteen tyyppi')).selectOption(contactPoint.type);
-    await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Koko nimi')).fill(contactPoint.fullName);
-    await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Sähköposti')).fill(contactPoint.email);
-    if (contactPoint.telephone) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Puhelinnumero')).fill(contactPoint.telephone);
-    }
-    if (contactPoint.url) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Verkkosivu')).fill(contactPoint.url);
-    }
-    if (contactPoint.streetAddress) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Katuosoite')).fill(contactPoint.streetAddress);
-    }
-    if (contactPoint.locality) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Kaupunki')).fill(contactPoint.locality);
-    }
-    if (contactPoint.postalCode) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Postinumero')).fill(contactPoint.postalCode);
-    }
-    if (contactPoint.region) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Alue')).fill(contactPoint.region);
-    }
-    if (contactPoint.countryName) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Maa')).selectOption(contactPoint.countryName);
-    }
-    if (isPersonContactPoint(contactPoint)) {
-      if (contactPoint.organizationName) {
-        await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Organisaation nimi')).fill(contactPoint.organizationName);
-      }
-    }
+    await (await this.contactPointPicker(newContactPointIndex)).selectOption({ label: contactPointLabel(contactPoint) });
+  }
+
+  /**
+   * The organisation-contact picker of one contact-point panel.
+   */
+  async contactPointPicker(index: number): Promise<Locator> {
+    return await getRepeatingFieldGropField(this.contactPointGroup, index, 'Yhteystieto');
+  }
+
+  /**
+   * The labels of the contacts the picker currently offers (the selected organisation's).
+   */
+  async contactPointOptions(index: number): Promise<string[]> {
+    const picker = await this.contactPointPicker(index);
+    return (await picker.locator('option:not([value=""])').filter({ visible: true }).allTextContents()).map(label => label.trim());
+  }
+
+  noContactsNotice(index: number): Locator {
+    return this.contactPointGroup.locator(`[data-group-index="${index}"]`).getByText('Organisaatiolla ei ole vielä yhteystietoja');
+  }
+
+  async selectOwnerOrganization(organizationName: string): Promise<void> {
+    await this.page.getByLabel('* Organisaatio').selectOption({ label: organizationName });
   }
 
   async addAssessment(assessment: Assessment): Promise<void> {

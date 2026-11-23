@@ -30,6 +30,14 @@ from ckanext.digitraffic_core.model.schema_choice_vocabulary import (
 from ckanext.digitraffic_core.model.spatial_reference import SpatialReference
 from ckanext.digitraffic_core.model.theme import Theme
 from ckanext.digitraffic_core.model.transport_mode import TransportMode
+from ckanext.digitraffic_core.organization_contacts.contact_point_links import ContactPointLinks
+from ckanext.digitraffic_core.organization_contacts.exceptions import (
+    RepeatedContactPointLink,
+    UnknownOrganizationContact,
+)
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+    OrganizationContactRepository,
+)
 from ckanext.scheming.helpers import scheming_field_by_name, scheming_get_dataset_schema
 from sqlalchemy import exists
 
@@ -296,3 +304,53 @@ def contact_point_required_validator(key, data, errors, context):
         errors.setdefault(("contact_point",), []).append(
             _("At least one contact point is required")
         )
+
+
+def _owner_org_id(data, context) -> str | None:
+    value = data.get(("owner_org",))
+    if value is toolkit.missing or not value:
+        package = context.get("package")
+        value = package.owner_org if package is not None else None
+    organization = model.Group.get(value) if value else None
+    return organization.id if organization is not None else None
+
+
+def organization_contact_validator(key, data, errors, context):
+    """
+    A contact point links a contact of the dataset's own organisation, at most once (T25).
+
+    Runs per entry; the entries before it are checked again so that a repeat is reported on the
+    later entry only, and an unknown earlier entry does not hide this one's problem.
+    """
+    value = data.get(key)
+    if value is toolkit.missing or not value:
+        return
+    index = key[1]
+    linked = sorted(
+        (k[1], v)
+        for k, v in data.items()
+        if len(k) == 3
+        and k[0] == "contact_point"
+        and k[2] == "organization_contact"
+        and k[1] <= index
+        and v
+        and v is not toolkit.missing
+    )
+    owner_org = _owner_org_id(data, context)
+    repository = OrganizationContactRepository(context.get("session") or model.Session)
+    found = repository.contacts_by_id(contact_id for _, contact_id in linked)
+    accepted: list[str] = []
+    for entry_index, contact_id in linked:
+        try:
+            ContactPointLinks(accepted + [contact_id]).check_against(found, owner_org or "")
+        except UnknownOrganizationContact:
+            if entry_index == index:
+                raise toolkit.Invalid(
+                    _("This contact does not belong to the dataset's organisation or no longer exists.")
+                )
+            continue
+        except RepeatedContactPointLink:
+            if entry_index == index:
+                raise toolkit.Invalid(_("This contact is already selected."))
+            continue
+        accepted.append(contact_id)

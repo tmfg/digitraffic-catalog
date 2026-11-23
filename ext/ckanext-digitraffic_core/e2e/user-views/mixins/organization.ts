@@ -8,9 +8,11 @@ import {
   OrganizationsListPage,
   NewOrganizationPage,
   AddOrganizationMemberPage,
+  OrganizationContactsPage,
   Role
 } from "../../page-object-models";
 import {Organization} from "../../models/organization";
+import type {ContactPoint} from "../../models/dataset-info";
 import type {Page} from "@playwright/test";
 import {AuthorizationError} from "../../models/error";
 import {BasePage} from "../../page-object-models/base";
@@ -68,6 +70,22 @@ export async function addMemberToOrganization(user: KnownUser, organization: Org
       throw e
     }
   })
+}
+
+export async function addOrganizationContact(user: KnownUser, organization: Organization, contactPoint: ContactPoint, page: Page) {
+  return await test.step(`Add contact ${contactPoint.email} to organization ${organization.name} as ${user.identity}`, async () => {
+    const contactsPage = await gotoOrganizationContactsPage(user, organization, page)
+    if (await contactsPage.contactRow(contactPoint).count() === 0) {
+      await contactsPage.addContact(contactPoint)
+    }
+    return contactsPage
+  })
+}
+
+export async function gotoOrganizationContactsPage(user: KnownUser, organization: Organization, page: Page): Promise<OrganizationContactsPage> {
+  const organizationPage = await user.gotoOrganizationPage(organization, page)
+  const editPage = await organizationPage.gotoEditOrganizationPage() as EditOrganizationPage
+  return await editPage.gotoContactsPage() as OrganizationContactsPage
 }
 
 export async function removeMemberFromOrganization(user: KnownUser, organization: Organization, userToRemove: KnownUser, page: Page) {

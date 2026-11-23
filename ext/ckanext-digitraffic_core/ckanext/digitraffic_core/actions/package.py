@@ -1,16 +1,42 @@
 from typing import Callable
+from ckan import model
+from ckan.lib import search
 from ckan.types import ActionResult, Context, DataDict, Schema
 import ckan.plugins.toolkit as toolkit
 import uuid
 import logging
 from ckanext.digitraffic_core.actions.dataset import handle_related_resource_upsert
 from ckanext.digitraffic_core.actions.package_transaction import PackageTransaction
+from ckanext.digitraffic_core.organization_contacts.contact_point_links import ContactPointLinks
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+    LINK_KEY,
+    OrganizationContactRepository,
+    is_link,
+    stored_entries,
+)
 
 
 
 log = logging.getLogger(__name__)
 
 _CREATE_KEY_VALUE = str(uuid.uuid4())
+
+
+def _contact_points_as_links(data_dict: DataDict) -> None:
+    """
+    Keep only the organisation-contact link of each contact point an API client sends (T25).
+
+    `package_show` returns resolved vCard keys next to the link; a client posting that back must
+    not store them. An entry without a link, such as a hand-typed contact, becomes an empty link
+    so that it is reported as a missing value.
+    """
+    entries = data_dict.get("contact_point")
+    if isinstance(entries, list):
+        data_dict["contact_point"] = [
+            {"organization_contact": entry.get("organization_contact") or ""}
+            for entry in entries
+            if isinstance(entry, dict)
+        ]
 
 
 @toolkit.chained_action
@@ -21,6 +47,7 @@ def package_update(
     if (context.get("create_in_process") != _CREATE_KEY_VALUE and
         "name" in data_dict):
         del data_dict["name"]
+    _contact_points_as_links(data_dict)
     transaction = PackageTransaction(context)
     try:
         package_id = transaction.call(original_action, data_dict)
@@ -54,6 +81,41 @@ def package_patch(
 
 
 @toolkit.chained_action
+def package_owner_org_update(
+    original_action: Callable, context: Context, data_dict: DataDict
+) -> ActionResult.PackageOwnerOrgUpdate:
+    """
+    Moving a dataset to another organisation removes its links to the old organisation's contacts
+    (T25): the dataset's next save then requires a contact of its new organisation.
+
+    `package_update` calls this action after saving validated links (with `defer_commit`); on its
+    own (API) the action is not validated, so the links are cleaned here, committed and re-indexed.
+    """
+    result = original_action(context, data_dict)
+    package = model.Package.get(data_dict.get("id", ""))
+    if package is None:
+        return result
+    repository = OrganizationContactRepository(model.Session)
+    entries = stored_entries(package.extras)
+    links = ContactPointLinks([entry[LINK_KEY] for entry in entries if is_link(entry)])
+    own = set(links.belonging_to(repository.contacts_by_id(links), package.owner_org))
+    kept = [entry for entry in entries if not is_link(entry) or entry[LINK_KEY] in own]
+    if len(kept) == len(entries):
+        return result
+    repository.rewrite_contact_point(package.id, kept)
+    log.info(
+        "Contact point links removed after the dataset moved: dataset_id=%s owner_org=%s removed_links=%s",
+        package.id,
+        package.owner_org,
+        len(entries) - len(kept),
+    )
+    if not context.get("defer_commit"):
+        model.repo.commit()
+        search.rebuild(package.id)
+    return result
+
+
+@toolkit.chained_action
 def package_create(
     original_action: Callable, context: Context, data_dict: DataDict
 ) -> ActionResult.PackageCreate:
@@ -73,6 +135,7 @@ def package_create(
     """
     tmp_name = str(uuid.uuid4())
     data_dict["name"] = tmp_name
+    _contact_points_as_links(data_dict)
     context["create_in_process"] = _CREATE_KEY_VALUE
     transaction = PackageTransaction(context)
     try:

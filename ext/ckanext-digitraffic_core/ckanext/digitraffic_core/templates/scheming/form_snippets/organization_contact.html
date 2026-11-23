@@ -1,0 +1,42 @@
+{#- The dataset contact point: a link to one of the owning organisation's contacts (T25).
+    Every organisation the user may publish in has an optgroup; the organization-contact-select
+    module shows only the one selected in owner_org. Without JavaScript all are shown and the
+    validator refuses a contact of another organisation. -#}
+{% from "macros/form/input_block.html" import input_block %}
+
+{%- set entry_prefix = field.field_name.rsplit('-', 1)[0] -%}
+{%- set selected = data[field.field_name] or '' -%}
+{%- set legacy_name = data[entry_prefix ~ '-fn'] -%}
+{%- set legacy_email = data[entry_prefix ~ '-has_email'] -%}
+{%- set groups = h.organization_contact_choices() -%}
+
+{%- set extra_html -%}
+  <p class="organization-contact-none d-none" data-organization-contact-none>
+    {{ _('This organization has no contacts yet. Ask an organization admin to add one.') }}
+    <a class="d-none" data-organization-contact-manage href="#">{{ _('Manage the organization\'s contacts') }}</a>
+  </p>
+  {%- snippet 'scheming/form_snippets/help_text.html', field=field -%}
+{%- endset -%}
+
+{% call input_block('field-' ~ field.field_name, h.scheming_language_text(field.label), errors[field.field_name],
+                    ['control-medium', 'control-select'], extra_html=extra_html,
+                    is_required=h.scheming_field_required(field), necessity=field.get('necessity')) %}
+  {% if not selected and (legacy_name or legacy_email) %}
+    <p class="organization-contact-legacy">
+      {{ _('Previous contact: {contact} — replace it with an organization contact').format(
+          contact=(legacy_name or '') ~ ' <' ~ (legacy_email or '') ~ '>') }}
+    </p>
+  {% endif %}
+  <select id="field-{{ field.field_name }}" name="{{ field.field_name }}" class="form-control form-select"
+          data-module="organization-contact-select">
+    <option value="">{{ _('Choose a contact') }}</option>
+    {% for group in groups %}
+      <optgroup label="{{ group.title }}" data-organization-id="{{ group.organization_id }}"
+                {%- if group.contacts_url %} data-contacts-url="{{ group.contacts_url }}"{% endif %}>
+        {% for contact in group.contacts %}
+          <option value="{{ contact.id }}"{% if contact.id == selected %} selected{% endif %}>{{ contact.label }}</option>
+        {% endfor %}
+      </optgroup>
+    {% endfor %}
+  </select>
+{% endcall %}

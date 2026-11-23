@@ -23,17 +23,11 @@ export interface ContactPoint {
   countryName?: string
 }
 
-export interface OrganizationContactPoint extends ContactPoint {
-  type: 'http://www.w3.org/2006/vcard/ns#Organization'
-}
-
-export interface PersonContactPoint extends ContactPoint {
-  type: 'http://www.w3.org/2006/vcard/ns#Individual'
-  organizationName?: string
-}
-
-export function isPersonContactPoint(contactPoint: ContactPoint): contactPoint is PersonContactPoint {
-  return contactPoint.type === 'http://www.w3.org/2006/vcard/ns#Individual';
+/**
+ * An organisation contact as the dataset form's picker and the contacts list label it.
+ */
+export function contactPointLabel(contactPoint: ContactPoint): string {
+  return `${contactPoint.fullName} <${contactPoint.email}>`;
 }
 
 export interface RightsHolder {

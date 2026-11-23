@@ -7,6 +7,7 @@ from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.model.frequency import Frequency
 from ckanext.digitraffic_core.model.location import Location
 from ckanext.digitraffic_core.model.mobility_theme import MOBILITY_THEME_TREE
+from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import contact_of, links
 
 _FAIL_REFERENCE_UPDATE = "ckanext.digitraffic_core.actions.dataset._update_is_referenced_by"
 
@@ -23,13 +24,7 @@ def _dataset_fields(org_id: str, title: str) -> dict:
         "frequency": list(Frequency.get_iris())[0],
         "mobility_theme": mobility_theme,
         "spatial": [list(Location.get_iris())[0]],
-        "contact_point": [
-            {
-                "contact_point_type": "http://www.w3.org/2006/vcard/ns#Organization",
-                "fn": "Foo Bar",
-                "has_email": "foo@example.com",
-            }
-        ],
+        "contact_point": links(contact_of({"id": org_id})),
     }
 
 

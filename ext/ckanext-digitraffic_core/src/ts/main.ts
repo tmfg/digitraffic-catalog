@@ -8,7 +8,6 @@ import {
     User,
 } from "lucide";
 import "./modules/app-navigation";
-import "./modules/contact-detail";
 import "./modules/dataset-form";
 import "./modules/form-layout";
 import "./modules/image-upload";
@@ -16,6 +15,7 @@ import "./modules/iri-fragment-input";
 import "./modules/language-menu";
 import "./modules/language-toggle-buttons";
 import "./modules/multi-select";
+import "./modules/organization-contact-select";
 import "./modules/temporal-coverage";
 import "./modules/top-navigation";
 import "./modules/user-actions";
