@@ -201,7 +201,10 @@ class TestPoll:
         organization = helpers.call_action(
             "package_show", id=source["package_id"]
         )["organization"]["name"]
-        file_name = f"{organization}_{source['package_id']}_{source['id']}_netex.zip"
+        date = datetime.now(timezone.utc).date().isoformat()
+        file_name = (
+            f"{date}_{organization}_{source['package_id']}_{source['id']}_netex.zip"
+        )
         assert converted_files.stored == [(source["id"], file_name, b"netex zip")]
         [converted] = converted_resources(source["package_id"])
         site_url = toolkit.config.get("ckan.site_url").rstrip("/")

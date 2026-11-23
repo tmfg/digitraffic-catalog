@@ -181,8 +181,8 @@ def dataset_errors(source_resource_id: str) -> dict[str, Any]:
 
 
 def converted_file_name(source_resource_id: str, conversion: str) -> str:
-    """The name of the converted file: the organisation, dataset and source distribution, and the
-    format the file is in."""
+    """The name of the converted file: the date it was converted, the organisation, dataset and
+    source distribution, and the format the file is in."""
     resource = model.Resource.get(source_resource_id)
     if resource is None:
         raise toolkit.ObjectNotFound(f"Resource {source_resource_id} not found")
@@ -190,7 +190,10 @@ def converted_file_name(source_resource_id: str, conversion: str) -> str:
     organization = model.Group.get(package.owner_org) if package.owner_org else None
     organization_name = organization.name if organization else "no-organization"
     file_format = CONVERTED[conversion]["name"].lower()
-    return f"{organization_name}_{package.id}_{source_resource_id}_{file_format}.zip"
+    date = datetime.now(timezone.utc).date().isoformat()
+    return (
+        f"{date}_{organization_name}_{package.id}_{source_resource_id}_{file_format}.zip"
+    )
 
 
 def file_url(key: str) -> str:
