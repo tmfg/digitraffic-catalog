@@ -82,6 +82,15 @@ class TestConvertedResource:
 
         assert converted_id not in [r["id"] for r in resources_of(package_id)]
 
+    def test_it_is_deleted_with_its_original(self, editor_and_dataset):
+        editor, package_id, source_id, converted_id = editor_and_dataset
+
+        as_user(editor, "resource_delete", id=source_id)
+
+        remaining = [r["id"] for r in resources_of(package_id)]
+        assert source_id not in remaining
+        assert converted_id not in remaining
+
     def test_it_is_sent_for_validation_but_not_converted_again(self):
         payload = build_payload(
             {"id": "dataset", "name": "dataset"},

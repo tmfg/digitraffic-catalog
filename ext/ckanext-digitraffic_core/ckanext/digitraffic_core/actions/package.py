@@ -1,5 +1,5 @@
 from typing import Callable
-from ckan import authz
+from ckan import authz, model
 from ckan.types import ActionResult, Context, DataDict, Schema
 import ckan.plugins.toolkit as toolkit
 import uuid
@@ -48,6 +48,32 @@ def _with_converted_resources(context: Context, data_dict: DataDict) -> list:
     return kept + list(converted.values())
 
 
+def _drop_conversions_of_removed_originals(package_id: str, resources: list) -> list:
+    """
+    Removes from `resources`, the dataset's new list of resources about to be saved, every
+    conversion the VACO poll job made from a resource that is no longer in that list.
+
+    CKAN deletes a resource by saving its dataset without it, so this deletes the conversions
+    together with their original.
+    """
+    package = model.Package.get(package_id) if package_id else None
+    if package is None:
+        return resources
+    ids_in_new_list = {resource.get("id") for resource in resources}
+
+    conversions_to_delete = set()
+    for stored_resource in package.resources:
+        original_id = stored_resource.extras.get("converted_from")
+        if original_id and original_id not in ids_in_new_list:
+            conversions_to_delete.add(stored_resource.id)
+
+    return [
+        resource
+        for resource in resources
+        if resource.get("id") not in conversions_to_delete
+    ]
+
+
 @toolkit.chained_action
 def package_update(
     original_action: Callable, context: Context, data_dict: DataDict
@@ -57,7 +83,10 @@ def package_update(
         "name" in data_dict):
         del data_dict["name"]
     if "resources" in data_dict:
-        data_dict["resources"] = _with_converted_resources(context, data_dict)
+        resources = _with_converted_resources(context, data_dict)
+        data_dict["resources"] = _drop_conversions_of_removed_originals(
+            data_dict.get("id"), resources
+        )
     transaction = PackageTransaction(context)
     try:
         package_id = transaction.call(original_action, data_dict)
