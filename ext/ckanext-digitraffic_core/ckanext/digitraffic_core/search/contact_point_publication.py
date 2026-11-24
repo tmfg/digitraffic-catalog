@@ -11,18 +11,19 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
 
 import ckan.plugins.toolkit as toolkit
 from ckan import model
 from ckan.types import Context
-from ckanext.digitraffic_core.organization_contacts.contact_point_links import ContactPointLinks
-from ckanext.digitraffic_core.organization_contacts.organization_contact import OrganizationContact
-from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+from ckanext.digitraffic_core.organization_contacts.contact_point_entries import (
     CONTACT_POINT_KEY,
     LINK_KEY,
+    ContactPointEntries,
+)
+from ckanext.digitraffic_core.organization_contacts.organization_contact import OrganizationContact
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
-    is_link,
 )
 
 log = logging.getLogger(__name__)
@@ -49,54 +50,35 @@ def _warn_once_about_missing_contact(dataset_id: str, contact_id: str) -> None:
     )
 
 
-def entries_of(dataset_dict: dict[str, Any]) -> tuple[Optional[str], list[dict[str, Any]]]:
+def entries_of(dataset_dict: dict[str, Any]) -> tuple[Optional[str], ContactPointEntries]:
     """
     The dataset's contact-point entries and the shape they came in: the scheming (custom) shape
     has a top-level list, the default schema keeps the stored JSON in an `extras` item.
     """
     entries = dataset_dict.get(CONTACT_POINT_KEY)
     if isinstance(entries, list):
-        return CUSTOM, entries
+        return CUSTOM, ContactPointEntries.of(entries)
     for extra in dataset_dict.get("extras") or []:
         if isinstance(extra, dict) and extra.get("key") == CONTACT_POINT_KEY:
-            try:
-                value = json.loads(extra.get("value") or "[]")
-            except (TypeError, ValueError):
-                return None, []
-            return DEFAULT, value if isinstance(value, list) else []
-    return None, []
+            return DEFAULT, ContactPointEntries.from_json(extra.get("value"))
+    return None, ContactPointEntries()
 
 
-def linked_ids(entries: Iterable[dict[str, Any]]) -> list[str]:
-    return [entry[LINK_KEY] for entry in entries if is_link(entry)]
-
-
-def _plain(entry: dict[str, Any]) -> dict[str, Any]:
+def resolve(
+    dataset_dict: dict[str, Any], entries: ContactPointEntries, found: dict[str, OrganizationContact]
+) -> list[dict[str, Any]]:
     """
-    An entry with the keys scheming moved into `__extras` back at the top level: the dataset
-    schema knows only the link subfield, so an inline (legacy) entry's vCard keys land there.
+    Each link as its contact's current vCard (with the id). A link is shown only when its contact
+    exists and belongs to the dataset's organisation: a link left behind after the dataset moved,
+    or to a missing contact, is left out and logged.
     """
-    if not isinstance(entry.get("__extras"), dict):
-        return entry
-    return {**entry["__extras"], **{key: value for key, value in entry.items() if key != "__extras"}}
-
-
-def resolve(dataset_dict: dict[str, Any], entries: list[dict[str, Any]], found: dict[str, OrganizationContact]) -> list[dict[str, Any]]:
-    """
-    Each link as its contact's current vCard (with the id); an inline (legacy) entry is kept as it
-    is. A link is shown only when its contact exists and belongs to the dataset's organisation: a
-    link left behind after the dataset moved, or to a missing contact, is left out and logged.
-    """
-    own = set(ContactPointLinks(linked_ids(entries)).belonging_to(found, dataset_dict.get("owner_org")))
+    own = set(entries.links().belonging_to(found, dataset_dict.get("owner_org")))
     resolved = []
-    for entry in map(_plain, entries):
-        if not is_link(entry):
-            resolved.append(entry)
+    for contact_id in entries.contact_ids:
+        if contact_id not in own:
+            _warn_once_about_missing_contact(dataset_dict.get("id", ""), contact_id)
             continue
-        if entry[LINK_KEY] not in own:
-            _warn_once_about_missing_contact(dataset_dict.get("id", ""), entry[LINK_KEY])
-            continue
-        resolved.append(found[entry[LINK_KEY]].as_vcard())
+        resolved.append(found[contact_id].as_vcard())
     return resolved
 
 
@@ -127,8 +109,12 @@ def _may_see_ids(context: Context, dataset_dict: dict[str, Any]) -> bool:
     return True
 
 
-def _repository(context: Optional[Context] = None) -> OrganizationContactRepository:
-    return OrganizationContactRepository((context or {}).get("session") or model.Session)
+def _repository() -> OrganizationContactRepository:
+    """
+    The repository on CKAN's scoped session: a hook's context is CKAN's to give, and
+    `after_dataset_search` gets none.
+    """
+    return OrganizationContactRepository(model.Session)
 
 
 def publish_dataset(context: Context, dataset_dict: dict[str, Any]) -> dict[str, Any]:
@@ -138,7 +124,7 @@ def publish_dataset(context: Context, dataset_dict: dict[str, Any]) -> dict[str,
     shape, entries = entries_of(dataset_dict)
     if shape is None:
         return dataset_dict
-    found = _repository(context).contacts_by_id(linked_ids(entries))
+    found = _repository().contacts_by_id(entries.contact_ids)
     resolved = resolve(dataset_dict, entries, found)
     put(dataset_dict, shape, resolved if _may_see_ids(context, dataset_dict) else without_ids(resolved))
     return dataset_dict
@@ -174,7 +160,7 @@ def publish_search_results(search_results: dict[str, Any]) -> dict[str, Any]:
     dicts = results + [parsed for _, _, parsed in raw]
     shaped = [(dataset_dict, *entries_of(dataset_dict)) for dataset_dict in dicts]
     found = _repository().contacts_by_id(
-        contact_id for _, shape, entries in shaped if shape is not None for contact_id in linked_ids(entries)
+        contact_id for _, shape, entries in shaped if shape is not None for contact_id in entries.contact_ids
     )
     for dataset_dict, shape, entries in shaped:
         if shape is not None:

@@ -1,7 +1,6 @@
 """Who may see and manage an organisation's contacts."""
 
 import ckan.authz as authz
-from ckan import model
 from ckan.common import _
 from ckan.types import AuthResult, Context, DataDict
 from ckanext.digitraffic_core.organization_contacts.exceptions import UnknownOrganizationContact
@@ -17,7 +16,7 @@ def _allowed(organization_id, user, permission: str, refusal: str) -> AuthResult
 
 
 def _organization_of_contact(context: Context, data_dict: DataDict):
-    repository = OrganizationContactRepository(context.get("session") or model.Session)
+    repository = OrganizationContactRepository(context["session"])
     try:
         return repository.contact(data_dict.get("id", "")).organization_id
     except UnknownOrganizationContact:

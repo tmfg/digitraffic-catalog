@@ -12,7 +12,6 @@ import ckanext.digitraffic_core.actions.package as package_actions
 import ckanext.digitraffic_core.actions.user as user_actions
 import ckanext.digitraffic_core.auth.organization_contact as organization_contact_auth
 import ckanext.digitraffic_core.auth.user as user_auth
-import ckanext.digitraffic_core.cli.contact_points as contact_points_cli
 from ckan.lib.plugins import DefaultTranslation
 from ckanext.digitraffic_core.helpers.helpers import helpers
 from ckanext.digitraffic_core.profiles.metadata_middleware import (
@@ -86,10 +85,6 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
     plugins.implements(plugins.IPackageController, inherit=True)
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IMiddleware)
-    plugins.implements(plugins.IClick)
-
-    def get_commands(self):
-        return contact_points_cli.get_commands()
 
     def make_middleware(self, app, config):
         add_encoding_middleware(app)

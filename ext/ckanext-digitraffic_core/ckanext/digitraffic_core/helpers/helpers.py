@@ -131,16 +131,14 @@ def organization_contact_choices() -> list[dict[str, Any]]:
     datasets in, its contacts (id and label), and the contacts page for those who manage them.
     """
     organizations = toolkit.h.organizations_available("create_dataset")
-    contacts = OrganizationContactRepository(model.Session).contacts_of_organizations(
-        organization["id"] for organization in organizations
-    )
+    repository = OrganizationContactRepository(model.Session)
     return [
         {
             "organization_id": organization["id"],
             "title": organization.get("display_name") or organization.get("title") or organization["name"],
             "contacts": [
                 {"id": contact.id, "label": contact.as_choice_label()}
-                for contact in contacts[organization["id"]]
+                for contact in repository.contacts_of(organization["id"])
             ],
             "contacts_url": (
                 toolkit.url_for("organization_contacts.index", id=organization["name"])

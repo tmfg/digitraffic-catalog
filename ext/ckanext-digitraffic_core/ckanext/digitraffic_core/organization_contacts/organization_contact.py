@@ -1,15 +1,12 @@
-"""An organisation contact and the datasets that refer to one."""
+"""An organisation contact."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields, replace
-from typing import Any, ClassVar, Optional, Sequence
+from dataclasses import dataclass, replace
+from typing import Any, ClassVar, Optional
 
 from ckanext.digitraffic_core.organization_contacts.contact_identity import ContactIdentity
-from ckanext.digitraffic_core.organization_contacts.exceptions import (
-    InvalidOrganizationContact,
-    OrganizationContactInUse,
-)
+from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact
 from ckanext.digitraffic_core.organization_contacts.formats import (
     international_phone_number,
     is_email,
@@ -17,16 +14,6 @@ from ckanext.digitraffic_core.organization_contacts.formats import (
 )
 
 VCARD_ORGANIZATION = "http://www.w3.org/2006/vcard/ns#Organization"
-
-
-@dataclass(frozen=True)
-class DatasetRef:
-    """
-    A dataset that links an organisation contact: its name and its state.
-    """
-
-    name: str
-    state: str
 
 
 def _given(value: Any) -> Optional[str]:
@@ -56,7 +43,9 @@ class OrganizationContact:
         "region",
         "country",
     )
-    # The dataset contact point's vCard key of each field; `as_vcard()` is the only place they meet.
+    # Every field but the ids: the values that are trimmed here and stored in the table's columns.
+    VALUE_FIELDS: ClassVar[tuple[str, ...]] = ("name", "email") + OPTIONAL_FIELDS
+    # The dataset contact point's vCard key of each value field.
     VCARD_KEYS: ClassVar[dict[str, str]] = {
         "name": "fn",
         "email": "has_email",
@@ -82,9 +71,9 @@ class OrganizationContact:
     country: Optional[str] = None
 
     def __post_init__(self) -> None:
-        for field in fields(self):
-            if field.name not in ("id", "organization_id"):
-                object.__setattr__(self, field.name, _given(getattr(self, field.name)))
+        for name in self.VALUE_FIELDS:
+            # A frozen dataclass refuses plain assignment, even in __post_init__.
+            object.__setattr__(self, name, _given(getattr(self, name)))
         if self.name is None:
             raise InvalidOrganizationContact("name", "missing")
         if self.email is None:
@@ -110,13 +99,6 @@ class OrganizationContact:
         Whether this is a contact of the given organisation.
         """
         return self.organization_id == organization_id
-
-    def ensure_removable(self, linking_datasets: Sequence[DatasetRef]) -> None:
-        """
-        Raise `OrganizationContactInUse` while any dataset still links this contact.
-        """
-        if linking_datasets:
-            raise OrganizationContactInUse(linking_datasets)
 
     def filled_from(self, other: OrganizationContact) -> OrganizationContact:
         """

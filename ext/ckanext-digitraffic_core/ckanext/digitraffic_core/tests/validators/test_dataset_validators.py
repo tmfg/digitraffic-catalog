@@ -6,7 +6,6 @@ from ckan import model
 from ckan.logic import ValidationError
 from ckan.tests import factories, helpers
 from ckan.tests.factories import Organization
-from ckan.plugins.toolkit import url_for
 from ckanext.digitraffic_core.model.frequency import Frequency
 from ckanext.digitraffic_core.model.georeferencing_method import GeoreferencingMethod
 from ckanext.digitraffic_core.model.intended_information_service import (
@@ -19,11 +18,9 @@ from ckanext.digitraffic_core.model.transport_mode import TransportMode
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
     contact_of,
     dataset_fields,
-    legacy_entry,
+    inline_entry,
     links,
     organization_contact,
-    reindex,
-    store_legacy_contact_points,
 )
 
 LINK_A_CONTACT = object()
@@ -336,6 +333,60 @@ class TestDatasetValidators:
         # dataset_3 should still have is_referenced_by
         assert dataset_1["id"] in updated_dataset_3.get("is_referenced_by", [])
 
+    def test_is_referenced_by_sent_by_a_client_is_not_stored(self):
+        organization = factories.Organization()
+        dataset_1 = create_dataset(organization)
+        dataset_2 = create_dataset(organization)
+        dataset_1["related_resource"] = [dataset_2["id"]]
+        helpers.call_action("package_update", **dataset_1)
+
+        created = create_dataset(organization, is_referenced_by=[dataset_1["id"]])
+        helpers.call_action("package_patch", id=dataset_2["id"], is_referenced_by=[created["id"]])
+
+        assert not helpers.call_action("package_show", id=created["id"]).get("is_referenced_by")
+        assert helpers.call_action("package_show", id=dataset_2["id"])["is_referenced_by"] == [dataset_1["id"]]
+
+    def test_another_organisations_claimed_reference_does_not_stop_a_save(self):
+        editor_a, editor_b = factories.User(), factories.User()
+        organization_a = factories.Organization(users=[{"name": editor_a["name"], "capacity": "editor"}])
+        organization_b = factories.Organization(users=[{"name": editor_b["name"], "capacity": "editor"}])
+        dataset_a = create_dataset(organization_a)
+        dataset_b = create_dataset(organization_b)
+
+        helpers.call_action(
+            "package_patch",
+            {"user": editor_a["name"], "ignore_auth": False},
+            id=dataset_a["id"],
+            is_referenced_by=[dataset_b["id"]],
+        )
+        helpers.call_action(
+            "package_patch",
+            {"user": editor_b["name"], "ignore_auth": False},
+            id=dataset_b["id"],
+            applicable_legislation="MMTIS",
+        )
+
+        assert helpers.call_action("package_show", id=dataset_b["id"])["applicable_legislation"] == "MMTIS"
+        assert not helpers.call_action("package_show", id=dataset_a["id"]).get("is_referenced_by")
+
+    @pytest.mark.parametrize("related_resource", [[123], [["nested"]]])
+    def test_related_resource_that_is_not_a_string_is_refused(self, related_resource):
+        organization = factories.Organization()
+        dataset = create_dataset(organization)
+
+        dataset["related_resource"] = related_resource
+        with pytest.raises(ValidationError, match="does not exist or is not a valid dataset"):
+            helpers.call_action("package_update", **dataset)
+
+    @pytest.mark.parametrize("link", [123, ["c-1"], {"id": "c-1"}])
+    def test_contact_point_link_that_is_not_a_string_is_refused(self, link):
+        organization = factories.Organization()
+        dataset = create_dataset(organization)
+
+        dataset["contact_point"] = [{"organization_contact": link}]
+        with pytest.raises(ValidationError, match="no longer exists"):
+            helpers.call_action("package_update", **dataset)
+
     def test_applicable_legislation_is_stored_and_shown(self):
         organization = factories.Organization()
         dataset = create_dataset(organization, applicable_legislation="MMTIS")
@@ -463,7 +514,7 @@ class TestContactPointLinks:
 
         # when / then
         with pytest.raises(ValidationError, match="Missing value"):
-            create_dataset(organization, contact_point=[legacy_entry()])
+            create_dataset(organization, contact_point=[inline_entry()])
 
     def test_shown_dataset_saves_back_and_only_the_link_is_stored(self):
         # given
@@ -502,33 +553,3 @@ class TestContactPointLinks:
 
         # then
         assert helpers.call_action("package_show", id=dataset["id"])["contact_point"][0]["organization_contact"] == contact["id"]
-
-    def test_edit_form_shows_a_legacy_entry_as_a_hint_above_an_empty_picker(self, app):
-        # given
-        sysadmin = factories.SysadminWithToken()
-        organization = factories.Organization()
-        dataset = create_dataset(organization)
-        store_legacy_contact_points(dataset["id"], [legacy_entry(fn="Vanha yhteys", has_email="old@example.com")])
-        reindex(dataset["id"])
-
-        # when
-        response = app.get(
-            url_for("dataset.edit", id=dataset["name"]), headers={"Authorization": sysadmin["token"]}, status=200
-        )
-
-        # then
-        assert "Vanha yhteys &lt;old@example.com&gt;" in response.body
-        assert 'name="contact_point-0-fn"' not in response.body
-        assert 'name="contact_point-0-organization_contact"' in response.body
-
-    def test_saving_a_legacy_entry_without_a_pick_is_refused(self):
-        # given
-        organization = factories.Organization()
-        dataset = create_dataset(organization)
-        store_legacy_contact_points(dataset["id"], [legacy_entry()])
-        reindex(dataset["id"])
-        shown = helpers.call_action("package_show", id=dataset["id"])
-
-        # when / then
-        with pytest.raises(ValidationError, match="Missing value"):
-            helpers.call_action("package_update", **shown)

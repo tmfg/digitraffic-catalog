@@ -5,14 +5,17 @@ from ckan.types import ActionResult, Context, DataDict, Schema
 import ckan.plugins.toolkit as toolkit
 import uuid
 import logging
-from ckanext.digitraffic_core.actions.dataset import handle_related_resource_upsert
+from ckanext.digitraffic_core.actions.dataset import (
+    handle_related_resource_upsert,
+    keep_stored_is_referenced_by,
+    stored_ids,
+    stored_package,
+)
 from ckanext.digitraffic_core.actions.package_transaction import PackageTransaction
-from ckanext.digitraffic_core.organization_contacts.contact_point_links import ContactPointLinks
+from ckanext.digitraffic_core.organization_contacts.contact_point_entries import ContactPointEntries
+from ckanext.digitraffic_core.orm_model.dataset_contact_point_dao import DatasetContactPointDao
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
-    LINK_KEY,
     OrganizationContactRepository,
-    is_link,
-    stored_entries,
 )
 
 
@@ -20,6 +23,8 @@ from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
 log = logging.getLogger(__name__)
 
 _CREATE_KEY_VALUE = str(uuid.uuid4())
+# The id of the dataset package_create has just inserted, while it renames it.
+_CREATED_DATASET_KEY = "digitraffic_core_created_dataset"
 
 
 def _contact_points_as_links(data_dict: DataDict) -> None:
@@ -48,13 +53,22 @@ def package_update(
         "name" in data_dict):
         del data_dict["name"]
     _contact_points_as_links(data_dict)
+    stored = stored_package(context["session"], data_dict.get("id"))
+    keep_stored_is_referenced_by(context, data_dict, stored)
+    # A dataset being created had no references; its stored ones are those it is created with.
+    if stored is None or context.get(_CREATED_DATASET_KEY) == stored.id:
+        previous_related_resources = set()
+    else:
+        previous_related_resources = set(stored_ids(stored, "related_resource"))
     transaction = PackageTransaction(context)
     try:
         package_id = transaction.call(original_action, data_dict)
         saved_data = toolkit.get_action("package_show")(
             {"user": context.get("user"), "ignore_auth": True, "use_cache": False}, {"id": package_id}
         )
-        handle_related_resource_upsert(package_id, saved_data.get("related_resource", []), context)
+        handle_related_resource_upsert(
+            package_id, saved_data.get("related_resource", []), previous_related_resources, context
+        )
         return transaction.complete(package_id)
     except Exception as e:
         log.error("Error during package update: %s", e)
@@ -95,14 +109,13 @@ def package_owner_org_update(
     package = model.Package.get(data_dict.get("id", ""))
     if package is None:
         return result
-    repository = OrganizationContactRepository(model.Session)
-    entries = stored_entries(package.extras)
-    links = ContactPointLinks([entry[LINK_KEY] for entry in entries if is_link(entry)])
-    own = set(links.belonging_to(repository.contacts_by_id(links), package.owner_org))
-    kept = [entry for entry in entries if not is_link(entry) or entry[LINK_KEY] in own]
-    if len(kept) == len(entries):
+    repository = OrganizationContactRepository(context["session"])
+    entries = ContactPointEntries.from_extras(package.extras)
+    own = set(entries.links().belonging_to(repository.contacts_by_id(entries.contact_ids), package.owner_org))
+    kept = entries.keeping(own)
+    if kept == entries:
         return result
-    repository.rewrite_contact_point(package.id, kept)
+    DatasetContactPointDao(context["session"]).rewrite_contact_point(package.id, kept)
     log.info(
         "Contact point links removed after the dataset moved: dataset_id=%s owner_org=%s removed_links=%s",
         package.id,
@@ -136,10 +149,12 @@ def package_create(
     tmp_name = str(uuid.uuid4())
     data_dict["name"] = tmp_name
     _contact_points_as_links(data_dict)
+    keep_stored_is_referenced_by(context, data_dict, None)
     context["create_in_process"] = _CREATE_KEY_VALUE
     transaction = PackageTransaction(context)
     try:
         package_id = transaction.call(original_action, data_dict)
+        context[_CREATED_DATASET_KEY] = package_id
         toolkit.get_action('package_patch')(context, {
             "id": package_id,
             "name": package_id
@@ -151,3 +166,4 @@ def package_create(
         raise e
     finally:
         del context["create_in_process"]
+        context.pop(_CREATED_DATASET_KEY, None)

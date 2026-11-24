@@ -14,6 +14,7 @@ from ckan_schema.mobility_dcat_ap_converter.classes.rights_statement import (
     RightsStatement,
 )
 from ckan_schema.mobility_dcat_ap_converter.range_value_converter import Necessity
+from ckan_schema.mobility_dcat_ap_converter.i18n.translations import TRANSLATIONS
 from mobility_dcat_ap.namespace import MOBILITYDCATAP
 from rdflib import Dataset
 from rdflib.namespace import DCAT, DCTERMS, FOAF, ORG, OWL, SKOS
@@ -23,6 +24,7 @@ from dcat_schema_transpiler.namespaces.ADMS import ADMS
 from dcat_schema_transpiler.namespaces.DQV import DQV
 from dcat_schema_transpiler.namespaces.LOCN import LOCN
 from dcat_schema_transpiler.rdfs.rdfs_class import RDFSClass
+from dcat_schema_transpiler.namespaces.VCARD import VCARD
 
 
 def sort_by_field_name(order_list: List[str], field: Dict[str, Any]):
@@ -95,28 +97,17 @@ def modifications_to_dataset_spec(dataset_fields: List[Dict[str, Any]]):
     contact_point["required"] = True
     contact_point["error_snippet"] = "repeating_field_errors.html"
     contact_point["form_blanks"] = 1
-    # Readers who may not edit the dataset get the resolved contact without the link id, so the
-    # field (not its link subfield) is displayed.
     contact_point["display_snippet"] = "contact_points.html"
-    # The fields of a resolved contact point, i.e. of an organisation contact (company contacts
-    # only: no organization_name). They are not form fields of the dataset: the organisation's
-    # Contacts form, the contact display and the Country vocabulary read their labels and choices.
     contact_point["contact_fields"] = [
         field
         for field in contact_point["repeating_subfields"]
         if field["field_name"] not in ("contact_point_type", "organization_name")
     ]
-    # A contact point is a link to one of the owning organisation's contacts (T25, C31 amended
-    # 2026-11-16); package_show resolves it into the vCard subfields the spec describes.
     contact_point["repeating_subfields"] = [
         {
             "field_name": "organization_contact",
-            "label": {"en": "Contact", "fi": "Yhteystieto", "sv": "Kontaktuppgift"},
-            "help_text": {
-                "en": "One of the organization's contacts. Organization admins manage them on the organization's Contacts page.",
-                "fi": "Jokin organisaation yhteystiedoista. Organisaation ylläpitäjät hallinnoivat niitä organisaation Yhteystiedot-sivulla.",
-                "sv": "En av organisationens kontaktuppgifter. Organisationens administratörer hanterar dem på organisationens sida Kontaktuppgifter.",
-            },
+            "label": TRANSLATIONS[VCARD.Kind]["label"],
+            "help_text": TRANSLATIONS[VCARD.Kind]["help_text"],
             "required": True,
             "necessity": Necessity.MANDATORY.value,
             "form_snippet": "organization_contact.html",
@@ -126,7 +117,6 @@ def modifications_to_dataset_spec(dataset_fields: List[Dict[str, Any]]):
     rights_holder = list(
         filter(lambda x: x.get("field_name") == "rights_holder", dataset_fields)
     )[0]
-    # Contact details will come from the organisation itself once the catalogue collects them
     rights_holder["repeating_subfields"] = [
         {
             "field_name": "organization",

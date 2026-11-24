@@ -1,5 +1,5 @@
 {#- The dataset's contact points as package_show resolved them: each linked organisation contact's
-    current values (or a legacy inline entry), laid out like scheming's repeating subfields and
+    current values, laid out like scheming's repeating subfields and
     labelled like the fields of a contact (contact_point.contact_fields). -#}
 {%- set entries = data[field.field_name] or [] -%}
 {% for entry in entries %}

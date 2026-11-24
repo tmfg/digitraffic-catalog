@@ -743,11 +743,6 @@ msgstr ""
 msgid "Manage the organization's contacts"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:26
-#, python-brace-format
-msgid "Previous contact: {contact} — replace it with an organization contact"
-msgstr ""
-
 #: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:32
 msgid "Choose a contact"
 msgstr ""

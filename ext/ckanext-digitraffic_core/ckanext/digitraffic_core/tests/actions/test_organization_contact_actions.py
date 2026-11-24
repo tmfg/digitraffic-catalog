@@ -3,8 +3,9 @@
 import pytest
 from unittest import mock
 
+from ckan import model
 from ckan.lib import search
-from ckan.logic import NotFound, ValidationError
+from ckan.logic import NotAuthorized, NotFound, ValidationError
 from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
     FINLAND,
@@ -93,6 +94,19 @@ class TestCreate:
         assert {"fn", "has_email"} & set(raised.value.error_dict)
         assert len(contacts_of(organization)) == 1
 
+    def test_a_refused_duplicate_rolls_back_the_callers_uncommitted_work_too(self):
+        # given
+        organization = factories.Organization()
+        values = {"organization_id": organization["id"], "fn": "Avoin data", "has_email": "data@example.com"}
+        helpers.call_action("organization_contact_create", context={"defer_commit": True}, **values)
+
+        # when
+        with pytest.raises(ValidationError):
+            helpers.call_action("organization_contact_create", context={"defer_commit": True}, **values)
+
+        # then
+        assert contacts_of(organization) == []
+
     def test_unknown_organisation(self):
         # when / then
         with pytest.raises(NotFound):
@@ -154,6 +168,27 @@ class TestUpdate:
         assert updated["has_email"] == "data@example.com"
         found = helpers.call_action("package_search", fq=f'id:"{second["id"]}"')["results"][0]
         assert found["contact_point"][0]["has_email"] == "data@example.com"
+
+    def test_with_defer_commit_the_caller_commits_and_reindexes(self):
+        # given
+        organization = factories.Organization()
+        contact = organization_contact(organization)
+        linked_dataset(organization, contact)
+
+        # when
+        with mock.patch.object(search, "rebuild") as rebuild:
+            helpers.call_action(
+                "organization_contact_update",
+                context={"defer_commit": True},
+                id=contact["id"],
+                fn="Avoin data",
+                has_email="data@example.com",
+            )
+
+        # then
+        rebuild.assert_not_called()
+        model.Session.rollback()
+        assert [c["fn"] for c in contacts_of(organization)] == ["Asiakaspalvelu"]
 
     def test_datasets_linking_another_contact_are_not_affected(self):
         # given
@@ -234,6 +269,13 @@ class TestDelete:
         with pytest.raises(NotFound):
             helpers.call_action("organization_contact_delete", id="no-such-contact")
 
+    @pytest.mark.parametrize("action", ["organization_contact_update", "organization_contact_delete"])
+    @pytest.mark.parametrize("contact_id", [123, ["c-1"], {"id": "c-1"}])
+    def test_id_that_is_not_a_string_is_not_found(self, action, contact_id):
+        # when / then
+        with pytest.raises(NotFound):
+            helpers.call_action(action, id=contact_id, fn="A", has_email="a@example.com")
+
 
 @pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")
 class TestList:
@@ -260,3 +302,63 @@ class TestList:
         assert "secret@example.com" not in str(shown)
         assert "secret@example.com" not in str(listed)
         assert "Salainen" not in str(shown) + str(listed)
+
+
+def as_user(user: dict) -> dict:
+    return {"user": user["name"], "ignore_auth": False}
+
+
+@pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")
+class TestAccess:
+    @pytest.mark.parametrize("action", ["organization_contact_list", "organization_contact_create"])
+    def test_deleted_organisation_is_not_found(self, action):
+        # given
+        organization = factories.Organization()
+        helpers.call_action("organization_delete", id=organization["id"])
+
+        # when / then
+        with pytest.raises(NotFound):
+            helpers.call_action(action, organization_id=organization["id"], fn="A", has_email="a@example.com")
+
+    def test_admin_manages_own_organisation_by_name(self):
+        # given
+        admin = factories.User()
+        organization = factories.Organization(users=[{"name": admin["name"], "capacity": "admin"}])
+
+        # when
+        created = helpers.call_action(
+            "organization_contact_create", as_user(admin), organization_id=organization["name"], fn="A", has_email="a@example.com"
+        )
+
+        # then
+        listed = helpers.call_action("organization_contact_list", as_user(admin), organization_id=organization["name"])
+        assert listed == [created]
+
+    @pytest.mark.parametrize("action", ["organization_contact_list", "organization_contact_create"])
+    def test_admin_of_another_organisation_is_refused(self, action):
+        # given
+        other_admin = factories.User()
+        factories.Organization(users=[{"name": other_admin["name"], "capacity": "admin"}])
+        organization = factories.Organization()
+
+        # when / then
+        with pytest.raises(NotAuthorized):
+            helpers.call_action(
+                action, as_user(other_admin), organization_id=organization["name"], fn="A", has_email="a@example.com"
+            )
+        assert contacts_of(organization) == []
+
+    @pytest.mark.parametrize("action", ["organization_contact_update", "organization_contact_delete"])
+    def test_another_organisations_contact_is_refused(self, action):
+        # given: the admin also names their own organisation
+        other_admin = factories.User()
+        other = factories.Organization(users=[{"name": other_admin["name"], "capacity": "admin"}])
+        organization = factories.Organization()
+        contact = organization_contact(organization)
+
+        # when / then
+        with pytest.raises(NotAuthorized):
+            helpers.call_action(
+                action, as_user(other_admin), id=contact["id"], organization_id=other["id"], fn="X", has_email="x@example.com"
+            )
+        assert contacts_of(organization) == [contact]

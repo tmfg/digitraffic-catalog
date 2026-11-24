@@ -15,11 +15,11 @@ from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
-    legacy_entry,
+    inline_entry,
     linked_dataset,
     organization_contact,
     reindex,
-    store_legacy_contact_points,
+    store_contact_point,
 )
 
 VCARD = Namespace("http://www.w3.org/2006/vcard/ns#")
@@ -179,14 +179,17 @@ class TestContactPointPublication:
         assert second["id"] in logged
         assert "second@example.com" not in logged
 
-    def test_legacy_entry_passes_through_unchanged(self, published):
+    def test_an_entry_that_is_not_a_link_is_not_published(self, published):
         # given
-        entry = legacy_entry(fn="Vanha yhteys", has_email="old@example.com")
-        store_legacy_contact_points(published["dataset"]["id"], [entry])
+        link = {"organization_contact": published["contact"]["id"]}
+        store_contact_point(published["dataset"]["id"], [inline_entry(fn="Matti", has_email="matti@example.com"), link])
         reindex(published["dataset"]["id"])
 
-        # when / then
-        assert show_as("", published["dataset"]["id"])["contact_point"] == [entry]
+        # when
+        shown = show_as("", published["dataset"]["id"])
+
+        # then
+        assert [entry["has_email"] for entry in shown["contact_point"]] == [published["contact"]["has_email"]]
 
     def test_rdf_publishes_the_current_contact(self, published):
         # given

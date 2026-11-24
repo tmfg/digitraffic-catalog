@@ -1,23 +1,15 @@
-"""`OrganizationContactRepository` against the database: storage, uniqueness and dataset lookups."""
+"""`OrganizationContactRepository` against the database: storage and uniqueness."""
 
 import pytest
 from ckan import model
 from ckan.tests import factories, helpers
-from ckanext.digitraffic_core.organization_contacts.contact_identity import ContactIdentity
 from ckanext.digitraffic_core.organization_contacts.exceptions import (
     DuplicateOrganizationContact,
     UnknownOrganizationContact,
 )
-from ckanext.digitraffic_core.organization_contacts.organization_contact import (
-    DatasetRef,
-    OrganizationContact,
-)
+from ckanext.digitraffic_core.organization_contacts.organization_contact import OrganizationContact
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
-)
-from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
-    linked_dataset,
-    organization_contact,
 )
 
 
@@ -52,11 +44,13 @@ class TestOrganizationContactRepository:
         # given
         organization = factories.Organization()
         first = repository.add(new_contact(organization["id"]))
+        model.Session.commit()
 
         # when / then
         with pytest.raises(DuplicateOrganizationContact):
             repository.add(new_contact(organization["id"], name=" asiakaspalvelu ", email="INFO@example.com"))
-        assert repository.contacts_of_organizations([organization["id"]])[organization["id"]] == [first]
+        model.Session.rollback()
+        assert repository.contacts_of(organization["id"]) == [first]
 
     def test_same_identity_in_another_organisation_is_allowed(self, repository):
         # given
@@ -102,61 +96,16 @@ class TestOrganizationContactRepository:
         # then
         assert found == {one.id: one}
 
-    def test_contacts_of_organizations_groups_and_orders_by_name(self, repository):
+    def test_contacts_of_returns_only_that_organisations_contacts_ordered_by_name(self, repository):
         # given
         one, other, empty = factories.Organization(), factories.Organization(), factories.Organization()
         b = repository.add(new_contact(one["id"], name="B", email="b@example.com"))
         a = repository.add(new_contact(one["id"], name="A", email="a@example.com"))
-        c = repository.add(new_contact(other["id"], name="C", email="c@example.com"))
-
-        # when
-        grouped = repository.contacts_of_organizations([one["id"], other["id"], empty["id"]])
-
-        # then
-        assert grouped == {one["id"]: [a, b], other["id"]: [c], empty["id"]: []}
-
-    def test_contact_with_identity(self, repository):
-        # given
-        organization, other = factories.Organization(), factories.Organization()
-        stored = repository.add(new_contact(organization["id"]))
+        repository.add(new_contact(other["id"], name="C", email="c@example.com"))
 
         # when / then
-        assert repository.contact_with_identity(organization["id"], ContactIdentity.of("ASIAKASPALVELU", " info@EXAMPLE.com")) == stored
-        assert repository.contact_with_identity(organization["id"], ContactIdentity.of("Muu", "info@example.com")) is None
-        assert repository.contact_with_identity(other["id"], ContactIdentity.of("Asiakaspalvelu", "info@example.com")) is None
-
-    def test_datasets_linking_finds_datasets_in_every_state(self, repository):
-        # given
-        organization = factories.Organization()
-        contact = organization_contact(organization)
-        other = organization_contact(organization, fn="Avoin data", has_email="data@example.com")
-        active = linked_dataset(organization, contact, name="active-dataset")
-        private = linked_dataset(organization, contact, name="private-dataset", private=True)
-        draft = linked_dataset(organization, contact, name="draft-dataset", state="draft")
-        trashed = linked_dataset(organization, contact, name="trashed-dataset")
-        helpers.call_action("package_delete", id=trashed["id"])
-        linked_dataset(organization, other, name="other-dataset")
-
-        # when
-        linking = repository.datasets_linking(contact["id"])
-
-        # then
-        assert set(linking) == {
-            DatasetRef(active["name"], "active"),
-            DatasetRef(draft["name"], "draft"),
-            DatasetRef(private["name"], "active"),
-            DatasetRef(trashed["name"], "deleted"),
-        }
-
-    def test_purged_dataset_no_longer_links(self, repository):
-        # given
-        organization = factories.Organization()
-        contact = organization_contact(organization)
-        dataset = linked_dataset(organization, contact)
-        helpers.call_action("dataset_purge", id=dataset["id"])
-
-        # when / then
-        assert repository.datasets_linking(contact["id"]) == []
+        assert repository.contacts_of(one["id"]) == [a, b]
+        assert repository.contacts_of(empty["id"]) == []
 
     def test_delete(self, repository):
         # given

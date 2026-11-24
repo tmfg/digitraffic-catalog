@@ -1,14 +1,8 @@
 """Domain tests of `OrganizationContact`; no CKAN, no database."""
 
 import pytest
-from ckanext.digitraffic_core.organization_contacts.exceptions import (
-    InvalidOrganizationContact,
-    OrganizationContactInUse,
-)
-from ckanext.digitraffic_core.organization_contacts.organization_contact import (
-    DatasetRef,
-    OrganizationContact,
-)
+from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact
+from ckanext.digitraffic_core.organization_contacts.organization_contact import OrganizationContact
 
 ORG = "org-1"
 
@@ -115,21 +109,6 @@ class TestIdentity:
     def test_optional_fields_do_not_matter(self):
         # when / then
         assert contact(telephone="+358401234567").identity() == contact(url="https://example.com").identity()
-
-
-class TestRemoval:
-    def test_unlinked_contact_is_removable(self):
-        # when / then
-        contact(id="c-1").ensure_removable([])
-
-    def test_linked_contact_is_not_removable(self):
-        # given
-        linking = [DatasetRef("first", "active"), DatasetRef("trashed", "deleted")]
-
-        # when / then
-        with pytest.raises(OrganizationContactInUse) as raised:
-            contact(id="c-1").ensure_removable(linking)
-        assert raised.value.linking_datasets == linking
 
 
 class TestMerge:

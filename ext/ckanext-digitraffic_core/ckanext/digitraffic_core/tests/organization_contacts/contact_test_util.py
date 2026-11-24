@@ -1,5 +1,6 @@
 """Shared set-up for tests that need organisation contacts and datasets linking them."""
 
+import json
 from typing import Any, Optional
 
 from ckan import model
@@ -7,9 +8,6 @@ from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.model.frequency import Frequency
 from ckanext.digitraffic_core.model.location import Location
 from ckanext.digitraffic_core.model.mobility_theme import MOBILITY_THEME_TREE
-from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
-    OrganizationContactRepository,
-)
 
 ORGANIZATION_TYPE = "http://www.w3.org/2006/vcard/ns#Organization"
 INDIVIDUAL_TYPE = "http://www.w3.org/2006/vcard/ns#Individual"
@@ -70,17 +68,19 @@ def contact_of(organization: dict) -> dict:
     return existing[0] if existing else organization_contact(organization)
 
 
-def store_legacy_contact_points(dataset_id: str, entries: list[dict]) -> None:
+def store_contact_point(dataset_id: str, entries: list[dict]) -> None:
     """
-    Write contact points in the old inline shape, as the LDK form stored them before T25.
+    Write a dataset's `contact_point` extra as given, past validation, and commit.
     """
-    OrganizationContactRepository(model.Session).rewrite_contact_point(dataset_id, entries)
+    package = model.Session.get(model.Package, dataset_id)
+    package.extras = {**package.extras, "contact_point": json.dumps(entries)}
     model.Session.commit()
 
 
-def legacy_entry(**fields: Any) -> dict:
+def inline_entry(**fields: Any) -> dict:
     """
-    An old inline contact point of a company, overridable per field.
+    A hand-typed vCard contact point of a company, as LDK's form stored them before T25,
+    overridable per field.
     """
     entry = {"contact_point_type": ORGANIZATION_TYPE, "fn": "Asiakaspalvelu", "has_email": "info@example.com"}
     entry.update(fields)

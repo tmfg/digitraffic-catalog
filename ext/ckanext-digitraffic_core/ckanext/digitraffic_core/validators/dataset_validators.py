@@ -258,12 +258,10 @@ def related_resource_validator(value: str, context: Context):
     It should be a valid id of a dataset that is referenced by the current dataset. The
     referenced dataset should already exist in the database.
     """
-    session = context.get("session")
-    if not session:
-        raise toolkit.Invalid(_("Session is required for related resource validation."))
+    session = context["session"]
     if not value:
         raise toolkit.Invalid(_("Related resource id cannot be empty."))
-    if not session.query(
+    if not isinstance(value, str) or not session.query(
         exists().select_from(Package).where(Package.id == value)
     ).scalar():
         raise toolkit.Invalid(
@@ -325,6 +323,10 @@ def organization_contact_validator(key, data, errors, context):
     value = data.get(key)
     if value is toolkit.missing or not value:
         return
+    if not isinstance(value, str):
+        raise toolkit.Invalid(
+            _("This contact does not belong to the dataset's organisation or no longer exists.")
+        )
     index = key[1]
     linked = sorted(
         (k[1], v)
@@ -333,11 +335,11 @@ def organization_contact_validator(key, data, errors, context):
         and k[0] == "contact_point"
         and k[2] == "organization_contact"
         and k[1] <= index
+        and isinstance(v, str)
         and v
-        and v is not toolkit.missing
     )
     owner_org = _owner_org_id(data, context)
-    repository = OrganizationContactRepository(context.get("session") or model.Session)
+    repository = OrganizationContactRepository(context["session"])
     found = repository.contacts_by_id(contact_id for _, contact_id in linked)
     accepted: list[str] = []
     for entry_index, contact_id in linked:

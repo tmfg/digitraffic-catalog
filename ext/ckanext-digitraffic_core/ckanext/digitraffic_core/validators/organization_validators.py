@@ -106,7 +106,7 @@ def organization_identifier_unique_validator(
         raise toolkit.Invalid(str(error))
     own = _own_organization(data)
     own_id = own.id if own is not None else None
-    holder_id = IdentifierHolders().find_other_holder(identifiers, own_id)
+    holder_id = IdentifierHolders(context["session"]).find_other_holder(identifiers, own_id)
     if holder_id is not None:
         logger.info(
             "Organisation identifier already in use: field=%s organization_id=%s holder_id=%s",

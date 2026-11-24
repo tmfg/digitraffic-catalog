@@ -10,9 +10,7 @@ from ckan import model
 from ckan.common import current_user, request
 from ckan.types import Context
 from ckanext.digitraffic_core.actions.organization_contact import FORM_KEYS
-from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
-    OrganizationContactRepository,
-)
+from ckanext.digitraffic_core.orm_model.dataset_contact_point_dao import DatasetContactPointDao
 from flask import Blueprint
 
 organization_contacts = Blueprint("organization_contacts", __name__, url_prefix="/organization/contacts")
@@ -121,7 +119,7 @@ def _linking_datasets(contact_id: str) -> list[dict[str, Any]]:
     The datasets refusing the deletion, with a title for the page; they are all the
     organisation's own, which the admin may see.
     """
-    refs = OrganizationContactRepository(model.Session).datasets_linking(contact_id)
+    refs = DatasetContactPointDao(model.Session).datasets_linking(contact_id)
     datasets = []
     for ref in refs:
         package = model.Package.get(ref.name)

@@ -881,11 +881,6 @@ msgstr ""
 msgid "Manage the organization's contacts"
 msgstr "Hallinnoi organisaation yhteystietoja"
 
-#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:26
-#, python-brace-format
-msgid "Previous contact: {contact} — replace it with an organization contact"
-msgstr "Aiempi yhteystieto: {contact} – korvaa se organisaation yhteystiedolla"
-
 #: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:32
 msgid "Choose a contact"
 msgstr "Valitse yhteystieto"
