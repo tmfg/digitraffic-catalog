@@ -67,16 +67,13 @@ class FakeConvertedFiles:
     """Records what would be stored in the bucket, without S3."""
 
     def __init__(self, error: Optional[Exception] = None):
-        self.stored: list[tuple[str, str, bytes]] = []
+        self.stored: list[tuple[str, bytes]] = []
         self._error = error
 
-    def store(self, folder: str, file_name: str, path: str) -> StoredFile:
+    def store(self, key: str, path: str) -> StoredFile:
         if self._error:
             raise self._error
         with open(path, "rb") as file:
             content = file.read()
-        self.stored.append((folder, file_name, content))
-        return StoredFile(
-            f"converted-files/{folder}/{file_name}",
-            hashlib.sha256(content).hexdigest(),
-        )
+        self.stored.append((key, content))
+        return StoredFile(key, hashlib.sha256(content).hexdigest())

@@ -199,12 +199,11 @@ class TestPoll:
 
         assert result.finished == 1
         date = datetime.now(timezone.utc).date().isoformat()
-        folder = source["package_id"]
-        file_name = f"{source['id']}_{date}_netex.zip"
-        assert converted_files.stored == [(folder, file_name, b"netex zip")]
+        key = f"converted-files/{source['package_id']}/{source['id']}_{date}_netex.zip"
+        assert converted_files.stored == [(key, b"netex zip")]
         [converted] = converted_resources(source["package_id"])
         site_url = toolkit.config.get("ckan.site_url").rstrip("/")
-        assert converted["url"] == f"{site_url}/converted-files/{folder}/{file_name}"
+        assert converted["url"] == f"{site_url}/{key}"
         assert converted["converted_from"] == source["id"]
         assert converted["format"] == "ZIP"
         assert converted["mobility_data_standard"] == STANDARD + "netex"

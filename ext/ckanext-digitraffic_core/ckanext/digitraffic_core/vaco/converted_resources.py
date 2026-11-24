@@ -5,6 +5,7 @@ from typing import Any
 from ckan import model
 from ckan.lib import plugins as lib_plugins
 from ckan.plugins import toolkit
+from ckanext.digitraffic_core.vaco.converted_files import ResourceInDataset, file_key
 
 log = logging.getLogger(__name__)
 
@@ -180,18 +181,15 @@ def dataset_errors(source_resource_id: str) -> dict[str, Any]:
     return errors
 
 
-def converted_file_location(source_resource_id: str, conversion: str) -> tuple[str, str]:
-    """The folder and name of the converted file. The folder is the dataset's id. The file name
-    starts with the source distribution's id, so a downloaded file still tells where it came from,
-    and is followed by the date it was converted and the format the file is in."""
+def converted_file_key(source_resource_id: str, conversion: str) -> str:
+    """Where today's conversion of the source resource is stored in the bucket."""
     resource = model.Resource.get(source_resource_id)
     if resource is None:
         raise toolkit.ObjectNotFound(f"Resource {source_resource_id} not found")
-    file_format = CONVERTED[conversion]["name"].lower()
-    date = datetime.now(timezone.utc).date().isoformat()
-    return (
-        resource.package_id,
-        f"{source_resource_id}_{date}_{file_format}.zip",
+    return file_key(
+        ResourceInDataset(resource.package_id, source_resource_id),
+        datetime.now(timezone.utc).date(),
+        CONVERTED[conversion]["name"].lower(),
     )
 
 
