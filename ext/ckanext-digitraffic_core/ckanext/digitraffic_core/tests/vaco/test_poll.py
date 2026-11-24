@@ -261,6 +261,22 @@ class TestPoll:
         assert validation.error is None
 
     @pytest.mark.usefixtures("clean_index")
+    def test_a_deleted_resource_gets_no_converted_resource(self):
+        source = gtfs_resource()
+        validation_id = sent("entry-1", resource_id=source["id"])
+        helpers.call_action("resource_delete", id=source["id"])
+        converted_files = FakeConvertedFiles()
+
+        result = poll_all(converted_by_vaco("entry-1", b"netex zip"), converted_files)
+
+        assert result.finished == 1
+        assert converted_files.stored == []
+        assert converted_resources(source["package_id"]) == []
+        validation = row(validation_id)
+        assert validation.complete
+        assert validation.error is None
+
+    @pytest.mark.usefixtures("clean_index")
     @pytest.mark.parametrize(
         "download, store_error",
         [

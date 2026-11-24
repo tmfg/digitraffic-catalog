@@ -164,6 +164,15 @@ def _publish_conversion(
     outcome: PollOutcome,
 ) -> PublishedConversion:
     try:
+        source = model.Resource.get(entry.resource_id)
+        if source is None or "deleted" in (source.state, source.package.state):
+            log.info(
+                "Resource converted from resource %s: not added, the resource or its dataset "
+                "has been deleted",
+                entry.resource_id,
+                extra=log_fields("not_added", entry.resource_id, entry.package_id),
+            )
+            return PublishedConversion()
         errors = dataset_errors(entry.resource_id)
         if errors:
             log.warning(
