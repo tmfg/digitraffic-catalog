@@ -1,9 +1,10 @@
 import hashlib
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 import pytest
 from ckanext.digitraffic_core.vaco.client import VacoApiError
-from ckanext.digitraffic_core.vaco.converted_files import StoredFile
+from ckanext.digitraffic_core.vaco.converted_files import FileInBucket, StoredFile
 
 
 @pytest.fixture
@@ -64,10 +65,12 @@ class FakeVacoClient:
 
 
 class FakeConvertedFiles:
-    """Records what would be stored in the bucket, without S3."""
+    """Keeps the files that would be in the bucket in memory, without S3."""
 
     def __init__(self, error: Optional[Exception] = None):
         self.stored: list[tuple[str, bytes]] = []
+        # Key -> when the file was last stored
+        self.files: dict[str, datetime] = {}
         self._error = error
 
     def store(self, key: str, path: str) -> StoredFile:
@@ -76,4 +79,12 @@ class FakeConvertedFiles:
         with open(path, "rb") as file:
             content = file.read()
         self.stored.append((key, content))
+        self.files[key] = datetime.now(timezone.utc)
         return StoredFile(key, hashlib.sha256(content).hexdigest())
+
+    def list_files(self) -> list[FileInBucket]:
+        return [FileInBucket(key, modified) for key, modified in self.files.items()]
+
+    def delete(self, keys: list[str]) -> None:
+        for key in keys:
+            del self.files[key]

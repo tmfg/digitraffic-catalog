@@ -1,7 +1,8 @@
 import hashlib
 import logging
+import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Optional
 
 import boto3
@@ -10,6 +11,11 @@ log = logging.getLogger(__name__)
 
 
 KEY_PREFIX = "converted-files"
+# The key layout file_key builds; read_file_key reads the ids back out of it
+_KEY_PATTERN = re.compile(
+    rf"^{KEY_PREFIX}/(?P<dataset_id>[^/]+)/(?P<resource_id>[^/_]+)"
+    r"_\d{4}-\d{2}-\d{2}_[a-z]+\.zip$"
+)
 
 
 @dataclass(frozen=True)
@@ -28,10 +34,23 @@ def file_key(source: ResourceInDataset, day: date, file_format: str) -> str:
     )
 
 
+def read_file_key(key: str) -> Optional[ResourceInDataset]:
+    """The source resource a key from file_key names, or None for a key in another layout, such as
+    the layouts used before this one."""
+    match = _KEY_PATTERN.match(key)
+    return ResourceInDataset(match["dataset_id"], match["resource_id"]) if match else None
+
+
 @dataclass(frozen=True)
 class StoredFile:
     key: str
     checksum: str
+
+
+@dataclass(frozen=True)
+class FileInBucket:
+    key: str
+    last_modified: datetime
 
 
 class ConvertedFiles:
@@ -53,6 +72,32 @@ class ConvertedFiles:
         )
         log.info("Uploaded s3://%s/%s", self._bucket, key)
         return StoredFile(key, _sha256(path))
+
+    def list_files(self) -> list[FileInBucket]:
+        """Every converted file in the bucket."""
+        files = []
+        paginator = self._s3.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=self._bucket, Prefix=f"{KEY_PREFIX}/"):
+            for item in page.get("Contents", []):
+                files.append(FileInBucket(item["Key"], item["LastModified"]))
+        return files
+
+    def delete(self, keys: list[str]) -> None:
+        # S3 deletes at most 1000 objects in one request
+        for start in range(0, len(keys), 1000):
+            batch = keys[start : start + 1000]
+            response = self._s3.delete_objects(
+                Bucket=self._bucket,
+                Delete={"Objects": [{"Key": key} for key in batch], "Quiet": True},
+            )
+            errors = response.get("Errors") or []
+            if errors:
+                raise OSError(
+                    f"Deleting {len(errors)} files from s3://{self._bucket} failed, first: "
+                    f"{errors[0].get('Key')}: {errors[0].get('Message')}"
+                )
+            for key in batch:
+                log.info("Deleted s3://%s/%s", self._bucket, key)
 
 
 def _sha256(path: str) -> str:

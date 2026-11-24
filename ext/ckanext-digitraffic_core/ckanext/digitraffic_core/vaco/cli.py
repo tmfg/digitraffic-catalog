@@ -7,6 +7,7 @@ from typing import Generator, Optional
 import click
 from ckan import model
 from ckan.plugins import toolkit
+from ckanext.digitraffic_core.vaco.cleanup import cleanup_all
 from ckanext.digitraffic_core.vaco.client import VacoClient
 from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
 from ckanext.digitraffic_core.vaco.login import TrivoreLogin
@@ -78,6 +79,32 @@ def poll():
         )
     except Exception:
         log.exception("'digitraffic-vaco poll' failed")
+        sys.exit(1)
+
+
+# ckan digitraffic-vaco cleanup
+@vaco.command()
+def cleanup():
+    """Delete converted files older than 7 days, except the latest of each resource, and the
+    files of deleted resources."""
+    _set_log_event("vaco.cleanup")
+    try:
+        converted_files = _converted_files()
+        if converted_files is None:
+            return
+        with _only_run("digitraffic-vaco cleanup") as started:
+            if not started:
+                return
+            started_at = time.monotonic()
+            result = cleanup_all(converted_files)
+        log.info(
+            "VACO cleanup done in %.1f s: deleted %d files, kept %d files",
+            time.monotonic() - started_at,
+            result.files_deleted,
+            result.files_kept,
+        )
+    except Exception:
+        log.exception("'digitraffic-vaco cleanup' failed")
         sys.exit(1)
 
 
