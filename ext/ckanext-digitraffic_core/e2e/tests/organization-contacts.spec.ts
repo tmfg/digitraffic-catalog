@@ -1,9 +1,13 @@
 import { expect, type Page } from '@playwright/test';
+import { FileFormat } from "../../src/ts/model/file-format";
 import { Frequency } from "../../src/ts/model/frequency";
+import { MobilityDataStandard } from "../../src/ts/model/mobility-data-standard";
 import { TOP_MOBILITY_THEMES } from "../../src/ts/model/mobility-theme";
 import { RegionalCoverage } from "../../src/ts/model/regional-coverage";
+import { RightsType } from "../../src/ts/model/rights-type";
 import { getKnownUserOrThrow, test } from '../fixtures/users';
 import { type ContactPoint, DatasetInfo } from "../models/dataset-info";
+import { ResourceInfo } from "../models/resource-info";
 import { URL } from "../page-object-models/pages-controller";
 import { pathParameterURL, urlify } from "../page-object-models/util";
 import { organization } from "../testdata";
@@ -136,7 +140,14 @@ test.describe.serial('Organisation contacts', () => {
     const contactsPage = await gotoOrganizationContactsPage(admin, organization, page);
     await contactsPage.addContact(linked);
     await contactsPage.addContact(unlinked);
-    const { datasetUrl } = await createDataset(editor, datasetLinking('Public contact dataset', linked));
+    // A resource publishes the dataset: a draft is not visible to an anonymous reader.
+    const resource = new ResourceInfo(
+      'https://example.com/data.csv',
+      FileFormat.FORMAT_CSV,
+      MobilityDataStandard.DATEX_II,
+      RightsType.LICENCE_PROVIDED,
+    );
+    const { datasetUrl } = await createDataset(editor, datasetLinking('Public contact dataset', linked), resource);
 
     // when
     const visitor = await anonymousPage(browser);

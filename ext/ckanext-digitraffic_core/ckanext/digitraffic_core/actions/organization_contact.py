@@ -225,6 +225,12 @@ def organization_contact_delete(context: Context, data_dict: DataDict) -> None:
     repository = _repository(context)
     contact = _stored_contact(repository, data_dict)
     toolkit.check_access("organization_contact_delete", context, {"id": contact.id})
+    # Without the lock a dataset save that has validated its link to this contact, but not yet
+    # committed, would be missed by the linking check below.
+    try:
+        repository.lock(contact)
+    except UnknownOrganizationContact:
+        raise toolkit.ObjectNotFound(_("Contact not found"))
     linking = DatasetContactPointDao(context["session"]).datasets_linking(contact.id or "")
     if linking:
         log.info(

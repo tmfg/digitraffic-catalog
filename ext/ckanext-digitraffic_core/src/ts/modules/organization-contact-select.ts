@@ -20,6 +20,11 @@ const OrganizationContactSelect: ckan.Module<HTMLSelectElement, OrganizationCont
   initialize() {
     initialize.apply(this);
     const select = this.el[0];
+    // The copy in scheming's repeating-panel template: scheming has already taken its HTML and
+    // removed it from the page, so it is never shown.
+    if (!document.body.contains(select)) {
+      return;
+    }
     this._blank = select.querySelector<HTMLOptionElement>('option[value=""]');
     this._groups = Array.from(select.querySelectorAll<HTMLOptGroupElement>("optgroup"));
     const owner = this._ownerSelect();

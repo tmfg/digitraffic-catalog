@@ -38,11 +38,29 @@ class OrganizationContactRepository:
         """
         The stored contacts among `contact_ids`, keyed by id, in one query.
         """
-        ids = list(dict.fromkeys(contact_ids))
-        if not ids:
-            return {}
-        rows = self._session.query(OrganizationContactRow).filter(OrganizationContactRow.id.in_(ids))
-        return {row.id: self._contact_of(row) for row in rows}
+        return self._contacts_by_id(contact_ids, lock=False)
+
+    def contacts_to_link(self, contact_ids: Iterable[str]) -> dict[str, OrganizationContact]:
+        """
+        Like `contacts_by_id`, for a dataset about to link them: the rows stay locked against
+        deletion until the transaction ends, so a concurrent `lock` (before a delete) waits for the
+        dataset's save. Edits of the contacts are not blocked (FOR KEY SHARE).
+        """
+        return self._contacts_by_id(contact_ids, lock=True)
+
+    def lock(self, contact: OrganizationContact) -> None:
+        """
+        Lock the stored contact until the transaction ends (FOR UPDATE), before checking that no
+        dataset links it and deleting it: waits for datasets being saved with a link to it, so that
+        their links are visible to the check. Raises `UnknownOrganizationContact` when it is gone.
+        """
+        if contact.id is None:
+            raise ValueError("Only a stored contact can be locked")
+        locked = self._session.execute(
+            sa.select(OrganizationContactRow.id).where(OrganizationContactRow.id == contact.id).with_for_update()
+        ).scalar_one_or_none()
+        if locked is None:
+            raise UnknownOrganizationContact(contact.id)
 
     def contacts_of(self, organization_id: str) -> list[OrganizationContact]:
         """
@@ -84,6 +102,15 @@ class OrganizationContactRepository:
             raise ValueError("Only a stored contact can be deleted")
         self._session.delete(self._row(contact.id))
         self._session.flush()
+
+    def _contacts_by_id(self, contact_ids: Iterable[str], lock: bool) -> dict[str, OrganizationContact]:
+        ids = list(dict.fromkeys(contact_ids))
+        if not ids:
+            return {}
+        rows = self._session.query(OrganizationContactRow).filter(OrganizationContactRow.id.in_(ids))
+        if lock:
+            rows = rows.with_for_update(read=True, key_share=True)
+        return {row.id: self._contact_of(row) for row in rows}
 
     def _row(self, contact_id: str) -> OrganizationContactRow:
         row = self._session.get(OrganizationContactRow, contact_id)

@@ -8,9 +8,13 @@ from ckanext.digitraffic_core.organization_contacts.exceptions import (
     UnknownOrganizationContact,
 )
 from ckanext.digitraffic_core.organization_contacts.organization_contact import OrganizationContact
+from ckanext.digitraffic_core.orm_model.organization_contact import OrganizationContactRow
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
+from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 
 @pytest.fixture
@@ -143,3 +147,63 @@ class TestOrganizationContactRepository:
 
         # then
         assert repository.contact(stored.id) == stored
+
+
+def lockable_elsewhere(contact_id: str, **for_update) -> bool:
+    """
+    Whether another transaction could lock the contact's row right now (NOWAIT): plain for a
+    delete, `key_share=True` for an edit, `read=True, key_share=True` for a dataset linking it.
+    """
+    other = Session(bind=model.Session.get_bind())
+    try:
+        other.execute(
+            select(OrganizationContactRow.id)
+            .where(OrganizationContactRow.id == contact_id)
+            .with_for_update(nowait=True, **for_update)
+        ).all()
+        return True
+    except OperationalError:
+        return False
+    finally:
+        other.rollback()
+        other.close()
+
+
+@pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")
+class TestLocking:
+    def test_contacts_about_to_be_linked_cannot_be_deleted_until_the_transaction_ends(self, repository):
+        # given
+        stored = repository.add(new_contact(factories.Organization()["id"]))
+        model.Session.commit()
+
+        # when
+        repository.contacts_to_link([stored.id])
+
+        # then
+        assert not lockable_elsewhere(stored.id)
+        assert lockable_elsewhere(stored.id, key_share=True)
+        model.Session.rollback()
+        assert lockable_elsewhere(stored.id)
+
+    def test_a_contact_locked_for_deletion_cannot_be_linked(self, repository):
+        # given
+        stored = repository.add(new_contact(factories.Organization()["id"]))
+        model.Session.commit()
+
+        # when
+        repository.lock(stored)
+
+        # then
+        assert not lockable_elsewhere(stored.id, read=True, key_share=True)
+        model.Session.rollback()
+
+    def test_a_contact_deleted_meanwhile_cannot_be_locked(self, repository):
+        # given
+        stored = repository.add(new_contact(factories.Organization()["id"]))
+        model.Session.commit()
+        repository.delete(stored)
+
+        # when / then
+        with pytest.raises(UnknownOrganizationContact):
+            repository.lock(stored)
+        model.Session.rollback()

@@ -340,7 +340,7 @@ def organization_contact_validator(key, data, errors, context):
     )
     owner_org = _owner_org_id(data, context)
     repository = OrganizationContactRepository(context["session"])
-    found = repository.contacts_by_id(contact_id for _, contact_id in linked)
+    found = repository.contacts_to_link(contact_id for _, contact_id in linked)
     accepted: list[str] = []
     for entry_index, contact_id in linked:
         try:

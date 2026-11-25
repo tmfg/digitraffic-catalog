@@ -3,12 +3,11 @@
 Creates the `organization_contact` table and moves every dataset's inline contact points into it,
 leaving the datasets with links to the contacts (T25).
 
-Revision ID: 3c5b1e7a9d24
+Revision ID: a0e6e1aa79ae
 Revises: f1fe0e480f69
-Create Date: 2026-11-19 12:00:00.000000
+Create Date: 2026-11-25 06:26:23.853560
 
 """
-
 import datetime
 import json
 import logging
@@ -27,10 +26,11 @@ from ckanext.digitraffic_core.organization_contacts.organization_contact import 
 
 
 # revision identifiers, used by Alembic.
-revision = "3c5b1e7a9d24"
-down_revision = "f1fe0e480f69"
+revision = 'a0e6e1aa79ae'
+down_revision = 'f1fe0e480f69'
 branch_labels = None
 depends_on = None
+
 
 ORGANIZATION_CONTACT_TABLE = "organization_contact"
 VCARD_INDIVIDUAL = "http://www.w3.org/2006/vcard/ns#Individual"

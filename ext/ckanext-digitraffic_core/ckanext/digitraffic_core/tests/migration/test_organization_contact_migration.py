@@ -1,4 +1,4 @@
-"""Migration 3c5b1e7a9d24 moves LDK's inline dataset contact points into organisation contacts."""
+"""Migration a0e6e1aa79ae moves LDK's inline dataset contact points into organisation contacts."""
 
 import importlib
 import json
@@ -19,7 +19,7 @@ from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util impo
 )
 
 migration = importlib.import_module(
-    "ckanext.digitraffic_core.migration.digitraffic_core.versions.3c5b1e7a9d24_organization_contact"
+    "ckanext.digitraffic_core.migration.digitraffic_core.versions.a0e6e1aa79ae_organisation_contacts"
 )
 
 
