@@ -4,7 +4,7 @@ Creates the `organization_contact` table and moves every dataset's inline contac
 leaving the datasets with links to the contacts (T25).
 
 Revision ID: a0e6e1aa79ae
-Revises: f1fe0e480f69
+Revises: 5d2b8e7c4a19
 Create Date: 2026-11-25 06:26:23.853560
 
 """
@@ -27,7 +27,7 @@ from ckanext.digitraffic_core.organization_contacts.organization_contact import 
 
 # revision identifiers, used by Alembic.
 revision = 'a0e6e1aa79ae'
-down_revision = 'f1fe0e480f69'
+down_revision = '5d2b8e7c4a19'
 branch_labels = None
 depends_on = None
 

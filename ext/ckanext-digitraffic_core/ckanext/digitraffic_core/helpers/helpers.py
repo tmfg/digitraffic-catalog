@@ -11,6 +11,7 @@ from ckan.types import Context
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
+from ckanext.digitraffic_core.vaco.display import vaco_validation
 
 
 def print_field_and_data(field_name: str, data: dict):
@@ -160,4 +161,5 @@ helpers = {
     "get_organization_dataset_counts": get_organization_dataset_counts,
     "get_site_title": get_site_title,
     "organization_contact_choices": organization_contact_choices,
+    "vaco_validation": vaco_validation,
 }
