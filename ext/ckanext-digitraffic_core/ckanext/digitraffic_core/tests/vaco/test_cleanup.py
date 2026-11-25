@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from ckan import model
 from ckan.tests import helpers
+from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.tests.vaco.conftest import FakeConvertedFiles
 from ckanext.digitraffic_core.tests.vaco.test_poll import (
     converted_resources,
@@ -130,3 +131,55 @@ class TestCleanup:
 
         assert current in bucket.files
         assert len(converted_resources(source["package_id"])) == 1
+
+
+def entry(source, days_ago, public_id="entry", checksum=None):
+    """Adds an entry for `source` sent `days_ago` days ago, and returns its id."""
+    vaco_entry = VacoEntry(
+        source["id"],
+        source["package_id"],
+        NOW - timedelta(days=days_ago),
+        entry_public_id=public_id,
+        complete=True,
+    )
+    vaco_entry.converted_file_checksum = checksum
+    model.Session.add(vaco_entry)
+    model.Session.commit()
+    return vaco_entry.id
+
+
+def entry_ids():
+    return {entry_id for (entry_id,) in model.Session.query(VacoEntry.id)}
+
+
+@pytest.mark.usefixtures("vaco_table", "clean_index")
+class TestEntryCleanup:
+    def test_old_entries_are_deleted_except_the_ones_still_read(self):
+        source = gtfs_resource()
+        entry(source, 12, checksum="a")
+        latest_with_checksum = entry(source, 11, checksum="b")
+        entry(source, 10, public_id=None)
+        latest_accepted = entry(source, 9)
+
+        result = cleanup_all(None, now=NOW)
+
+        assert entry_ids() == {latest_with_checksum, latest_accepted}
+        assert result.entries_deleted == 2
+
+    def test_entries_from_the_last_7_days_are_kept(self):
+        source = gtfs_resource()
+        recent = {entry(source, 6), entry(source, 1), entry(source, 0, public_id=None)}
+
+        cleanup_all(None, now=NOW)
+
+        assert entry_ids() == recent
+
+    def test_the_old_entries_of_a_deleted_resource_are_all_deleted(self):
+        source = gtfs_resource()
+        entry(source, 9, checksum="a")
+        recent = entry(source, 1)
+        helpers.call_action("resource_delete", id=source["id"])
+
+        cleanup_all(None, now=NOW)
+
+        assert entry_ids() == {recent}

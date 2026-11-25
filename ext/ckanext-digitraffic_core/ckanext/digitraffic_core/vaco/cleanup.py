@@ -1,9 +1,10 @@
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from ckan import model
+from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.converted_files import (
     ConvertedFiles,
     FileInBucket,
@@ -19,28 +20,76 @@ MAX_AGE = timedelta(days=7)
 
 @dataclass(frozen=True)
 class CleanupResult:
+    entries_deleted: int
     files_deleted: int
     files_kept: int
 
 
 def cleanup_all(
-    converted_files: ConvertedFiles, now: Optional[datetime] = None
+    converted_files: Optional[ConvertedFiles], now: Optional[datetime] = None
 ) -> CleanupResult:
-    """Deletes the converted files in the bucket that are no longer needed.
+    """Deletes the VACO entries and the converted files in the bucket that are no longer needed.
 
-    A file is deleted when the resource it was converted from has been deleted, or when it is
-    older than 7 days. The file a conversion's address points to is always kept, so the latest
-    conversion of every resource stays available even when VACO has not converted it for a long
-    time.
+    Both are kept for 7 days. After that, an entry is deleted unless the catalog still reads it,
+    and a file is deleted unless a conversion's address points to it. A file is also deleted at
+    once when the resource it was converted from has been deleted. Files are left alone when
+    `converted_files` is not given.
     """
+    oldest_kept = (now or datetime.now(timezone.utc)) - MAX_AGE
+    active_resources = _active_resources()
+    entries_deleted = _delete_old_entries(active_resources, oldest_kept)
+    if converted_files is None:
+        return CleanupResult(entries_deleted, 0, 0)
     to_delete, kept = _files_to_delete(
         converted_files.list_files(),
-        _active_resources(),
+        active_resources,
         _addresses_in_use(),
-        (now or datetime.now(timezone.utc)) - MAX_AGE,
+        oldest_kept,
     )
     converted_files.delete(to_delete)
-    return CleanupResult(len(to_delete), kept)
+    return CleanupResult(entries_deleted, len(to_delete), kept)
+
+
+def _delete_old_entries(
+    active_resources: set[ResourceInDataset], oldest_kept: datetime
+) -> int:
+    """Deletes the entries sent before `oldest_kept`, except the two the catalog still reads for
+    each active resource: the latest one VACO accepted, whose badge and link the resource page
+    shows, and the latest one with a converted file, whose checksum tells the poll job whether
+    the next converted file has changed. The poll job asks VACO only about entries from the last
+    7 days, so the others are no longer polled."""
+    still_read = _latest_entry_ids(VacoEntry.entry_public_id) | _latest_entry_ids(
+        VacoEntry.converted_file_checksum
+    )
+    old_entries = (
+        model.Session.query(VacoEntry.id, VacoEntry.package_id, VacoEntry.resource_id)
+        .filter(VacoEntry.submitted_at < oldest_kept)
+        .all()
+    )
+    to_delete = [
+        entry_id
+        for entry_id, dataset_id, resource_id in old_entries
+        if entry_id not in still_read
+        or ResourceInDataset(dataset_id, resource_id) not in active_resources
+    ]
+    for start in range(0, len(to_delete), 1000):
+        model.Session.query(VacoEntry).filter(
+            VacoEntry.id.in_(to_delete[start : start + 1000])
+        ).delete(synchronize_session=False)
+    model.Session.commit()
+    log.debug("Deleted %d VACO entries sent before %s", len(to_delete), oldest_kept)
+    return len(to_delete)
+
+
+def _latest_entry_ids(column: Any) -> set[int]:
+    """The id of each resource's latest entry in which `column` is set."""
+    return {
+        entry_id
+        for (entry_id,) in model.Session.query(VacoEntry.id)
+        .filter(column.isnot(None))
+        .distinct(VacoEntry.resource_id)
+        .order_by(VacoEntry.resource_id, VacoEntry.submitted_at.desc())
+    }
 
 
 def _active_resources() -> set[ResourceInDataset]:

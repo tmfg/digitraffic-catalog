@@ -85,21 +85,20 @@ def poll():
 # ckan digitraffic-vaco cleanup
 @vaco.command()
 def cleanup():
-    """Delete converted files older than 7 days, except the latest of each resource, and the
-    files of deleted resources."""
+    """Delete VACO entries and converted files older than 7 days that are no longer needed, and
+    the converted files of deleted resources."""
     _set_log_event("vaco.cleanup")
     try:
         converted_files = _converted_files()
-        if converted_files is None:
-            return
         with _only_run("digitraffic-vaco cleanup") as started:
             if not started:
                 return
             started_at = time.monotonic()
             result = cleanup_all(converted_files)
         log.info(
-            "VACO cleanup done in %.1f s: deleted %d files, kept %d files",
+            "VACO cleanup done in %.1f s: deleted %d entries, deleted %d files, kept %d files",
             time.monotonic() - started_at,
+            result.entries_deleted,
             result.files_deleted,
             result.files_kept,
         )
