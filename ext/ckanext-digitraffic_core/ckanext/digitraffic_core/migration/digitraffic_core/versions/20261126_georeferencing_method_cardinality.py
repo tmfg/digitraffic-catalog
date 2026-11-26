@@ -41,31 +41,27 @@ def upgrade():
     """Wrap scalar georeferencing_method values into a JSON-encoded list."""
     bind = op.get_bind()
 
-    # Values that already start with '[' are lists and are left untouched
-    wrap_query = text("""
+    # Values that already start with '[' are lists and are left untouched.
+    # An empty value means "not set" and is removed.
+    migrate_query = text("""
         UPDATE package
-        SET extras = extras || jsonb_build_object(
-            'georeferencing_method',
-            jsonb_build_array(extras->>'georeferencing_method')::text
-        )
+        SET extras = CASE
+            WHEN extras->>'georeferencing_method' = ''
+            THEN extras - 'georeferencing_method'
+            ELSE extras || jsonb_build_object(
+                'georeferencing_method',
+                jsonb_build_array(extras->>'georeferencing_method')::text
+            )
+        END
         WHERE extras->>'georeferencing_method' IS NOT NULL
-        AND extras->>'georeferencing_method' <> ''
         AND extras->>'georeferencing_method' NOT LIKE '[%';
     """)
 
-    # An empty value means "not set"
-    remove_empty_query = text("""
-        UPDATE package
-        SET extras = extras - 'georeferencing_method'
-        WHERE extras->>'georeferencing_method' = '';
-    """)
-
     try:
-        bind.execute(remove_empty_query)
-        result = bind.execute(wrap_query)
+        result = bind.execute(migrate_query)
         log.info(
             f"Georeferencing method migration complete: "
-            f"wrapped {result.rowcount} packages into a list"
+            f"updated {result.rowcount} packages"
         )
     except DatabaseError as e:
         log.error(f"Database error during migration: {e}")
