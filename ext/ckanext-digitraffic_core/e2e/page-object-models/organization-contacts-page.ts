@@ -63,6 +63,8 @@ export class OrganizationContactsPage extends BasePage implements JSLoadedInterf
   async deleteContact(contactPoint: ContactPoint): Promise<string | undefined> {
     await this.contactRow(contactPoint).getByRole('link', { name: 'Poista' }).click()
     await this.page.getByRole('button', { name: 'Poista' }).click()
+    // Either the refusal is rendered or the browser returns to the contacts list.
+    await this.errorMessages.or(this.contactsList).or(this.emptyNotice).first().waitFor()
     if (await this.errorMessages.count() > 0) {
       return await this.errorMessages.first().innerText()
     }

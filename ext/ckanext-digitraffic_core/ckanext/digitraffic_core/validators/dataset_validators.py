@@ -107,7 +107,10 @@ def vocabulary_validator(value: Any, _class: type):
 
 def _field_label(_class: type) -> str:
     """The vocabulary field's label in the user's language; English outside a request."""
-    labels = _class.field_labels() or {}
+    labels = _class.field_labels()
+    if not isinstance(labels, dict):
+        # Some fields, such as language, have a single untranslated label.
+        return str(labels) if labels else str(_class.namespace)
     try:
         lang = toolkit.h.lang()
     except RuntimeError:

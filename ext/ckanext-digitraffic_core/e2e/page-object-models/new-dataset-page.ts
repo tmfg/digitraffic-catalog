@@ -230,7 +230,8 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
    */
   async contactPointOptions(index: number): Promise<string[]> {
     const picker = await this.contactPointPicker(index);
-    return (await picker.locator('option:not([value=""])').filter({ visible: true }).allTextContents()).map(label => label.trim());
+    // The picker module removes the other organisations' optgroups; Chromium reports options as zero-size, so no visibility filter.
+    return (await picker.locator('option:not([value=""])').allTextContents()).map(label => label.trim());
   }
 
   noContactsNotice(index: number): Locator {

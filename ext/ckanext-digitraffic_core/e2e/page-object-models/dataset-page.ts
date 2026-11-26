@@ -283,7 +283,7 @@ export class DatasetPage extends BasePage {
 
       const finnishObjectToContactPoint = (finnishContactPoint: Record<string, any>): ContactPoint => {
         const telephone = finnishContactPoint["Puhelinnumero"]
-        return {
+        const contactPoint = {
           countryName: finnishContactPoint["Maa"],
           email: finnishContactPoint["Sähköposti"],
           fullName: finnishContactPoint["Koko nimi"],
@@ -295,6 +295,8 @@ export class DatasetPage extends BasePage {
           type: (finnishContactPoint["Yhteyspisteen tyyppi"] === "Henkilö" ? 'http://www.w3.org/2006/vcard/ns#Individual' : 'http://www.w3.org/2006/vcard/ns#Organization'),
           url: finnishContactPoint["Verkkosivu"],
         }
+        // The page shows only the fields a contact has; leave the others out as the test data does.
+        return Object.fromEntries(Object.entries(contactPoint).filter(([, value]) => value !== undefined)) as ContactPoint
       }
 
       const finnishObjectToAssessment = (finnishAssessment: Record<string, any>): Assessment => {
