@@ -99,8 +99,10 @@ test.describe.serial('Dataset contact-point picker', () => {
     );
     await newDatasetPage.saveButton.click();
 
-    // then the second panel reports it
-    await expect(newDatasetPage.page.getByText('Yhteystieto on jo valittu')).toBeVisible();
+    // then the second panel reports it (the error summary at the top repeats it with the field label)
+    await expect(
+      newDatasetPage.contactPointGroup.locator('[data-group-index="1"] .error-block').getByText('Yhteystieto on jo valittu')
+    ).toBeVisible();
     expect(await newDatasetPage.contactPointOptions(1)).toContain(contactPointLabel(organizationContacts.minimal));
   });
 

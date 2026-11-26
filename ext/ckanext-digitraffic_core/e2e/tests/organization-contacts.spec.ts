@@ -127,8 +127,9 @@ test.describe.serial('Organisation contacts', () => {
 
     // then
     await page.goto(datasetUrl);
-    await expect(page.getByText(changed.email)).toBeVisible();
-    await expect(page.getByText(linked.email)).toHaveCount(0);
+    // #content leaves out the debug toolbar, which lists the template variables in CI.
+    await expect(page.locator('#content').getByText(changed.email)).toBeVisible();
+    await expect(page.locator('#content').getByText(linked.email)).toHaveCount(0);
   });
 
   test('Only linked contacts are public, and only on dataset pages', async ({ users, browser }) => {
@@ -154,14 +155,14 @@ test.describe.serial('Organisation contacts', () => {
     await visitor.goto(datasetUrl);
 
     // then
-    await expect(visitor.getByText(linked.email)).toBeVisible();
+    await expect(visitor.locator('#content').getByText(linked.email)).toBeVisible();
     for (const url of [
       pathParameterURL(URL.Organization, { name: urlify(organization.name) }),
       `/organization/about/${urlify(organization.name)}`,
     ]) {
       await visitor.goto(url);
-      await expect(visitor.getByText(linked.email)).toHaveCount(0);
-      await expect(visitor.getByText(unlinked.email)).toHaveCount(0);
+      await expect(visitor.locator('#content').getByText(linked.email)).toHaveCount(0);
+      await expect(visitor.locator('#content').getByText(unlinked.email)).toHaveCount(0);
     }
   });
 });
