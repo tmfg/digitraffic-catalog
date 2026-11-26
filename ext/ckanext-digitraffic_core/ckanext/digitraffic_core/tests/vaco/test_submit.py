@@ -8,7 +8,10 @@ from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
     CONTACT_POINT,
     create_dataset,
 )
-from ckanext.digitraffic_core.vaco.resources import DATEX2_RESOURCES
+from ckanext.digitraffic_core.vaco.resources import (
+    DATEX2_BUSINESS_ID,
+    DATEX2_RESOURCES,
+)
 from ckanext.digitraffic_core.vaco.submit import SEND_FAILED, submit_all
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
@@ -128,6 +131,30 @@ class TestSubmit:
         assert payload["name"].endswith(" / DATEX II")
         assert "validations" not in payload
         assert "conversions" not in payload
+        assert payload["businessId"] == "9000001-1"
+
+    def test_sends_datex2_resources_with_the_configured_ytunnus(
+        self, ckan_config, monkeypatch
+    ):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[
+                resource("https://feed.example/datex.xml", "datex-II", "XML"),
+                resource("https://feed.example/gtfs.zip", "gtfs", "GTFS"),
+            ],
+        )
+        datex2, _ = dataset["resources"]
+        monkeypatch.setitem(ckan_config, DATEX2_RESOURCES, [datex2["id"]])
+        monkeypatch.setitem(ckan_config, DATEX2_BUSINESS_ID, "9999990-9")
+        client = FakeVacoClient()
+
+        submit_all(client)
+
+        assert {p["format"]: p["businessId"] for p in client.payloads} == {
+            "datex2": "9999990-9",
+            "gtfs": "9000001-1",
+        }
 
     def test_sends_every_contact_points_email_once_as_notifications(self):
         organization = factories.Organization(ytunnus="9000001-1")

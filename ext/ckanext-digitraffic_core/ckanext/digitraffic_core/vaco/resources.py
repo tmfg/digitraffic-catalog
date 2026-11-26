@@ -4,6 +4,7 @@ from ckan import model
 from ckan.plugins import toolkit
 
 DATEX2_RESOURCES = "ckanext.digitraffic_core.vaco.datex2_resources"
+DATEX2_BUSINESS_ID = "ckanext.digitraffic_core.vaco.datex2_business_id"
 MOBILITY_DATA_STANDARD_FORMATS = {
     "https://w3id.org/mobilitydcat-ap/mobility-data-standard/gtfs": "gtfs",
     "https://w3id.org/mobilitydcat-ap/mobility-data-standard/netex": "netex",

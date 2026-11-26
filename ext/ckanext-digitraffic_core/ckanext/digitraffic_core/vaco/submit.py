@@ -10,6 +10,7 @@ from ckanext.digitraffic_core.identifiers.ytunnus import Ytunnus
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.resources import (
+    DATEX2_BUSINESS_ID,
     feed_url,
     public_dataset_ids,
     vaco_format,
@@ -104,7 +105,12 @@ def submit_all(client: VacoClient) -> SubmitResult:
             format = vaco_format(resource)
             if format is None:
                 continue
-            if not business_id:
+            resource_business_id = business_id
+            if format == "datex2":
+                resource_business_id = (
+                    toolkit.config.get(DATEX2_BUSINESS_ID) or business_id
+                )
+            if not resource_business_id:
                 # VACO needs a Y-tunnus to know which company the feed belongs to
                 log.warning(
                     "Not sending resource %s to VACO: organization %s has no Y-tunnus",
@@ -114,7 +120,7 @@ def submit_all(client: VacoClient) -> SubmitResult:
                 skipped += 1
                 continue
             payload = build_payload(
-                package, resource, format, business_id, organization.title
+                package, resource, format, resource_business_id, organization.title
             )
             if _submit(client, package, resource, payload):
                 sent += 1
