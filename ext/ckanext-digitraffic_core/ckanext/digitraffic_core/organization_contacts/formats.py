@@ -1,5 +1,5 @@
-"""The format rules of an organisation contact's fields; the same rules the dataset contact point
-used before T25 (CKAN's e-mail and URL validators, the phone validator of this extension)."""
+"""The format rules of an organisation contact's fields: those of CKAN's e-mail and URL validators
+and of this extension's phone validator, restated without importing CKAN."""
 
 from __future__ import annotations
 

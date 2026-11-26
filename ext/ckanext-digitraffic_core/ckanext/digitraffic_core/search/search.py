@@ -64,7 +64,7 @@ def before_dataset_index(data_dict):
             field_texts = set()
             for entry in data[field]:
                 for key, value in entry.items():
-                    # The organisation contact's id is not public (T25, D14), so it is not indexed as text
+                    # The organisation contact's id is not public, so it is not indexed as text
                     if key == "organization_contact":
                         continue
                     if value and isinstance(value, str):

@@ -1,5 +1,5 @@
 """Resolving dataset contact-point links into vCard dicts on every read, and hiding the contact id
-from readers who may not edit the dataset (T25, D3 and D14).
+from readers who may not edit the dataset.
 
 CKAN's package_show serves the search index's cached `validated_data_dict` and runs
 `after_dataset_show` on it, and the indexer runs the same hook before indexing. So links are

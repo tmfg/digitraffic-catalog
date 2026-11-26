@@ -79,8 +79,8 @@ def store_contact_point(dataset_id: str, entries: list[dict]) -> None:
 
 def inline_entry(**fields: Any) -> dict:
     """
-    A hand-typed vCard contact point of a company, as LDK's form stored them before T25,
-    overridable per field.
+    A hand-typed vCard contact point of a company, as the dataset form stored them before
+    contact points became links, overridable per field.
     """
     entry = {"contact_point_type": ORGANIZATION_TYPE, "fn": "Asiakaspalvelu", "has_email": "info@example.com"}
     entry.update(fields)

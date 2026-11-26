@@ -92,11 +92,7 @@ def vocabulary_validator(value: Any, _class: type):
         if issubclass(_class, SchemaChoiceVocabulary) and iris_are_valid(value, _class):
             return value
         else:
-            logger.info(
-                _("{value} of type {type} does not belong to {namespace}").format(
-                    value=value, type=type(value), namespace=_class.namespace
-                )
-            )
+            logger.info("%s of type %s does not belong to %s", value, type(value), _class.namespace)
             raise toolkit.Invalid(
                 _("Provided value does not belong to {namespace}").format(
                     namespace=_field_label(_class)
@@ -323,12 +319,13 @@ def _owner_org_id(data, context) -> str | None:
 
 def organization_contact_validator(key, data, errors, context):
     """
-    A contact point links a contact of the dataset's own organisation, at most once (T25).
+    A contact point links a contact of the dataset's own organisation, at most once.
 
     Runs per entry; the entries before it are checked again so that a repeat is reported on the
     later entry only, and an unknown earlier entry does not hide this one's problem.
     """
     value = data.get(key)
+    # scheming_required, which runs first, has already reported an empty entry.
     if value is toolkit.missing or not value:
         return
     if not isinstance(value, str):

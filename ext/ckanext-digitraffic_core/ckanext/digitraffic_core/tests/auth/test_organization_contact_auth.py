@@ -1,4 +1,4 @@
-"""Who may see and manage an organisation's contacts (D3, D4, D13)."""
+"""Who may see and manage an organisation's contacts."""
 
 import pytest
 from ckan.logic import NotAuthorized

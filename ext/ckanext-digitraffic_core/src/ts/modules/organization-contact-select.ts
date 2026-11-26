@@ -1,99 +1,97 @@
 import { initialize } from "../module-constructs/module";
 
 /**
- * The contact-point picker of the dataset form (T25). The server renders one optgroup per
- * organisation the user may publish in; this module offers only the optgroup of the organisation
- * selected in owner_org, clears a choice that no longer fits when owner_org changes, and tells
- * when that organisation has no contacts (with a link to its Contacts page for its admins).
- * The link opens in a new tab; when the user returns, the contacts are reloaded so that a contact
- * added there can be picked without losing the form.
+ * The dataset form's contact picker. The server renders the contacts of one organisation; this
+ * module loads those of the organisation chosen in owner_org, and reloads them when the user
+ * returns from the Contacts page, which the no-contacts notice opens in a new tab.
  */
 type ContactDict = { id: string; fn: string; has_email: string };
 
 type OrganizationContactSelectMO = {
-  _groups: HTMLOptGroupElement[];
-  _blank: HTMLOptionElement | null;
+  _organizationId: string;
+  _contactsUrls: Record<string, string>;
+  _loads: number;
   _ownerSelect: () => JQuery<HTMLSelectElement>;
-  _showContactsOf: (organizationId: string) => void;
-  _showNoContactsNotice: (group: HTMLOptGroupElement | undefined) => void;
-  _reloadContacts: () => Promise<void>;
+  _loadContactsOf: (organizationId: string) => Promise<void>;
+  _showContacts: (contacts: ContactDict[]) => void;
+  _showNoContactsNotice: () => void;
 };
 
 const OrganizationContactSelect: ckan.Module<HTMLSelectElement, OrganizationContactSelectMO> = {
-  _groups: [],
-  _blank: null,
+  _organizationId: "",
+  _contactsUrls: {},
+  _loads: 0,
   initialize() {
     initialize.apply(this);
     const select = this.el[0];
-    // The copy in scheming's repeating-panel template: scheming has already taken its HTML and
-    // removed it from the page, so it is never shown.
+    // The copy in scheming's repeating-panel template, already taken out of the page.
     if (!document.body.contains(select)) {
       return;
     }
-    this._blank = select.querySelector<HTMLOptionElement>('option[value=""]');
-    this._groups = Array.from(select.querySelectorAll<HTMLOptGroupElement>("optgroup"));
+    this._organizationId = select.dataset["organizationId"] ?? "";
+    this._contactsUrls = JSON.parse(select.dataset["contactsUrls"] ?? "{}") as Record<string, string>;
     const owner = this._ownerSelect();
     if (owner.length === 0) {
       return;
     }
-    this._showContactsOf(String(owner.val() ?? ""));
-    owner.on("change", () => this._showContactsOf(String(owner.val() ?? "")));
+    // A panel added later is cloned from markup rendered for the organisation of page load.
+    if (String(owner.val() ?? "") !== this._organizationId) {
+      void this._loadContactsOf(String(owner.val() ?? ""));
+    }
+    owner.on("change", () => void this._loadContactsOf(String(owner.val() ?? "")));
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
-        void this._reloadContacts();
+        void this._loadContactsOf(this._organizationId);
       }
     });
   },
   _ownerSelect(): JQuery<HTMLSelectElement> {
     return $<HTMLSelectElement>('select[name="owner_org"]');
   },
-  _showContactsOf(organizationId: string): void {
-    const select = this.el[0];
-    const chosen = select.value;
-    const group = this._groups.find((candidate) => candidate.dataset["organizationId"] === organizationId);
-    select.replaceChildren(...(this._blank ? [this._blank] : []), ...(group ? [group] : []));
-    const stillOffered = group !== undefined && Array.from(group.querySelectorAll("option")).some((option) => option.value === chosen);
-    select.value = stillOffered ? chosen : "";
-    this._showNoContactsNotice(group);
-  },
-  _showNoContactsNotice(group: HTMLOptGroupElement | undefined): void {
-    const formGroup = this.el.closest(".form-group");
-    const notice = formGroup.find("[data-organization-contact-none]");
-    const manage = notice.find<HTMLAnchorElement>("[data-organization-contact-manage]");
-    const hasContacts = group !== undefined && group.querySelector("option") !== null;
-    notice.toggleClass("d-none", hasContacts || group === undefined);
-    const contactsUrl = group?.dataset["contactsUrl"];
-    manage.toggleClass("d-none", !contactsUrl);
-    if (contactsUrl) {
-      manage.attr("href", contactsUrl);
-    }
-  },
-  async _reloadContacts(): Promise<void> {
+  async _loadContactsOf(organizationId: string): Promise<void> {
     const select = this.el[0];
     const api = select.dataset["contactsApi"];
-    const organizationId = String(this._ownerSelect().val() ?? "");
-    const group = this._groups.find((candidate) => candidate.dataset["organizationId"] === organizationId);
-    if (!api || !group || !document.body.contains(select)) {
+    const load = ++this._loads;
+    if (organizationId !== this._organizationId) {
+      const blank = select.querySelector<HTMLOptionElement>('option[value=""]');
+      select.replaceChildren(...(blank ? [blank] : []));
+      this._organizationId = organizationId;
+      this.el.closest(".form-group").find("[data-organization-contact-none]").addClass("d-none");
+    }
+    if (!api || !organizationId || !document.body.contains(select)) {
       return;
     }
     try {
       const response = await fetch(`${api}?organization_id=${encodeURIComponent(organizationId)}`, {
         credentials: "same-origin",
       });
-      if (!response.ok) {
-        return;
+      const body = response.ok ? ((await response.json()) as { success: boolean; result: ContactDict[] }) : null;
+      if (body?.success && load === this._loads) {
+        this._showContacts(body.result);
       }
-      const body = (await response.json()) as { success: boolean; result: ContactDict[] };
-      if (!body.success) {
-        return;
-      }
-      const chosen = select.value;
-      group.replaceChildren(...body.result.map((contact) => new Option(`${contact.fn} <${contact.has_email}>`, contact.id)));
-      select.value = chosen;
-      this._showContactsOf(organizationId);
     } catch {
-      // The server-rendered contacts stay in place.
+      // The contacts already shown stay in place.
     }
+  },
+  _showContacts(contacts: ContactDict[]): void {
+    const select = this.el[0];
+    const chosen = select.value;
+    const blank = select.querySelector<HTMLOptionElement>('option[value=""]');
+    select.replaceChildren(
+      ...(blank ? [blank] : []),
+      ...contacts.map((contact) => new Option(`${contact.fn} <${contact.has_email}>`, contact.id)),
+    );
+    select.value = contacts.some((contact) => contact.id === chosen) ? chosen : "";
+    this._showNoContactsNotice();
+  },
+  _showNoContactsNotice(): void {
+    const notice = this.el.closest(".form-group").find("[data-organization-contact-none]");
+    const manage = notice.find<HTMLAnchorElement>("[data-organization-contact-manage]");
+    const hasContacts = this.el[0].querySelector('option:not([value=""])') !== null;
+    notice.toggleClass("d-none", hasContacts || !this._organizationId);
+    const contactsUrl = this._contactsUrls[this._organizationId];
+    manage.toggleClass("d-none", !contactsUrl);
+    manage.attr("href", contactsUrl ?? "#");
   },
 };
 

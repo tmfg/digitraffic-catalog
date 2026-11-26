@@ -4,7 +4,7 @@
 
 {% block primary_content_inner %}
   <h2 class="page-heading">{{ _('Contacts') }}</h2>
-  <p>{{ _('Datasets of the organization link these contacts as their contact points. A contact is public only through the datasets that link it.') }}</p>
+  <p>{{ _('Datasets of the organisation link these contacts as their contact points. A contact is public only through the datasets that link it.') }}</p>
   <p>{% link_for _('Add a contact'), named_route='organization_contacts.new', id=group_dict.name, class_='btn btn-primary', icon='plus' %}</p>
   {% if contacts %}
     {%- set contact_point = h.scheming_field_by_name(h.scheming_get_dataset_schema('dataset').dataset_fields, 'contact_point') -%}
@@ -33,6 +33,6 @@
       </tbody>
     </table>
   {% else %}
-    <p class="empty">{{ _('No contacts yet. Datasets of this organization need at least one.') }}</p>
+    <p class="empty">{{ _('No contacts yet. Datasets of this organisation need at least one.') }}</p>
   {% endif %}
 {% endblock %}

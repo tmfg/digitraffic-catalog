@@ -112,9 +112,7 @@ def _invalid_message(field: str, problem: str) -> str:
         return _(
             "Phone number is not in a valid format. Make sure it starts with a valid country code. e.g. +358"
         )
-    if field == "url":
-        return "{}. {}".format(_("Please provide a valid URL"), _("Make sure the URL starts with http:// or https://"))
-    return _("Invalid value")
+    return "{}. {}".format(_("Please provide a valid URL"), _("Make sure the URL starts with http:// or https://"))
 
 
 def _contact_from(context: Context, data_dict: DataDict, contact_id, organization_id: str) -> OrganizationContact:
@@ -140,7 +138,7 @@ def _refuse_duplicate(context: Context) -> toolkit.ValidationError:
     # The refused write aborted the database transaction, so all of it is rolled back, as CKAN's
     # own actions roll back before raising a ValidationError.
     context["session"].rollback()
-    message = _("The organization already has a contact with this name and e-mail")
+    message = _("The organisation already has a contact with this name and e-mail")
     return toolkit.ValidationError({FORM_KEYS["name"]: [message], FORM_KEYS["email"]: [message]})
 
 

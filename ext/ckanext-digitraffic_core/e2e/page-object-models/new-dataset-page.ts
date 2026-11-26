@@ -218,9 +218,6 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     await (await this.contactPointPicker(newContactPointIndex)).selectOption({ label: contactPointLabel(contactPoint) });
   }
 
-  /**
-   * The organisation-contact picker of one contact-point panel.
-   */
   async contactPointPicker(index: number): Promise<Locator> {
     return await getRepeatingFieldGropField(this.contactPointGroup, index, 'Yhteystieto');
   }
@@ -230,7 +227,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
    */
   async contactPointOptions(index: number): Promise<string[]> {
     const picker = await this.contactPointPicker(index);
-    // The picker module removes the other organisations' optgroups; Chromium reports options as zero-size, so no visibility filter.
+    // Chromium reports options as zero-size, so no visibility filter.
     return (await picker.locator('option:not([value=""])').allTextContents()).map(label => label.trim());
   }
 

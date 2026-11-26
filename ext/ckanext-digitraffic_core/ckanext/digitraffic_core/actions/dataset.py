@@ -10,13 +10,13 @@ _REFERENCE_UPDATE_KEY = "digitraffic_core_reference_update"
 _ABSENT = object()
 
 
-def stored_package(session: AlchemySession, dataset_ref: Any) -> Optional[Package]:
+def stored_package(dataset_ref: Any) -> Optional[Package]:
     """
     The stored dataset named by `dataset_ref` (an id or a name), or `None`.
     """
-    if not isinstance(dataset_ref, str) or not dataset_ref:
+    if not isinstance(dataset_ref, str):
         return None
-    return session.get(Package, dataset_ref) or session.query(Package).filter(Package.name == dataset_ref).first()
+    return Package.get(dataset_ref)
 
 
 def stored_ids(package: Optional[Package], key: str) -> list[str]:

@@ -433,7 +433,7 @@ class TestDatasetValidators:
 @pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")
 class TestContactPointLinks:
     """
-    A dataset contact point is a link to a contact of the dataset's own organisation (D2, D6).
+    A dataset contact point is a link to a contact of the dataset's own organisation.
     """
 
     def test_dataset_linking_its_organisations_contact_shows_the_contact(self):

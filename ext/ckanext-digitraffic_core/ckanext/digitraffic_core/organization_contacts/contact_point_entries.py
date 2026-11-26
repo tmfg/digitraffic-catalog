@@ -50,9 +50,6 @@ class ContactPointEntries:
 
     @classmethod
     def from_extras(cls, extras: Optional[Mapping[str, Any]]) -> ContactPointEntries:
-        """
-        The links of a package's extras.
-        """
         return cls.from_json((extras or {}).get(CONTACT_POINT_KEY))
 
     def links(self) -> ContactPointLinks:

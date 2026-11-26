@@ -510,9 +510,9 @@ TRANSLATIONS = {
             "sv": "Typ av kontaktpunkt",
         },
         "help_text": {
-            "en": "One of the organization's contacts. Organization admins manage them on the organization's Contacts page.",
-            "fi": "Jokin organisaation yhteystiedoista. Organisaation ylläpitäjät hallinnoivat niitä organisaation Yhteystiedot-sivulla.",
-            "sv": "En av organisationens kontaktuppgifter. Organisationens administratörer hanterar dem på organisationens sida Kontaktuppgifter.",
+            "en": "One of the organisation's contacts.",
+            "fi": "Jokin organisaation yhteystiedoista.",
+            "sv": "En av organisationens kontaktuppgifter.",
         },
         VCARD.hasEmail: {
             "label": {"en": "Email", "fi": "Sähköposti", "sv": "E-post"},

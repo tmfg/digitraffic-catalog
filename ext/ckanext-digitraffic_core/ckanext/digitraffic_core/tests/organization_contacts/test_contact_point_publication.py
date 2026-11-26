@@ -1,4 +1,4 @@
-"""Linked contacts are resolved on every read, and their id is shown only to those who may edit (D3, D14)."""
+"""Linked contacts are resolved on every read, and their id is shown only to those who may edit."""
 
 import json
 from unittest import mock

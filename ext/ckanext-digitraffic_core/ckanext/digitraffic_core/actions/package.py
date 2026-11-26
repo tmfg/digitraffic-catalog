@@ -29,7 +29,7 @@ _CREATED_DATASET_KEY = "digitraffic_core_created_dataset"
 
 def _contact_points_as_links(data_dict: DataDict) -> None:
     """
-    Keep only the organisation-contact link of each contact point an API client sends (T25).
+    Keep only the organisation-contact link of each contact point an API client sends.
 
     `package_show` returns resolved vCard keys next to the link; a client posting that back must
     not store them. An entry without a link, such as a hand-typed contact, becomes an empty link
@@ -53,7 +53,7 @@ def package_update(
         "name" in data_dict):
         del data_dict["name"]
     _contact_points_as_links(data_dict)
-    stored = stored_package(context["session"], data_dict.get("id"))
+    stored = stored_package(data_dict.get("id"))
     keep_stored_is_referenced_by(context, data_dict, stored)
     # A dataset being created had no references; its stored ones are those it is created with.
     if stored is None or context.get(_CREATED_DATASET_KEY) == stored.id:
@@ -99,8 +99,8 @@ def package_owner_org_update(
     original_action: Callable, context: Context, data_dict: DataDict
 ) -> ActionResult.PackageOwnerOrgUpdate:
     """
-    Moving a dataset to another organisation removes its links to the old organisation's contacts
-    (T25): the dataset's next save then requires a contact of its new organisation.
+    Moving a dataset to another organisation removes its links to the old organisation's contacts:
+    the dataset's next save then requires a contact of its new organisation.
 
     `package_update` calls this action after saving validated links (with `defer_commit`); on its
     own (API) the action is not validated, so the links are cleaned here, committed and re-indexed.

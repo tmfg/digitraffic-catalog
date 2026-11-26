@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ckanext-digitraffic_core 0.0.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-20 07:34+0000\n"
+"POT-Creation-Date: 2026-11-26 12:52+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,55 +34,40 @@ msgstr ""
 msgid "Reorder resource view"
 msgstr ""
 
-#: ckanext/digitraffic_core/actions/organization_contact.py:62
+#: ckanext/digitraffic_core/actions/organization_contact.py:68
 #, python-brace-format
 msgid "{name} (deleted — a sysadmin can purge it from the trash)"
 msgstr ""
 
-#: ckanext/digitraffic_core/actions/organization_contact.py:67
+#: ckanext/digitraffic_core/actions/organization_contact.py:73
 #, python-brace-format
 msgid "The contact cannot be deleted while datasets link it: {datasets}"
 msgstr ""
 
-#: ckanext/digitraffic_core/actions/organization_contact.py:78
-#: ckanext/digitraffic_core/views/organization_contacts_view.py:37
-msgid "Organization not found"
-msgstr ""
-
-#: ckanext/digitraffic_core/actions/organization_contact.py:85
-msgid "Missing value"
-msgstr ""
-
-#: ckanext/digitraffic_core/actions/organization_contact.py:87
+#: ckanext/digitraffic_core/actions/organization_contact.py:110
 msgid "The e-mail address is not in a valid format"
 msgstr ""
 
-#: ckanext/digitraffic_core/actions/organization_contact.py:90
-#: ckanext/digitraffic_core/validators/dataset_validators.py:81
+#: ckanext/digitraffic_core/actions/organization_contact.py:113
+#: ckanext/digitraffic_core/validators/dataset_validators.py:80
 msgid ""
 "Phone number is not in a valid format. Make sure it starts with a valid "
 "country code. e.g. +358"
 msgstr ""
 
-#: ckanext/digitraffic_core/actions/organization_contact.py:93
-msgid "Please provide a valid URL"
-msgstr ""
-
-#: ckanext/digitraffic_core/actions/organization_contact.py:93
+#: ckanext/digitraffic_core/actions/organization_contact.py:115
 #: ckanext/digitraffic_core/validators/common_validators.py:8
 msgid "Make sure the URL starts with http:// or https://"
 msgstr ""
 
-#: ckanext/digitraffic_core/actions/organization_contact.py:94
-msgid "Invalid value"
+#: ckanext/digitraffic_core/actions/organization_contact.py:141
+msgid "The organisation already has a contact with this name and e-mail"
 msgstr ""
 
-#: ckanext/digitraffic_core/actions/organization_contact.py:112
-msgid "The organization already has a contact with this name and e-mail"
-msgstr ""
-
-#: ckanext/digitraffic_core/actions/organization_contact.py:125
-#: ckanext/digitraffic_core/views/organization_contacts_view.py:52
+#: ckanext/digitraffic_core/actions/organization_contact.py:153
+#: ckanext/digitraffic_core/actions/organization_contact.py:157
+#: ckanext/digitraffic_core/actions/organization_contact.py:236
+#: ckanext/digitraffic_core/views/organization_contacts_view.py:50
 msgid "Contact not found"
 msgstr ""
 
@@ -117,14 +102,14 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: ckanext/digitraffic_core/auth/organization_contact.py:35
-msgid "Not authorized to see the contacts of this organization"
+#: ckanext/digitraffic_core/auth/organization_contact.py:34
+msgid "Not authorised to see the contacts of this organisation"
 msgstr ""
 
-#: ckanext/digitraffic_core/auth/organization_contact.py:47
-#: ckanext/digitraffic_core/auth/organization_contact.py:59
-#: ckanext/digitraffic_core/views/organization_contacts_view.py:41
-msgid "Not authorized to manage the contacts of this organization"
+#: ckanext/digitraffic_core/auth/organization_contact.py:46
+#: ckanext/digitraffic_core/auth/organization_contact.py:58
+#: ckanext/digitraffic_core/views/organization_contacts_view.py:39
+msgid "Not authorised to manage the contacts of this organisation"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/multilingual_field.html:4
@@ -470,6 +455,7 @@ msgstr ""
 #: ckanext/digitraffic_core/templates/organization/contacts/index.html:3
 #: ckanext/digitraffic_core/templates/organization/contacts/index.html:6
 #: ckanext/digitraffic_core/templates/organization/edit_base.html:6
+#: ckanext/digitraffic_core/templates/organization/read_base.html:11
 msgid "Contacts"
 msgstr ""
 
@@ -489,45 +475,8 @@ msgstr ""
 msgid "Delete the contact “{name}” ({email})?"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/organization/snippets/info.html:8
-msgid "There is no description for this organization."
-msgstr ""
-
-#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:14
-msgid "(opens in a new tab)"
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/organization_validators.py:46
-msgid "Not a valid Y-tunnus: the check digit does not match."
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/organization_validators.py:48
-msgid "Not a Y-tunnus; expected the form 1234567-8."
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/organization_validators.py:50
-msgid ""
-"Not an EUID; expected a country code, a register code, a dot and a "
-"registration number, e.g. FIFPRO.1234567-8."
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/organization_validators.py:54
-msgid "An EUDI must not be blank."
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/organization_validators.py:58
-msgid ""
-"Not a valid Finnish EUID: the registration number must be a valid "
-"Y-tunnus."
-msgstr ""
-
-#: ckanext/digitraffic_core/templates/organization/contacts/delete.html:24
-#: ckanext/digitraffic_core/templates/organization/contacts/form.html:18
-msgid "Cancel"
-msgstr ""
-
 #: ckanext/digitraffic_core/templates/organization/contacts/delete.html:26
-#: ckanext/digitraffic_core/templates/organization/contacts/index.html:27
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:29
 #: ckanext/digitraffic_core/templates/package/snippets/package_form.html:51
 #: ckanext/digitraffic_core/templates/package/snippets/resource_form.html:78
 msgid "Delete"
@@ -542,23 +491,23 @@ msgstr ""
 msgid "Add a contact"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/organization/contacts/form.html:19
-msgid "Save"
-msgstr ""
-
 #: ckanext/digitraffic_core/templates/organization/contacts/index.html:7
 msgid ""
-"Datasets of the organization link these contacts as their contact points. A "
+"Datasets of the organisation link these contacts as their contact points. A "
 "contact is public only through the datasets that link it."
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/organization/contacts/index.html:26
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:28
 #: ckanext/digitraffic_core/templates/package/edit_base.html:11
 msgid "Edit"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/organization/contacts/index.html:32
-msgid "No contacts yet. Datasets of this organization need at least one."
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:36
+msgid "No contacts yet. Datasets of this organisation need at least one."
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/organization/snippets/info.html:8
+msgid "There is no description for this organization."
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/package/edit_base.html:16
@@ -759,15 +708,15 @@ msgstr ""
 msgid "Validation result"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:10
+#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:9
 msgid "VACO validation status"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:13
+#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:11
 msgid "Data validation service"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:16
+#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:14
 msgid "View in data validation service"
 msgstr ""
 
@@ -787,15 +736,19 @@ msgstr ""
 msgid "With no JavaScript enabled, you need to specify the full IRI for this field"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:15
-msgid "This organization has no contacts yet. Ask an organization admin to add one."
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:10
+msgid "This organisation has no contacts yet. Ask an organisation admin to add one."
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:16
-msgid "Manage the organization's contacts"
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:13
+msgid "Manage the organisation's contacts"
 msgstr ""
 
-#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:32
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:13
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:26
 msgid "Choose a contact"
 msgstr ""
 
@@ -877,7 +830,7 @@ msgstr ""
 
 #: ckanext/digitraffic_core/templates/scheming/package/snippets/package_form.html:43
 msgid ""
-"Contact details for a person or organization. At least one contact point is "
+"Contacts of the dataset's organisation. At least one contact point is "
 "required."
 msgstr ""
 
@@ -1186,95 +1139,109 @@ msgstr ""
 msgid "Manage"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:54
+#: ckanext/digitraffic_core/validators/dataset_validators.py:53
 msgid "Invalid value of mobility theme sub category"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:63
+#: ckanext/digitraffic_core/validators/dataset_validators.py:62
 msgid "Invalid value of mobility theme category"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:101
-#, python-brace-format
-msgid "{value} of type {type} does not belong to {namespace}"
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/dataset_validators.py:106
+#: ckanext/digitraffic_core/validators/dataset_validators.py:97
 #, python-brace-format
 msgid "Provided value does not belong to {namespace}"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:120
+#: ckanext/digitraffic_core/validators/dataset_validators.py:124
 msgid "Provide a valid EPSG number between 2000 and 69036405"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:144
-#: ckanext/digitraffic_core/validators/dataset_validators.py:145
+#: ckanext/digitraffic_core/validators/dataset_validators.py:148
+#: ckanext/digitraffic_core/validators/dataset_validators.py:149
 msgid "Value must be a JSON list"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:155
+#: ckanext/digitraffic_core/validators/dataset_validators.py:159
 msgid "Value must either be a JSON list (str) or a list"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:215
+#: ckanext/digitraffic_core/validators/dataset_validators.py:219
 msgid "Organization does not exist"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:232
+#: ckanext/digitraffic_core/validators/dataset_validators.py:236
 msgid "You cannot add this organization as a rights holder"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:263
-msgid "Session is required for related resource validation."
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/dataset_validators.py:265
+#: ckanext/digitraffic_core/validators/dataset_validators.py:267
 msgid "Related resource id cannot be empty."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:271
+#: ckanext/digitraffic_core/validators/dataset_validators.py:273
 #, python-brace-format
 msgid "Related resource with id {value} does not exist or is not a valid dataset."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:305
+#: ckanext/digitraffic_core/validators/dataset_validators.py:307
 msgid "At least one contact point is required"
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:349
+#: ckanext/digitraffic_core/validators/dataset_validators.py:333
+#: ckanext/digitraffic_core/validators/dataset_validators.py:356
 msgid ""
 "This contact does not belong to the dataset's organisation or no longer "
 "exists."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:354
+#: ckanext/digitraffic_core/validators/dataset_validators.py:361
 msgid "This contact is already selected."
 msgstr ""
 
 #: ckanext/digitraffic_core/validators/organization_validators.py:46
+msgid "Not a valid Y-tunnus: the check digit does not match."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:48
+msgid "Not a Y-tunnus; expected the form 1234567-8."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:51
+msgid ""
+"Not an EUID; expected a country code, a register code, a dot and a "
+"registration number, e.g. FIFPRO.1234567-8."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:54
+msgid "An EUDI must not be blank."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:58
+msgid "Not a valid Finnish EUID: the registration number must be a valid Y-tunnus."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:63
 msgid "The identifier must be text."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:117
+#: ckanext/digitraffic_core/validators/organization_validators.py:134
 msgid "This identifier is already in use."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:139
+#: ckanext/digitraffic_core/validators/organization_validators.py:156
 msgid ""
 "The stored identifiers are invalid; ask a system administrator to correct "
 "them."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:151
+#: ckanext/digitraffic_core/validators/organization_validators.py:168
 msgid "Only a system administrator can set or change this identifier."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:179
+#: ckanext/digitraffic_core/validators/organization_validators.py:196
 msgid "The Finnish EUID does not match the Y-tunnus."
 msgstr ""
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:191
+#: ckanext/digitraffic_core/validators/organization_validators.py:208
 msgid "An organisation needs a Y-tunnus, an EUID or an EUDI."
 msgstr ""
 

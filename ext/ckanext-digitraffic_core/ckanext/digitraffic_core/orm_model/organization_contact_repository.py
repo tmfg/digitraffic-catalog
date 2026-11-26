@@ -19,7 +19,6 @@ class OrganizationContactRepository:
     """
     SQLAlchemy over the `organization_contact` table; the domain's collection of contacts.
 
-    Builds domain objects with their constructors; the columns carry the domain's field names.
     The unique constraint on `(organization_id, identity_key)` is translated into
     `DuplicateOrganizationContact`. Writes are flushed, never committed: the caller owns the
     transaction, and after a refused write it must roll the whole transaction back.
@@ -84,9 +83,6 @@ class OrganizationContactRepository:
         return self._contact_of(row)
 
     def update(self, contact: OrganizationContact) -> OrganizationContact:
-        """
-        Store new values for an existing contact.
-        """
         if contact.id is None:
             raise ValueError("Only a stored contact can be updated")
         row = self._row(contact.id)
@@ -95,9 +91,6 @@ class OrganizationContactRepository:
         return self._contact_of(row)
 
     def delete(self, contact: OrganizationContact) -> None:
-        """
-        Remove a stored contact.
-        """
         if contact.id is None:
             raise ValueError("Only a stored contact can be deleted")
         self._session.delete(self._row(contact.id))

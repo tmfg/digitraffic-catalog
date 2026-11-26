@@ -1,7 +1,7 @@
 """Organisation contacts
 
 Creates the `organization_contact` table and moves every dataset's inline contact points into it,
-leaving the datasets with links to the contacts (T25).
+leaving the datasets with links to the contacts.
 
 Revision ID: a0e6e1aa79ae
 Revises: 5d2b8e7c4a19
@@ -93,8 +93,8 @@ def downgrade():
 
 def link_contact_points(connection: sa.engine.Connection) -> None:
     """
-    Turn every dataset's inline contact points (vCard dicts, as LDK's form stored them before
-    T25) into contacts of the dataset's organisation and replace the entries with links to them.
+    Turn every dataset's inline contact points (vCard dicts typed in the dataset form) into
+    contacts of the dataset's organisation and replace the entries with links to them.
 
     Datasets in every state are moved, oldest first. Entries with the same identity in one
     organisation become one contact: the first one's values are kept and its empty optional

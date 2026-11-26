@@ -15,7 +15,7 @@ class Country(SchemaChoiceVocabulary):
     def _get_field(cls):
         """
         The country field of a resolved contact point (`contact_point.contact_fields`); the dataset
-        form's contact point is a link and has no country input since T25.
+        form's contact point is a link to an organisation contact and has no country input.
         """
         contact_point = scheming_field_by_name(get_digitraffic_schema()["dataset_fields"], "contact_point")
         return scheming_field_by_name(contact_point["contact_fields"], "country_name")

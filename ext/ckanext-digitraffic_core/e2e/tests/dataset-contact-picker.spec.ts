@@ -60,7 +60,7 @@ test.describe.serial('Dataset contact-point picker', () => {
     await newDatasetPage.selectOwnerOrganization(organization.name);
 
     // then only its contacts are offered
-    expect(await newDatasetPage.contactPointOptions(0)).toEqual(
+    await expect.poll(() => newDatasetPage.contactPointOptions(0)).toEqual(
       expect.arrayContaining([contactPointLabel(organizationContacts.minimal), contactPointLabel(organizationContacts.full)])
     );
     expect(await newDatasetPage.contactPointOptions(0)).not.toContain(contactPointLabel(otherContact));
@@ -70,7 +70,7 @@ test.describe.serial('Dataset contact-point picker', () => {
     await newDatasetPage.selectOwnerOrganization(otherOrganization.name);
 
     // then the other organisation's contacts are offered and the choice is cleared
-    expect(await newDatasetPage.contactPointOptions(0)).toEqual([contactPointLabel(otherContact)]);
+    await expect.poll(() => newDatasetPage.contactPointOptions(0)).toEqual([contactPointLabel(otherContact)]);
     await expect(await newDatasetPage.contactPointPicker(0)).toHaveValue('');
   });
 

@@ -1,6 +1,6 @@
 import json
 import pprint
-from typing import Any, Union, cast
+from typing import Any, Optional, Union, cast
 
 import ckan.model as model
 from ckan.common import config, current_user
@@ -126,29 +126,31 @@ def get_site_title():
     return titles.get(lang, config.get("ckan.site_title", "CKAN"))
 
 
-def organization_contact_choices() -> list[dict[str, Any]]:
+def organization_contact_choices(owner_org: Optional[str]) -> dict[str, Any]:
     """
-    The contacts the dataset form's picker offers: for every organisation the user may create
-    datasets in, its contacts (id and label), and the contacts page for those who manage them.
+    The dataset form's contact picker: the contacts of the dataset's organisation and the
+    contacts page of every organisation the user manages.
+
+    Without an `owner_org` yet, the organisation is the one the form preselects: the first the
+    user may create datasets in.
     """
     organizations = toolkit.h.organizations_available("create_dataset")
-    repository = OrganizationContactRepository(model.Session)
-    return [
-        {
-            "organization_id": organization["id"],
-            "title": organization.get("display_name") or organization.get("title") or organization["name"],
-            "contacts": [
-                {"id": contact.id, "label": contact.as_choice_label()}
-                for contact in repository.contacts_of(organization["id"])
-            ],
-            "contacts_url": (
-                toolkit.url_for("organization_contacts.index", id=organization["name"])
-                if toolkit.h.check_access("organization_contact_create", {"organization_id": organization["id"]})
-                else None
-            ),
-        }
-        for organization in organizations
-    ]
+    available = {organization["id"]: organization["name"] for organization in organizations}
+    organization_id = owner_org or next(iter(available), None)
+    contacts = (
+        OrganizationContactRepository(model.Session).contacts_of(organization_id)
+        if organization_id in available
+        else []
+    )
+    return {
+        "organization_id": organization_id or "",
+        "contacts": [{"id": contact.id, "label": contact.as_choice_label()} for contact in contacts],
+        "contacts_urls": {
+            available_id: toolkit.url_for("organization_contacts.index", id=name)
+            for available_id, name in available.items()
+            if toolkit.h.check_access("organization_contact_create", {"organization_id": available_id})
+        },
+    }
 
 
 helpers = {

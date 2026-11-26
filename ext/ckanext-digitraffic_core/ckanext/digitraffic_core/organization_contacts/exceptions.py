@@ -11,9 +11,7 @@ Problem = Literal["missing", "invalid"]
 
 
 class OrganizationContactError(ValueError):
-    """
-    Base class of the organisation contact rules.
-    """
+    pass
 
 
 class InvalidOrganizationContact(OrganizationContactError):

@@ -31,7 +31,7 @@ def organization_contact_list(context: Context, data_dict: DataDict) -> AuthResu
         data_dict.get("organization_id"),
         context.get("user"),
         "create_dataset",
-        _("Not authorized to see the contacts of this organization"),
+        _("Not authorised to see the contacts of this organisation"),
     )
 
 
@@ -43,7 +43,7 @@ def organization_contact_create(context: Context, data_dict: DataDict) -> AuthRe
         data_dict.get("organization_id"),
         context.get("user"),
         "update",
-        _("Not authorized to manage the contacts of this organization"),
+        _("Not authorised to manage the contacts of this organisation"),
     )
 
 
@@ -55,7 +55,7 @@ def organization_contact_update(context: Context, data_dict: DataDict) -> AuthRe
         _organization_of_contact(context, data_dict),
         context.get("user"),
         "update",
-        _("Not authorized to manage the contacts of this organization"),
+        _("Not authorised to manage the contacts of this organisation"),
     )
 
 

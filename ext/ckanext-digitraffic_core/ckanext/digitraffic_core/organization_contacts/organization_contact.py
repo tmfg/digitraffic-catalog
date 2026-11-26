@@ -98,9 +98,6 @@ class OrganizationContact:
         return ContactIdentity.of(self.name, self.email)
 
     def belongs_to(self, organization_id: str) -> bool:
-        """
-        Whether this is a contact of the given organisation.
-        """
         return self.organization_id == organization_id
 
     def filled_from(self, other: OrganizationContact) -> OrganizationContact:
