@@ -8,6 +8,7 @@ from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
     CONTACT_POINT,
     create_dataset,
 )
+from ckanext.digitraffic_core.vaco.resources import DATEX2_RESOURCES
 from ckanext.digitraffic_core.vaco.submit import SEND_FAILED, submit_all
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
@@ -103,6 +104,30 @@ class TestSubmit:
         assert validation.magic_link == "https://vaco.example/ui/entry-1"
         assert not validation.complete
         assert validation.error is None
+
+    def test_sends_only_the_listed_datex2_resources_without_validations(
+        self, ckan_config, monkeypatch
+    ):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[
+                resource("https://feed.example/listed.xml", "datex-II", "XML"),
+                resource("https://feed.example/other.xml", "datex-II", "XML"),
+            ],
+        )
+        listed, _ = dataset["resources"]
+        monkeypatch.setitem(ckan_config, DATEX2_RESOURCES, [listed["id"]])
+        client = FakeVacoClient()
+
+        submit_all(client)
+
+        [payload] = client.payloads
+        assert payload["url"] == "https://feed.example/listed.xml"
+        assert payload["format"] == "datex2"
+        assert payload["name"].endswith(" / DATEX II")
+        assert "validations" not in payload
+        assert "conversions" not in payload
 
     def test_sends_every_contact_points_email_once_as_notifications(self):
         organization = factories.Organization(ytunnus="9000001-1")

@@ -14,6 +14,8 @@ def vaco_validation(resource: dict[str, Any]) -> Optional[dict[str, Any]]:
     api_base_url = toolkit.config.get(API_BASE_URL)
     if (
         format is None
+        # Nothing to show for a format VACO does not validate yet, such as DATEX II
+        or format not in VALIDATION_RULES
         or not api_base_url
         or not toolkit.asbool(toolkit.config.get(VACO_ENABLED))
     ):

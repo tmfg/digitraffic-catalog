@@ -29,7 +29,7 @@ CONVERSIONS = {
 }
 CONVERSION_RULES = {format: rule["name"] for format, rule in CONVERSIONS.items()}
 SEND_FAILED = "send_failed"
-FORMAT_NAMES = {"gtfs": "GTFS", "netex": "NeTEx", "gbfs": "GBFS"}
+FORMAT_NAMES = {"gtfs": "GTFS", "netex": "NeTEx", "gbfs": "GBFS", "datex2": "DATEX II"}
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,6 @@ def build_payload(
         "format": format,
         "name": f"{dataset_label} / {resource_label} / {FORMAT_NAMES[format]}",
         "businessId": business_id,
-        "validations": [{"name": VALIDATION_RULES[format]}],
         "context": resource["id"],
         # VACO adds a company it does not know yet only when the caller is FINAP.
         # No contact-email: VACO stores it as the company's address, and the catalog has
@@ -62,6 +61,9 @@ def build_payload(
         "metadata": {"caller": "FINAP", "operator-name": operator_name},
         "notifications": _contact_emails(package),
     }
+    # VACO has no validation for some formats yet, such as DATEX II; it still accepts the request
+    if format in VALIDATION_RULES:
+        payload["validations"] = [{"name": VALIDATION_RULES[format]}]
     # A distribution made by converting is validated, but not converted back again
     if format in CONVERSIONS and not resource.get("converted_from"):
         payload["conversions"] = [CONVERSIONS[format]]
