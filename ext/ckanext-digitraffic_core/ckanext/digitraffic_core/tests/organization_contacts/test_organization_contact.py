@@ -87,6 +87,17 @@ class TestConstruction:
         # when / then
         assert contact(url="https://www.example.com/contact").url == "https://www.example.com/contact"
 
+    def test_every_invalid_field_is_reported_at_once(self):
+        # when / then
+        with pytest.raises(InvalidOrganizationContact) as raised:
+            contact(name="", email="foo", telephone="1234567", url="example.com")
+        assert raised.value.problems == {
+            "name": "missing",
+            "email": "invalid",
+            "telephone": "invalid",
+            "url": "invalid",
+        }
+
 
 class TestIdentity:
     def test_case_and_whitespace_do_not_matter(self):

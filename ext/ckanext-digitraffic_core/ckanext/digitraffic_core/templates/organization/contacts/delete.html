@@ -17,7 +17,7 @@
       </ul>
     </div>
   {% else %}
-    <p>{{ _('Delete the contact {contact}?').format(contact=contact.fn ~ ' <' ~ contact.has_email ~ '>') }}</p>
+    <p>{{ _('Delete the contact “{name}” ({email})?').format(name=contact.fn, email=contact.has_email) }}</p>
   {% endif %}
   <form method="post">
     {{ h.csrf_input() }}

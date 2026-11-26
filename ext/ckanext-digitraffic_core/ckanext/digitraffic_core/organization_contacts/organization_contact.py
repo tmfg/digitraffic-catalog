@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Optional
 
 from ckanext.digitraffic_core.organization_contacts.contact_identity import ContactIdentity
-from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact
+from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact, Problem
 from ckanext.digitraffic_core.organization_contacts.formats import (
     international_phone_number,
     is_email,
@@ -31,7 +31,7 @@ class OrganizationContact:
     A name and an e-mail are required; e-mail, phone and URL must be in a valid format. Values
     are trimmed and a blank value counts as not given; a phone number is kept in the
     international format. `id` is `None` until the contact is stored. Raises
-    `InvalidOrganizationContact` for a missing or malformed field.
+    `InvalidOrganizationContact` listing every missing or malformed field.
     """
 
     OPTIONAL_FIELDS: ClassVar[tuple[str, ...]] = (
@@ -74,19 +74,22 @@ class OrganizationContact:
         for name in self.VALUE_FIELDS:
             # A frozen dataclass refuses plain assignment, even in __post_init__.
             object.__setattr__(self, name, _given(getattr(self, name)))
+        problems: dict[str, Problem] = {}
         if self.name is None:
-            raise InvalidOrganizationContact("name", "missing")
+            problems["name"] = "missing"
         if self.email is None:
-            raise InvalidOrganizationContact("email", "missing")
-        if not is_email(self.email):
-            raise InvalidOrganizationContact("email", "invalid")
+            problems["email"] = "missing"
+        elif not is_email(self.email):
+            problems["email"] = "invalid"
         if self.telephone is not None:
             telephone = international_phone_number(self.telephone)
             if telephone is None:
-                raise InvalidOrganizationContact("telephone", "invalid")
+                problems["telephone"] = "invalid"
             object.__setattr__(self, "telephone", telephone)
         if self.url is not None and not is_web_url(self.url):
-            raise InvalidOrganizationContact("url", "invalid")
+            problems["url"] = "invalid"
+        if problems:
+            raise InvalidOrganizationContact(problems)
 
     def identity(self) -> ContactIdentity:
         """

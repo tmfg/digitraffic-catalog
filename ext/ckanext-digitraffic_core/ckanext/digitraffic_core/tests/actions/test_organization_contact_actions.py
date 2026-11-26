@@ -83,6 +83,22 @@ class TestCreate:
             organization_contact(organization, country_name="phrygia")
         assert "country_name" in raised.value.error_dict
 
+    def test_every_invalid_field_is_reported_at_once(self):
+        # given
+        organization = factories.Organization()
+
+        # when / then
+        with pytest.raises(ValidationError) as raised:
+            organization_contact(
+                organization,
+                has_email="not-an-email",
+                has_telephone="1234567",
+                has_url="example.com",
+                country_name="phrygia",
+            )
+        assert set(raised.value.error_dict) == {"has_email", "has_telephone", "has_url", "country_name"}
+        assert contacts_of(organization) == []
+
     def test_duplicate_contact_is_refused(self):
         # given
         organization = factories.Organization()

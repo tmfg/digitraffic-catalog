@@ -18,13 +18,23 @@ class OrganizationContactError(ValueError):
 
 class InvalidOrganizationContact(OrganizationContactError):
     """
-    A contact field that is missing or not in a valid format.
+    Contact fields that are missing or not in a valid format, each with its problem.
     """
 
-    def __init__(self, field: str, problem: Problem):
-        super().__init__(f"{field}: {problem}")
-        self.field = field
-        self.problem = problem
+    def __init__(self, problems: dict[str, Problem]):
+        super().__init__(", ".join(f"{field}: {problem}" for field, problem in problems.items()))
+        self.problems = problems
+
+    @property
+    def field(self) -> str:
+        """
+        The first invalid field.
+        """
+        return next(iter(self.problems))
+
+    @property
+    def problem(self) -> Problem:
+        return self.problems[self.field]
 
 
 class DuplicateOrganizationContact(OrganizationContactError):

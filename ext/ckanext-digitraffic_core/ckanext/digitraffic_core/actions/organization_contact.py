@@ -102,33 +102,38 @@ def _organization_id(context: Context, data_dict: DataDict) -> str:
     return organization["id"]
 
 
-def _invalid_message(error: InvalidOrganizationContact) -> str:
+def _invalid_message(field: str, problem: str) -> str:
     # The messages never repeat the value: CKAN logs API validation errors.
-    if error.problem == "missing":
+    if problem == "missing":
         return _("Missing value")
-    if error.field == "email":
+    if field == "email":
         return _("The e-mail address is not in a valid format")
-    if error.field == "telephone":
+    if field == "telephone":
         return _(
             "Phone number is not in a valid format. Make sure it starts with a valid country code. e.g. +358"
         )
-    if error.field == "url":
+    if field == "url":
         return "{}. {}".format(_("Please provide a valid URL"), _("Make sure the URL starts with http:// or https://"))
     return _("Invalid value")
 
 
 def _contact_from(context: Context, data_dict: DataDict, contact_id, organization_id: str) -> OrganizationContact:
     values = {name: data_dict.get(key) for name, key in FORM_KEYS.items()}
+    errors: dict[str, list[str]] = {}
     if values["country"]:
         try:
             country_validator(values["country"], context)
         except toolkit.Invalid as error:
-            raise toolkit.ValidationError({FORM_KEYS["country"]: [error.error]})
+            errors[FORM_KEYS["country"]] = [error.error]
     try:
-        return OrganizationContact(contact_id, organization_id, **values)
+        contact = OrganizationContact(contact_id, organization_id, **values)
     except InvalidOrganizationContact as error:
-        key = FORM_KEYS[error.field]
-        raise toolkit.ValidationError({key: [_invalid_message(error)]})
+        errors.update(
+            {FORM_KEYS[field]: [_invalid_message(field, problem)] for field, problem in error.problems.items()}
+        )
+    if errors:
+        raise toolkit.ValidationError(errors)
+    return contact
 
 
 def _refuse_duplicate(context: Context) -> toolkit.ValidationError:

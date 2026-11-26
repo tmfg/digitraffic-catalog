@@ -38,7 +38,6 @@ from ckanext.digitraffic_core.organization_contacts.exceptions import (
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
-from ckanext.scheming.helpers import scheming_field_by_name, scheming_get_dataset_schema
 from sqlalchemy import exists
 
 logger = logging.getLogger(__name__)
@@ -93,10 +92,6 @@ def vocabulary_validator(value: Any, _class: type):
         if issubclass(_class, SchemaChoiceVocabulary) and iris_are_valid(value, _class):
             return value
         else:
-            schema = scheming_get_dataset_schema("dataset")
-            field = scheming_field_by_name(
-                schema["resource_fields"], "mobility_data_standard"
-            )
             logger.info(
                 _("{value} of type {type} does not belong to {namespace}").format(
                     value=value, type=type(value), namespace=_class.namespace
@@ -104,10 +99,20 @@ def vocabulary_validator(value: Any, _class: type):
             )
             raise toolkit.Invalid(
                 _("Provided value does not belong to {namespace}").format(
-                    namespace=field["label"]["fi"], value=value, type=type(value)
+                    namespace=_field_label(_class)
                 )
             )
     return value
+
+
+def _field_label(_class: type) -> str:
+    """The vocabulary field's label in the user's language; English outside a request."""
+    labels = _class.field_labels() or {}
+    try:
+        lang = toolkit.h.lang()
+    except RuntimeError:
+        lang = None
+    return labels.get(lang) or labels.get("en") or str(_class.namespace)
 
 
 def spatial_reference_validator(value: Any, context: Context):

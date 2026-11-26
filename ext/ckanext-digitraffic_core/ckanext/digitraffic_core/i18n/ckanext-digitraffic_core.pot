@@ -486,7 +486,39 @@ msgstr ""
 
 #: ckanext/digitraffic_core/templates/organization/contacts/delete.html:20
 #, python-brace-format
-msgid "Delete the contact {contact}?"
+msgid "Delete the contact “{name}” ({email})?"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/organization/snippets/info.html:8
+msgid "There is no description for this organization."
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:14
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:46
+msgid "Not a valid Y-tunnus: the check digit does not match."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:48
+msgid "Not a Y-tunnus; expected the form 1234567-8."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:50
+msgid ""
+"Not an EUID; expected a country code, a register code, a dot and a "
+"registration number, e.g. FIFPRO.1234567-8."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:54
+msgid "An EUDI must not be blank."
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:58
+msgid ""
+"Not a valid Finnish EUID: the registration number must be a valid "
+"Y-tunnus."
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/organization/contacts/delete.html:24

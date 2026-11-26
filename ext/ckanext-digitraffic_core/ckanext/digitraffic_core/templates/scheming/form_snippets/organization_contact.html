@@ -10,7 +10,8 @@
 {%- set extra_html -%}
   <p class="organization-contact-none d-none" data-organization-contact-none>
     {{ _('This organization has no contacts yet. Ask an organization admin to add one.') }}
-    <a class="d-none" data-organization-contact-manage href="#">{{ _('Manage the organization\'s contacts') }}</a>
+    <a class="d-none" data-organization-contact-manage href="#" target="_blank" rel="noopener">
+      {{- _('Manage the organization\'s contacts') }} <span class="visually-hidden">{{ _('(opens in a new tab)') }}</span></a>
   </p>
   {%- snippet 'scheming/form_snippets/help_text.html', field=field -%}
 {%- endset -%}
@@ -19,7 +20,8 @@
                     ['control-medium', 'control-select'], extra_html=extra_html,
                     is_required=h.scheming_field_required(field), necessity=field.get('necessity')) %}
   <select id="field-{{ field.field_name }}" name="{{ field.field_name }}" class="form-control form-select"
-          data-module="organization-contact-select">
+          data-module="organization-contact-select"
+          data-contacts-api="{{ h.url_for('api.action', ver=3, logic_function='organization_contact_list') }}">
     <option value="">{{ _('Choose a contact') }}</option>
     {% for group in groups %}
       <optgroup label="{{ group.title }}" data-organization-id="{{ group.organization_id }}"

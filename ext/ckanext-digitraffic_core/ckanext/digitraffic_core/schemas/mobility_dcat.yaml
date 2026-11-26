@@ -3266,6 +3266,7 @@ dataset_fields:
         sv: Sverige
     validators: scheming_required country_validator
     necessity: optional
+    form_snippet: select.html
 - field_name: network_coverage
   label:
     en: Network coverage

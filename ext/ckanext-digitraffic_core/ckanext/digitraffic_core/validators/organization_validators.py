@@ -41,13 +41,30 @@ def _given(value: Any) -> Any:
     return None if value is missing else value
 
 
+def _invalid_message(identifier_class: IdentifierClass, error: InvalidIdentifier) -> str:
+    if identifier_class is Ytunnus and error.problem == "check_digit":
+        return toolkit._("Not a valid Y-tunnus: the check digit does not match.")
+    if identifier_class is Ytunnus:
+        return toolkit._("Not a Y-tunnus; expected the form 1234567-8.")
+    if identifier_class is Euid:
+        return toolkit._(
+            "Not an EUID; expected a country code, a register code, a dot and a registration number, "
+            "e.g. FIFPRO.1234567-8."
+        )
+    return toolkit._("An EUDI must not be blank.")
+
+
+def _invalid_finnish_euid_message() -> str:
+    return toolkit._("Not a valid Finnish EUID: the registration number must be a valid Y-tunnus.")
+
+
 def _parse(identifier_class: IdentifierClass, value: Any) -> str:
     if not isinstance(value, str):
         raise toolkit.Invalid(toolkit._("The identifier must be text."))
     try:
         return str(identifier_class.parse(value))
     except InvalidIdentifier as error:
-        raise toolkit.Invalid(str(error))
+        raise toolkit.Invalid(_invalid_message(identifier_class, error))
 
 
 def _own_organization(data: FlattenDataDict) -> Optional[model.Group]:
@@ -102,8 +119,8 @@ def organization_identifier_unique_validator(
 
     try:
         identifiers = OrganizationIdentifiers.parse(**{key[-1]: value})
-    except InvalidFinnishEuid as error:
-        raise toolkit.Invalid(str(error))
+    except InvalidFinnishEuid:
+        raise toolkit.Invalid(_invalid_finnish_euid_message())
     own = _own_organization(data)
     own_id = own.id if own is not None else None
     holder_id = IdentifierHolders(context["session"]).find_other_holder(identifiers, own_id)
@@ -171,8 +188,8 @@ def organization_identifiers_validator(
     }
     try:
         identifiers = OrganizationIdentifiers.parse(**valid)
-    except InvalidFinnishEuid as error:
-        errors.setdefault((Euid.KEY,), []).append(str(error))
+    except InvalidFinnishEuid:
+        errors.setdefault((Euid.KEY,), []).append(_invalid_finnish_euid_message())
         return
     except IdentifierMismatch:
         errors.setdefault((Euid.KEY,), []).append(

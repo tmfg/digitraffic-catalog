@@ -21,7 +21,7 @@ class Eudi:
         """Trim the EUDI; any non-blank text is accepted, blank raises `InvalidIdentifier`."""
         text = raw.strip() if isinstance(raw, str) else ""
         if not text:
-            raise InvalidIdentifier("An EUDI must not be blank.")
+            raise InvalidIdentifier("An EUDI must not be blank.", "blank")
         return cls(text)
 
     def entity_keys(self) -> frozenset[tuple[str, str]]:

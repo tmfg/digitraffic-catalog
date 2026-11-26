@@ -8,26 +8,30 @@
   <p>{% link_for _('Add a contact'), named_route='organization_contacts.new', id=group_dict.name, class_='btn btn-primary', icon='plus' %}</p>
   {% if contacts %}
     {%- set contact_point = h.scheming_field_by_name(h.scheming_get_dataset_schema('dataset').dataset_fields, 'contact_point') -%}
-    <ul class="list-unstyled organization-contacts">
-      {% for contact in contacts %}
-        <li class="organization-contact">
-          <dl>
-            {%- for contact_field in contact_point.contact_fields if contact[contact_field.field_name] -%}
-              <dt>{{ h.scheming_language_text(contact_field.label) }}</dt>
-              <dd data-field="{{ contact_field.field_name }}">
-                {%- if contact_field.choices -%}
-                  {{ h.scheming_choices_label(contact_field.choices, contact[contact_field.field_name]) }}
-                {%- else -%}
-                  {{ contact[contact_field.field_name] }}
-                {%- endif -%}
-              </dd>
-            {%- endfor -%}
-          </dl>
-          {% link_for _('Edit'), named_route='organization_contacts.edit', id=group_dict.name, contact_id=contact.id, class_='btn btn-secondary btn-sm' %}
-          {% link_for _('Delete'), named_route='organization_contacts.delete', id=group_dict.name, contact_id=contact.id, class_='btn btn-danger btn-sm' %}
-        </li>
-      {% endfor %}
-    </ul>
+    {%- set columns = ['fn', 'has_email', 'has_telephone', 'has_url'] -%}
+    <table class="table table-hover organization-contacts">
+      <thead>
+        <tr>
+          {%- for column in columns %}
+            <th scope="col">{{ h.scheming_language_text(h.scheming_field_by_name(contact_point.contact_fields, column).label) }}</th>
+          {%- endfor %}
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for contact in contacts %}
+          <tr class="organization-contact">
+            {%- for column in columns %}
+              <td data-field="{{ column }}">{{ contact[column] or '' }}</td>
+            {%- endfor %}
+            <td class="text-end text-nowrap">
+              {% link_for _('Edit'), named_route='organization_contacts.edit', id=group_dict.name, contact_id=contact.id, class_='btn btn-secondary btn-sm' %}
+              {% link_for _('Delete'), named_route='organization_contacts.delete', id=group_dict.name, contact_id=contact.id, class_='btn btn-danger btn-sm' %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   {% else %}
     <p class="empty">{{ _('No contacts yet. Datasets of this organization need at least one.') }}</p>
   {% endif %}

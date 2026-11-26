@@ -103,6 +103,10 @@ def modifications_to_dataset_spec(dataset_fields: List[Dict[str, Any]]):
         for field in contact_point["repeating_subfields"]
         if field["field_name"] not in ("contact_point_type", "organization_name")
     ]
+    # Scheming expands presets only in its own field lists, so the Contacts form needs the snippet.
+    for field in contact_point["contact_fields"]:
+        if field.get("preset") == "select":
+            field["form_snippet"] = "select.html"
     contact_point["repeating_subfields"] = [
         {
             "field_name": "organization_contact",

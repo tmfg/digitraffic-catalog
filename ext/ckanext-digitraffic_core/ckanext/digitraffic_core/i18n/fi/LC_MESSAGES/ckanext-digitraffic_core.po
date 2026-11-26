@@ -82,7 +82,7 @@ msgstr "Varmista, että URL alkaa http:// tai https://"
 
 #: ckanext/digitraffic_core/actions/organization_contact.py:94
 msgid "Invalid value"
-msgstr ""
+msgstr "Virheellinen arvo"
 
 #: ckanext/digitraffic_core/actions/organization_contact.py:112
 msgid "The organization already has a contact with this name and e-mail"
@@ -597,8 +597,44 @@ msgstr "poistettu: {name} – järjestelmän ylläpitäjä voi tyhjentää sen r
 
 #: ckanext/digitraffic_core/templates/organization/contacts/delete.html:20
 #, python-brace-format
-msgid "Delete the contact {contact}?"
-msgstr "Poistetaanko yhteystieto {contact}?"
+msgid "Delete the contact “{name}” ({email})?"
+msgstr "Poistetaanko yhteystieto ”{name}” ({email})?"
+
+#: ckanext/digitraffic_core/templates/organization/snippets/info.html:8
+msgid "There is no description for this organization."
+msgstr "Organisaatiolle ei ole kuvausta."
+
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:14
+msgid "(opens in a new tab)"
+msgstr "(avautuu uuteen välilehteen)"
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:46
+msgid "Not a valid Y-tunnus: the check digit does not match."
+msgstr "Y-tunnus ei ole kelvollinen: tarkistusmerkki ei täsmää."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:48
+msgid "Not a Y-tunnus; expected the form 1234567-8."
+msgstr "Arvo ei ole Y-tunnus; odotettu muoto on 1234567-8."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:50
+msgid ""
+"Not an EUID; expected a country code, a register code, a dot and a "
+"registration number, e.g. FIFPRO.1234567-8."
+msgstr ""
+"Arvo ei ole EUID; odotettu muoto on maakoodi, rekisterin koodi, piste ja "
+"rekisterinumero, esim. FIFPRO.1234567-8."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:54
+msgid "An EUDI must not be blank."
+msgstr "EUDI ei saa olla tyhjä."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:58
+msgid ""
+"Not a valid Finnish EUID: the registration number must be a valid "
+"Y-tunnus."
+msgstr ""
+"Suomalainen EUID ei ole kelvollinen: rekisterinumeron on oltava kelvollinen "
+"Y-tunnus."
 
 #: ckanext/digitraffic_core/templates/organization/contacts/delete.html:24
 #: ckanext/digitraffic_core/templates/organization/contacts/form.html:18
@@ -1317,21 +1353,21 @@ msgstr "Hallinnoi"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:54
 msgid "Invalid value of mobility theme sub category"
-msgstr ""
+msgstr "Virheellinen alakategoria"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:63
 msgid "Invalid value of mobility theme category"
-msgstr ""
+msgstr "Virheellinen kategoria"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:101
 #, python-brace-format
 msgid "{value} of type {type} does not belong to {namespace}"
-msgstr ""
+msgstr "{value} (tyyppiä {type}) ei kuulu sanastoon {namespace}"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:106
 #, python-brace-format
 msgid "Provided value does not belong to {namespace}"
-msgstr ""
+msgstr "Annettu arvo ei ole sallittu kentässä {namespace}"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:120
 msgid "Provide a valid EPSG number between 2000 and 69036405"
@@ -1340,11 +1376,11 @@ msgstr "Anna EPSG-numero väliltä 2000–69036405"
 #: ckanext/digitraffic_core/validators/dataset_validators.py:144
 #: ckanext/digitraffic_core/validators/dataset_validators.py:145
 msgid "Value must be a JSON list"
-msgstr ""
+msgstr "Arvon on oltava JSON-lista"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:155
 msgid "Value must either be a JSON list (str) or a list"
-msgstr ""
+msgstr "Arvon on oltava JSON-lista (merkkijono) tai lista"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:215
 msgid "Organization does not exist"
@@ -1356,16 +1392,16 @@ msgstr "Et voi lisätä tätä organisaatiota oikeuksien haltijaksi"
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:263
 msgid "Session is required for related resource validation."
-msgstr ""
+msgstr "Liittyvän tietoaineiston tarkistus vaatii istunnon."
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:265
 msgid "Related resource id cannot be empty."
-msgstr ""
+msgstr "Liittyvän tietoaineiston tunniste ei voi olla tyhjä."
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:271
 #, python-brace-format
 msgid "Related resource with id {value} does not exist or is not a valid dataset."
-msgstr ""
+msgstr "Liittyvää tietoaineistoa tunnisteella {value} ei ole tai se ei ole kelvollinen tietoaineisto."
 
 #: ckanext/digitraffic_core/validators/dataset_validators.py:305
 msgid "At least one contact point is required"
@@ -1414,12 +1450,12 @@ msgstr "Organisaatiolla on oltava Y-tunnus, EUID tai EUDI."
 #: ckanext/digitraffic_core/validators/resource_validators.py:69
 #, python-brace-format
 msgid "{value} is not a valid character encoding"
-msgstr ""
+msgstr "{value} ei ole kelvollinen merkistökoodaus"
 
 #: ckanext/digitraffic_core/validators/resource_validators.py:94
 #, python-brace-format
 msgid "Value does not belong to {namespace}"
-msgstr ""
+msgstr "Arvo ei kuulu sanastoon {namespace}"
 
 #~ msgid "Describe here the time period covered by the dataset, if applicable."
 #~ msgstr ""
