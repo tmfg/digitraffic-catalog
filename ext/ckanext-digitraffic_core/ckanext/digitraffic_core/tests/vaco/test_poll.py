@@ -6,6 +6,7 @@ import requests
 from ckan import model
 from ckan.plugins import toolkit
 from ckan.tests import factories, helpers
+from ckanext.digitraffic_core.model.rights_type import RightsType
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
     create_dataset,
@@ -237,6 +238,24 @@ class TestPoll:
         [second] = converted_resources(source["package_id"])
         assert second["id"] == first["id"]
         assert (second["last_modified"] != first["last_modified"]) == updated
+
+    @pytest.mark.usefixtures("clean_index")
+    def test_a_change_in_the_originals_terms_of_use_reaches_the_conversion(self):
+        source = gtfs_resource()
+        sent("entry-1", resource_id=source["id"])
+        poll_all(converted_by_vaco("entry-1", b"netex zip"), FakeConvertedFiles())
+        other_rights_type = next(
+            iri for iri in RightsType.get_iris() if iri != source["rights_type"]
+        )
+        helpers.call_action(
+            "resource_patch", id=source["id"], rights_type=other_rights_type
+        )
+        sent("entry-2", resource_id=source["id"])
+
+        poll_all(converted_by_vaco("entry-2", b"netex zip"), FakeConvertedFiles())
+
+        [converted] = converted_resources(source["package_id"])
+        assert converted["rights_type"] == other_rights_type
 
     @pytest.mark.usefixtures("clean_index")
     def test_a_dataset_that_does_not_pass_validation_gets_no_converted_distribution(

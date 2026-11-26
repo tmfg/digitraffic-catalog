@@ -74,6 +74,36 @@ class TestConvertedResource:
         shown = helpers.call_action("package_show", id=package_id)
         assert shown["notes_translated"]["en"] == "Changed"
 
+    def test_saving_the_dataset_edit_form_keeps_the_conversion(
+        self, editor_and_dataset
+    ):
+        editor, package_id, source_id, converted_id = editor_and_dataset
+        package = helpers.call_action("package_show", id=package_id)
+        del package["resources"]
+
+        # The dataset's edit form sends no resources
+        as_user(
+            editor,
+            "package_update",
+            **{**package, "notes_translated": {"en": "Changed"}},
+        )
+
+        shown = helpers.call_action("package_show", id=package_id)
+        assert shown["notes_translated"]["en"] == "Changed"
+        assert [r["id"] for r in shown["resources"]] == [source_id, converted_id]
+
+    def test_an_editor_can_reorder_the_resources(self, editor_and_dataset):
+        editor, package_id, source_id, converted_id = editor_and_dataset
+
+        as_user(
+            editor,
+            "package_resource_reorder",
+            id=package_id,
+            order=[converted_id, source_id],
+        )
+
+        assert [r["id"] for r in resources_of(package_id)] == [converted_id, source_id]
+
     def test_a_sysadmin_can_delete_it(self, editor_and_dataset):
         _, package_id, _, converted_id = editor_and_dataset
         sysadmin = factories.Sysadmin()
