@@ -642,7 +642,7 @@ See reference implementations:
   **Why:** Scheming stores repeating fields as JSON-encoded STRINGS in JSONB. After rollback, the old Scheming schema will try to `json.loads()` the value. If it receives a native JSONB array instead, the conversion fails.
 
 - [ ] **Add logging:** Log transformation counts and any warnings
-- [ ] **Search index (local environments only):** raw SQL updates don't update Solr, so the API keeps returning the old structure until reindexed. Locally run `ckan search-index rebuild` after the migration (deployed environments don't need this manual step). Don't call `ckan.lib.search.rebuild()` from the migration: the CKAN app isn't loaded in the Alembic context. See [SOLR_CACHE.md](./SOLR_CACHE.md)
+- [ ] **Search index (local environments only):** raw SQL updates don't update Solr, so the API keeps returning the old structure until reindexed. Locally run `ckan search-index rebuild` after the migration (deployed environments don't need this manual step: a production install reindexes after the migrations). Don't call `ckan.lib.search.rebuild()` from the migration: the CKAN app isn't loaded in the Alembic context. See [SOLR_CACHE.md](./SOLR_CACHE.md)
 - [ ] **Test on PostgreSQL:** Database is PostgreSQL 12+, migration uses PostgreSQL JSONB features
 - [ ] **Verify:** Test migration on staging database before prod deployment
 

@@ -104,6 +104,8 @@ rebuild()  # Calling fails (CKAN app not initialized)
 
 Reindex manually with the CLI when running locally.
 
+**Deployed environments:** a production install reindexes Solr automatically after the migrations have run. The migration therefore never needs to reindex, and application code doesn't need to handle the old format while the index catches up (see "The Database Migration Guarantee" in [DATABASE_MIGRATIONS.md](./DATABASE_MIGRATIONS.md)).
+
 ---
 
 ## Best Practices
