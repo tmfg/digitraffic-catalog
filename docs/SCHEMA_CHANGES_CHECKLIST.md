@@ -437,9 +437,18 @@ See reference implementations:
 
 **Location:** `ext/ckanext-digitraffic_core/ckanext/digitraffic_core/search/search.py`
 
+`search.py` has two separate lists. Pick the one that matches the field type:
+
+| Field type | List | What `before_dataset_index` does |
+|---|---|---|
+| Repeating field with subfields (e.g. `contact_point`, `rights_holder`) | `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS` | Joins the subfield texts into one string |
+| Controlled-vocabulary field (select / multi_select, e.g. `georeferencing_method`, `transport_mode`) | `DATASET_FIELDS_WITH_INDEXABLE_LABELS` | Looks up the term labels of every selected value and indexes them as `extras_<field>` |
+
+**Vocabulary fields:** a field in `DATASET_FIELDS_WITH_INDEXABLE_LABELS` needs **no list change** when its cardinality changes, but the indexing code must still handle the new value shape. A multi-select value reaches `before_dataset_index` as a list or a JSON-encoded list string, a single select as a plain string. `selected_values()` normalizes all three. If you change how a vocabulary field is stored, verify that `selected_values()` handles it and extend `tests/test_search.py`. Otherwise the labels silently disappear from the index (no error is raised).
+
 **Changes required:**
 
-- [ ] **For `0..1 → 0..n` (single to repeating):**
+- [ ] **For `0..1 → 0..n` (single to repeating) of a field with subfields:**
   - **Add field to `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS` list** (lines 5-9)
   - Join/concatenate repeating values into single searchable string
   - Use newlines or spaces as separator for readability
@@ -452,7 +461,7 @@ See reference implementations:
   ]
   ```
 
-- [ ] **For `0..n → 0..1` (repeating to single):**
+- [ ] **For `0..n → 0..1` (repeating to single) of a field with subfields:**
   - **Remove field from `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS` list**
   - Search indexing will treat it as single value automatically
   
@@ -464,7 +473,7 @@ See reference implementations:
   ]
   ```
 
-- [ ] **Verify:** Confirm field appears in search results after indexing
+- [ ] **Verify:** Confirm field appears in search results after indexing. For vocabulary fields, assert that the labels of **all** selected values end up in `extras_<field>` (see `tests/test_search.py`)
 
 **Why:** Search system handles repeating fields specially (joins values). Mismatch causes index errors or missing results.
 
@@ -1010,8 +1019,8 @@ def upgrade():
 **Check:** Compare layer-by-layer during review
 
 ### ❌ Missing Search Configuration
-**Problem:** Repeating field not indexed correctly, search fails
-**Solution:** Add field to `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS` for repeating
+**Problem:** Repeating field not indexed correctly, search fails, or (for vocabulary fields) labels silently missing from the index
+**Solution:** Add a field with subfields to `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. For vocabulary fields (`DATASET_FIELDS_WITH_INDEXABLE_LABELS`) make sure `selected_values()` handles the new stored shape
 **Check:** Test search after deployment
 
 ### ❌ Incomplete Database Migration
