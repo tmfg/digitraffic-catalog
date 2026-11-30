@@ -12,9 +12,10 @@ from ckan import model
 from ckan.plugins import toolkit
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
-from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
+from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles, checksum
 from ckanext.digitraffic_core.vaco.converted_resources import (
     converted_file_key,
+    converted_resource_url,
     dataset_errors,
     file_url,
     log_fields,
@@ -183,16 +184,32 @@ def _publish_conversion(
                 extra=log_fields("not_added", entry.resource_id, entry.package_id),
             )
             return PublishedConversion()
-        key = converted_file_key(entry.resource_id, outcome.conversion_rule)
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "result.zip")
             client.download_result(outcome.conversion_result_href, path)
-            stored = converted_files.store(key, path)
+            file_checksum = checksum(path)
+            current_url = converted_resource_url(entry.resource_id)
+            file_changed = file_checksum != _previous_checksum(entry)
+            # An unchanged file keeps its address, so harvesters don't see the dataset as changed
+            if file_changed or current_url is None:
+                stored = converted_files.store(
+                    converted_file_key(entry.resource_id, outcome.conversion_rule),
+                    path,
+                )
+                current_url = file_url(stored.key)
+            else:
+                log.debug(
+                    "Converted file of resource %s from VACO entry %s has not changed, not "
+                    "stored; the conversion keeps the address %s",
+                    entry.resource_id,
+                    entry.entry_public_id,
+                    current_url,
+                )
         resource_id = upsert_converted_resource(
             entry.resource_id,
             outcome.conversion_rule,
-            file_url(stored.key),
-            file_changed=stored.checksum != _previous_checksum(entry),
+            current_url,
+            file_changed=file_changed,
         )
     except (
         requests.RequestException,
@@ -211,7 +228,7 @@ def _publish_conversion(
             extra=log_fields("failed", entry.resource_id, entry.package_id),
         )
         return PublishedConversion(error=str(e))
-    return PublishedConversion(checksum=stored.checksum, resource_id=resource_id)
+    return PublishedConversion(checksum=file_checksum, resource_id=resource_id)
 
 
 def _previous_checksum(entry: VacoEntry) -> Optional[str]:

@@ -232,12 +232,15 @@ class TestPoll:
         poll_all(converted_by_vaco("entry-1", b"netex zip"), FakeConvertedFiles())
         [first] = converted_resources(source["package_id"])
         sent("entry-2", resource_id=source["id"])
+        second_bucket = FakeConvertedFiles()
 
-        poll_all(converted_by_vaco("entry-2", second_file), FakeConvertedFiles())
+        poll_all(converted_by_vaco("entry-2", second_file), second_bucket)
 
         [second] = converted_resources(source["package_id"])
         assert second["id"] == first["id"]
         assert (second["last_modified"] != first["last_modified"]) == updated
+        assert bool(second_bucket.stored) == updated
+        assert (second["metadata_modified"] != first["metadata_modified"]) == updated
 
     @pytest.mark.usefixtures("clean_index")
     def test_a_change_in_the_originals_terms_of_use_reaches_the_conversion(self):

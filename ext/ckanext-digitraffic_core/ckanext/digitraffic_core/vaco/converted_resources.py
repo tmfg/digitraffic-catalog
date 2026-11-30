@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Optional
 
 from ckan import model
 from ckan.lib import plugins as lib_plugins
@@ -196,3 +196,19 @@ def converted_file_key(source_resource_id: str, conversion: str) -> str:
 def file_url(key: str) -> str:
     """The address the catalog's CloudFront serves a stored file from."""
     return f"{toolkit.config.get('ckan.site_url').rstrip('/')}/{key}"
+
+
+def converted_resource_url(source_resource_id: str) -> Optional[str]:
+    """The address of the conversion made earlier from the source resource, or None when it has
+    none."""
+    source = model.Resource.get(source_resource_id)
+    if source is None:
+        return None
+    return next(
+        (
+            resource.url
+            for resource in source.package.resources
+            if (resource.extras or {}).get("converted_from") == source_resource_id
+        ),
+        None,
+    )
