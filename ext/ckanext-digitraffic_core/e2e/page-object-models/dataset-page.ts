@@ -13,7 +13,7 @@ import { labelToNetworkCoverage } from "../../src/ts/model/network-coverage";
 import { labelToRegionalCoverage, RegionalCoverage } from "../../src/ts/model/regional-coverage";
 import { labelToTheme } from "../../src/ts/model/theme";
 import { labelToTransportMode } from "../../src/ts/model/transport-mode";
-import { DatasetInfo, type Assessment, type ContactPoint, type OptionalDatasetInfoValues, type RightsHolder, type Visibility } from "../models/dataset-info";
+import { DatasetInfo, ORGANIZATION_CONTACT, PERSON_CONTACT, type Assessment, type ContactPoint, type OptionalDatasetInfoValues, type RightsHolder, type Visibility } from "../models/dataset-info";
 import { isVisible } from "../util";
 import { BasePage } from "./base";
 import { setPom, URL } from "./pages-controller";
@@ -292,7 +292,8 @@ export class DatasetPage extends BasePage {
           region: finnishContactPoint["Alue"],
           streetAddress: finnishContactPoint["Katuosoite"],
           telephone: telephone ? telephone.replace(/ /g, '') : undefined,
-          type: (finnishContactPoint["Yhteyspisteen tyyppi"] === "Henkilö" ? 'http://www.w3.org/2006/vcard/ns#Individual' : 'http://www.w3.org/2006/vcard/ns#Organization'),
+          type: (finnishContactPoint["Yhteystiedon tyyppi"] === "Henkilö" ? PERSON_CONTACT : ORGANIZATION_CONTACT),
+          affiliation: finnishContactPoint["Taustaorganisaatio"],
           url: finnishContactPoint["Verkkosivu"],
         }
         // The page shows only the fields a contact has; leave the others out as the test data does.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Optional
+from typing import Any
 
 from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact
 
@@ -24,11 +24,14 @@ class ContactKind(Enum):
         return _VCARD + self.value.capitalize()
 
     @classmethod
-    def of_vcard_type(cls, vcard_type: Optional[str]) -> ContactKind:
+    def of_vcard_type(cls, vcard_type: Any) -> ContactKind:
         """
         The kind of a vCard class IRI. A missing type is a company contact (the dataset form's
-        default); any other class raises `InvalidOrganizationContact` on `kind`.
+        default); any other class, or a value that is not a string, raises
+        `InvalidOrganizationContact` on `kind`.
         """
+        if vcard_type is not None and not isinstance(vcard_type, str):
+            raise InvalidOrganizationContact({"kind": "invalid"})
         given = (vcard_type or "").strip()
         if not given:
             return cls.ORGANIZATION

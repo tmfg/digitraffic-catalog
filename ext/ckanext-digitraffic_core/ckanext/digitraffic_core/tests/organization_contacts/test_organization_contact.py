@@ -135,10 +135,11 @@ class TestKind:
         # when / then
         assert ContactKind.of_vcard_type(vcard_type) is kind
 
-    def test_unknown_vcard_type_is_refused(self):
+    @pytest.mark.parametrize("vcard_type", ["http://www.w3.org/2006/vcard/ns#Group", 123, [], [INDIVIDUAL_TYPE], {}])
+    def test_unknown_vcard_type_is_refused(self, vcard_type):
         # when / then
         with pytest.raises(InvalidOrganizationContact) as raised:
-            ContactKind.of_vcard_type("http://www.w3.org/2006/vcard/ns#Group")
+            ContactKind.of_vcard_type(vcard_type)
         assert (raised.value.field, raised.value.problem) == ("kind", "invalid")
 
     @pytest.mark.parametrize("kind", list(ContactKind))

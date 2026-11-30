@@ -214,6 +214,16 @@ class TestCreate:
             organization_contact(organization, contact_point_type=INDIVIDUAL_TYPE, affiliation=group["id"])
         assert set(raised.value.error_dict) == {"affiliation"}
 
+    @pytest.mark.parametrize("contact_point_type", [123, [INDIVIDUAL_TYPE]])
+    def test_a_contact_type_that_is_not_a_string_is_a_validation_error(self, contact_point_type):
+        # given
+        organization = factories.Organization()
+
+        # when / then
+        with pytest.raises(ValidationError) as raised:
+            organization_contact(organization, contact_point_type=contact_point_type)
+        assert set(raised.value.error_dict) == {"contact_point_type"}
+
     def test_unknown_contact_type_is_refused_with_the_other_errors(self):
         # given
         organization = factories.Organization()
