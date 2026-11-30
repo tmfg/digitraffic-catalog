@@ -12,7 +12,12 @@ from ckanext.digitraffic_core.vaco.client import VacoClient
 from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
 from ckanext.digitraffic_core.vaco.login import TrivoreLogin
 from ckanext.digitraffic_core.vaco.poll import poll_all
-from ckanext.digitraffic_core.vaco.submit import submit_all
+from ckanext.digitraffic_core.vaco.submit import (
+    SubmitOutcome,
+    SubmitRefused,
+    submit_all,
+    submit_one,
+)
 from sqlalchemy import text
 
 log = logging.getLogger(__name__)
@@ -30,11 +35,20 @@ def vaco():
     pass
 
 
-# ckan digitraffic-vaco submit
+# ckan digitraffic-vaco submit [--resource <id>]
 @vaco.command()
-def submit():
-    """Send every public GTFS, NeTEx and GBFS resource to VACO for validation."""
+@click.option(
+    "--resource",
+    "resource_id",
+    help="Send only this resource, for example to validate it again after a fix.",
+)
+def submit(resource_id: Optional[str]):
+    """Send every public GTFS, NeTEx and GBFS resource to VACO for validation, or only the
+    resource given with --resource."""
     _set_log_event("vaco.submit")
+    if resource_id:
+        _submit_one(resource_id)
+        return
     try:
         client = _vaco_client()
         if client is None:
@@ -53,6 +67,23 @@ def submit():
         )
     except Exception:
         log.exception("'digitraffic-vaco submit' failed")
+        sys.exit(1)
+
+
+def _submit_one(resource_id: str) -> None:
+    # Not "VACO submit done": the monitor for the nightly run looks for that line
+    try:
+        client = _vaco_client()
+        if client is None:
+            return
+        outcome = submit_one(client, resource_id)
+    except SubmitRefused as e:
+        raise click.ClickException(str(e))
+    except Exception:
+        log.exception("'digitraffic-vaco submit --resource %s' failed", resource_id)
+        sys.exit(1)
+    log.info("VACO submit of resource %s: %s", resource_id, outcome.value)
+    if outcome == SubmitOutcome.FAILED:
         sys.exit(1)
 
 
