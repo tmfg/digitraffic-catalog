@@ -11,7 +11,7 @@ export enum GeoreferencingMethod {
 }
 
 export const georeferencingMethodLabels: Record<GeoreferencingMethod, string> = {
-  [GeoreferencingMethod.ALERT_C]: 'LERT-C',
+  [GeoreferencingMethod.ALERT_C]: 'ALERT-C',
   [GeoreferencingMethod.GML]: 'GML',
   [GeoreferencingMethod.GEOCOORDINATES]: 'Geocoordinates',
   [GeoreferencingMethod.ISO_19148]: 'ISO 19148',

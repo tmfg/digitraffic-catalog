@@ -2982,7 +2982,7 @@ dataset_fields:
     fi: Georeferointitapa
     sv: Metod för georeferering
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -3021,7 +3021,8 @@ dataset_fields:
       en: TPEG-LOC
       fi: TPEG-LOC
       sv: TPEG-LOC
-  validators: scheming_required georeferencing_method_validator
+  validators: scheming_required value_to_list georeferencing_method_validator
+  output_validators: georeferencing_method_validator
   necessity: recommended
 - field_name: contact_point
   label:

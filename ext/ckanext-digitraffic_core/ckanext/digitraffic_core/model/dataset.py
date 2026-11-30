@@ -40,7 +40,7 @@ class DatasetInput(TypedDict):
     title: Literal
     publisher: Agent
     # Recommended properties
-    georeferencing_method: NotRequired[GeoreferencingMethod]
+    georeferencing_methods: NotRequired[List[GeoreferencingMethod]]
     contact_points: NotRequired[List[ContactPoint]]
     network_coverage: NotRequired[NetworkCoverage]
     conforms_to: NotRequired[SpatialReference]
@@ -75,7 +75,7 @@ class Dataset(ClassInstance):
         self.title = input["title"]
         self.publisher = input["publisher"]
         # Recommended properties
-        self.georeferencing_method = input.get("georeferencing_method")
+        self.georeferencing_methods = input.get("georeferencing_methods")
         self.contact_points = input.get("contact_points")
         self.network_coverage = input.get("network_coverage")
         self.conforms_to = input.get("conforms_to")
@@ -117,10 +117,13 @@ class Dataset(ClassInstance):
             (DCTERMS.title, self.title),
             (DCTERMS.publisher, self.publisher),
             *[(DCAT.distribution, dist) for dist in self.distribution],
-            (
-                (MOBILITYDCATAP.georeferencingMethod, self.georeferencing_method)
-                if self.georeferencing_method
-                else None
+            *(
+                [
+                    (MOBILITYDCATAP.georeferencingMethod, method)
+                    for method in self.georeferencing_methods
+                ]
+                if self.georeferencing_methods
+                else []
             ),
             *(
                 [

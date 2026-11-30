@@ -429,9 +429,10 @@ class MobilityData:
                 ),
                 **(
                     {
-                        "georeferencing_method": GeoreferencingMethod(
-                            dataset_dict["georeferencing_method"]
-                        )
+                        "georeferencing_methods": [
+                            GeoreferencingMethod(entry)
+                            for entry in dataset_dict["georeferencing_method"]
+                        ]
                     }
                     if dataset_dict.get("georeferencing_method")
                     else {}

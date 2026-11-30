@@ -184,7 +184,10 @@ def language_validator(value: Any, context: Context):
 
 
 def georeferencing_method_validator(value: Any, context: Context):
-    return vocabulary_validator(value, GeoreferencingMethod)
+    def validator(val, *args):
+        return vocabulary_validator(val, GeoreferencingMethod)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def network_coverage_validator(value: Any, context: Context):

@@ -264,7 +264,7 @@ def downgrade():
 Raw SQL updates the database but not the Solr index, so the API (which serves datasets from Solr)
 keeps returning the old structure until the datasets are reindexed.
 
-- **Local environments only:** run `ckan search-index rebuild` after running the migration (deployed environments don't need this manual step). See [SOLR_CACHE.md](./SOLR_CACHE.md)
+- **Local environments only:** run `ckan search-index rebuild` after running the migration (deployed environments don't need this manual step: a production install reindexes after the migrations). See [SOLR_CACHE.md](./SOLR_CACHE.md)
 - Don't try to rebuild from inside the migration: the CKAN app isn't loaded in the Alembic context, so `ckan.lib.search.rebuild()` fails
 - Mention the local reindex in the migration docstring/log so local developers know about it:
 
