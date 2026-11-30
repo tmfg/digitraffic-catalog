@@ -485,7 +485,7 @@ See reference implementations:
 
 **Changes required:**
 
-- [ ] **Create new migration file with the CKAN CLI** (don't create it by hand):
+- [ ] **Create new migration file with the CKAN CLI** (never by hand, never by copying an existing migration; keep the generated `revision`/`down_revision`):
   ```bash
   ckan generate migration -p digitraffic_core -m 'short description'
   ```

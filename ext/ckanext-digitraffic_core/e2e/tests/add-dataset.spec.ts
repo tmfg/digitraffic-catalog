@@ -176,7 +176,7 @@ test.describe.serial('Add new dataset', () => {
         },
         language: Language.ENG,
         georeferencingMethod: [GeoreferencingMethod.GEOCOORDINATES, GeoreferencingMethod.OTHER],
-        networkCoverage: NetworkCoverage.MOTORWAYS,
+        networkCoverage: [NetworkCoverage.MOTORWAYS, NetworkCoverage.AIR_NETWORK],
         spatialReferenceSystem: 4326,
         intendedInformationService: IntendedInformationService.LOCATION_SEARCH,
         urlToQualityDescription: 'https://example.com/quality-description',

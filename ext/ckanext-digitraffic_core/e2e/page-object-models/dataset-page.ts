@@ -9,7 +9,7 @@ import {
     type SUB_MOBILITY_THEMES_T,
     type TOP_MOBILITY_THEMES_T
 } from "../../src/ts/model/mobility-theme";
-import { labelToNetworkCoverage } from "../../src/ts/model/network-coverage";
+import { type NetworkCoverage, networkCoverageLabels } from "../../src/ts/model/network-coverage";
 import { labelToRegionalCoverage, RegionalCoverage } from "../../src/ts/model/regional-coverage";
 import { labelToTheme } from "../../src/ts/model/theme";
 import { labelToTransportMode } from "../../src/ts/model/transport-mode";
@@ -219,7 +219,12 @@ export class DatasetPage extends BasePage {
         .filter(({ position }) => position >= 0)
         .sort((a, b) => a.position - b.position)
         .map(({ method }) => method);
-      const networkCoverageValue = labelToNetworkCoverage(await getTextContent(this.networkCoverage, 'networkCoverage'));
+      const networkCoverageText = (await getTextContent(this.networkCoverage, 'networkCoverage')) ?? '';
+      const networkCoverageValue = (Object.entries(networkCoverageLabels) as [NetworkCoverage, string][])
+        .map(([coverage, label]) => ({ coverage, position: networkCoverageText.indexOf(label) }))
+        .filter(({ position }) => position >= 0)
+        .sort((a, b) => a.position - b.position)
+        .map(({ coverage }) => coverage);
       const intendedInformationServiceValue = labelToIntendedInformationService(await getTextContent(this.intendedInformationService, 'intendedInformationService'));
       const urlToQualityDescriptionValue = await getTextContent(this.urlToQualityDescription, 'urlToQualityDescription');
       const spatialReferenceSystemValue = await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem');

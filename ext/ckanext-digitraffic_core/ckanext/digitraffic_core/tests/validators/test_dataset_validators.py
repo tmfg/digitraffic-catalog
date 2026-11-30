@@ -135,7 +135,7 @@ class TestDatasetValidators:
     def test_network_coverage_validator(self):
         self.vocabulary_test(
             field_name="network_coverage",
-            valid_value=list(NetworkCoverage.get_iris())[0],
+            valid_value=sorted(NetworkCoverage.get_iris())[:2],
             invalid_value="roads",
             match_message="does not belong to",
         )

@@ -62,6 +62,8 @@ See: [SCHEMA_CHANGES_CHECKLIST.md § CRITICAL: Scheming stores repeating fields 
 | 9 | **DB Migration** | `migration/.../versions/<revision>_<slug>.py` (generate with `ckan generate migration -p digitraffic_core -m '...'`) | ✏️ **EDIT**: Transform existing data between formats (SQL data changes). **Never DDL on CKAN tables** |
 | 10 | **Tests** | Test files | ✏️ **EDIT**: Update assertions |
 
+> **Layer 9 (DB migration):** create the file with `ckan generate migration -p digitraffic_core -m '...'` first. Never create it by hand or copy an existing migration, and keep the generated `revision`/`down_revision`. See [DATABASE_MIGRATIONS.md](./DATABASE_MIGRATIONS.md).
+
 **Key:** ✏️ = Manual edits required | 🔄 = Auto-generated (don't edit directly)
 
 ---
