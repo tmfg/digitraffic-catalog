@@ -6,6 +6,7 @@ import uuid
 import logging
 from ckanext.digitraffic_core.actions.dataset import handle_related_resource_upsert
 from ckanext.digitraffic_core.actions.package_transaction import PackageTransaction
+from ckanext.digitraffic_core.vaco.converted_resources import conversion_standard
 
 
 
@@ -48,23 +49,30 @@ def _with_converted_resources(context: Context, data_dict: DataDict) -> list:
     return kept + list(converted.values())
 
 
-def _drop_conversions_of_removed_originals(package_id: str, resources: list) -> list:
+def _drop_outdated_conversions(package_id: str, resources: list) -> list:
     """
     Removes from `resources`, the dataset's new list of resources about to be saved, every
-    conversion the VACO poll job made from a resource that is no longer in that list.
+    conversion the VACO poll job made whose original is no longer in that list, or is no longer
+    converted to the conversion's standard: its format changed to one that is not converted, or
+    between GTFS and NeTEx.
 
-    CKAN deletes a resource by saving its dataset without it, so this deletes the conversions
-    together with their original.
+    CKAN deletes or edits a resource by saving its dataset with the changed list, so this deletes
+    the conversions in the same save. After a switch between GTFS and NeTEx, the next conversion
+    adds a new one.
     """
     package = model.Package.get(package_id) if package_id else None
     if package is None:
         return resources
-    ids_in_new_list = {resource.get("id") for resource in resources}
+    new_list_by_id = {resource.get("id"): resource for resource in resources}
 
     conversions_to_delete = set()
     for stored_resource in package.resources:
         original_id = stored_resource.extras.get("converted_from")
-        if original_id and original_id not in ids_in_new_list:
+        if not original_id:
+            continue
+        original = new_list_by_id.get(original_id)
+        converted_standard = stored_resource.extras.get("mobility_data_standard")
+        if original is None or conversion_standard(original) != converted_standard:
             conversions_to_delete.add(stored_resource.id)
 
     return [
@@ -84,7 +92,7 @@ def package_update(
         del data_dict["name"]
     if "resources" in data_dict:
         resources = _with_converted_resources(context, data_dict)
-        data_dict["resources"] = _drop_conversions_of_removed_originals(
+        data_dict["resources"] = _drop_outdated_conversions(
             data_dict.get("id"), resources
         )
     transaction = PackageTransaction(context)

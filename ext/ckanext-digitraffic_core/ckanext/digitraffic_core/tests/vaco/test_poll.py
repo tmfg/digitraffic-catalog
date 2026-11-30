@@ -206,7 +206,7 @@ class TestPoll:
         site_url = toolkit.config.get("ckan.site_url").rstrip("/")
         assert converted["url"] == f"{site_url}/{key}"
         assert converted["converted_from"] == source["id"]
-        assert converted["format"] == "ZIP"
+        assert converted["format"] == "XML"
         assert converted["mobility_data_standard"] == STANDARD + "netex"
         assert converted["name_translated"]["en"] == "NeTEx – converted file"
         assert converted["description_translated"]["en"].startswith(
@@ -232,12 +232,15 @@ class TestPoll:
         poll_all(converted_by_vaco("entry-1", b"netex zip"), FakeConvertedFiles())
         [first] = converted_resources(source["package_id"])
         sent("entry-2", resource_id=source["id"])
+        second_bucket = FakeConvertedFiles()
 
-        poll_all(converted_by_vaco("entry-2", second_file), FakeConvertedFiles())
+        poll_all(converted_by_vaco("entry-2", second_file), second_bucket)
 
         [second] = converted_resources(source["package_id"])
         assert second["id"] == first["id"]
         assert (second["last_modified"] != first["last_modified"]) == updated
+        assert bool(second_bucket.stored) == updated
+        assert (second["metadata_modified"] != first["metadata_modified"]) == updated
 
     @pytest.mark.usefixtures("clean_index")
     def test_a_change_in_the_originals_terms_of_use_reaches_the_conversion(self):
@@ -277,6 +280,22 @@ class TestPoll:
         validation = row(validation_id)
         assert validation.complete
         assert validation.error is None
+
+    @pytest.mark.usefixtures("clean_index")
+    def test_a_resource_whose_format_changed_after_sending_gets_no_conversion(self):
+        source = gtfs_resource()
+        validation_id = sent("entry-1", resource_id=source["id"])
+        helpers.call_action(
+            "resource_patch", id=source["id"], mobility_data_standard=STANDARD + "gbfs"
+        )
+        converted_files = FakeConvertedFiles()
+
+        result = poll_all(converted_by_vaco("entry-1", b"netex zip"), converted_files)
+
+        assert result.finished == 1
+        assert converted_files.stored == []
+        assert converted_resources(source["package_id"]) == []
+        assert row(validation_id).error is None
 
     @pytest.mark.usefixtures("clean_index")
     def test_a_deleted_resource_gets_no_converted_resource(self):

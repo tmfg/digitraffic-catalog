@@ -71,7 +71,7 @@ class ConvertedFiles:
             path, self._bucket, key, ExtraArgs={"ContentType": "application/zip"}
         )
         log.info("Uploaded s3://%s/%s", self._bucket, key)
-        return StoredFile(key, _sha256(path))
+        return StoredFile(key, checksum(path))
 
     def list_files(self) -> list[FileInBucket]:
         """Every converted file in the bucket."""
@@ -100,7 +100,8 @@ class ConvertedFiles:
                 log.info("Deleted s3://%s/%s", self._bucket, key)
 
 
-def _sha256(path: str) -> str:
+def checksum(path: str) -> str:
+    """The SHA-256 checksum of the file at `path`, to tell whether a converted file has changed."""
     digest = hashlib.sha256()
     with open(path, "rb") as file:
         for chunk in iter(lambda: file.read(1024 * 1024), b""):

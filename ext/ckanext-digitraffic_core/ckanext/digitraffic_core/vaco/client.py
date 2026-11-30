@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 from typing import Any, Callable, Optional
@@ -55,7 +56,10 @@ class VacoClient:
 
     def _request(self, method: str, url: str, **kwargs: Any) -> dict[str, Any]:
         self._wait_for_turn()
-        log.debug("%s %s request body: %s", method, url, kwargs.get("json"))
+        if kwargs.get("json") is not None:
+            log.debug(
+                "%s %s request body: %s", method, url, _as_json(kwargs["json"])
+            )
         response = requests.request(
             method,
             url,
@@ -69,7 +73,10 @@ class VacoClient:
             body = None
         log.debug("%s %s returned %s", method, url, response.status_code)
         log.debug(
-            "%s %s answer: %s", method, url, body if body is not None else response.text
+            "%s %s answer: %s",
+            method,
+            url,
+            _as_json(body) if body is not None else response.text,
         )
         if not response.ok or not isinstance(body, dict) or body.get("error"):
             error = body.get("error") if isinstance(body, dict) else response.text
@@ -88,3 +95,7 @@ class VacoClient:
             if wait > 0:
                 time.sleep(wait)
         self._last_call = time.monotonic()
+
+
+def _as_json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False)

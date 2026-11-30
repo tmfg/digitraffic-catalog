@@ -1,11 +1,13 @@
 import logging
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Optional
 
 from ckan import model
 from ckan.lib import plugins as lib_plugins
 from ckan.plugins import toolkit
 from ckanext.digitraffic_core.vaco.converted_files import ResourceInDataset, file_key
+from ckanext.digitraffic_core.vaco.resources import vaco_format
+from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES
 
 log = logging.getLogger(__name__)
 
@@ -14,12 +16,12 @@ STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
 CONVERTED = {
     "gtfs2netex.fintraffic": {
         "name": "NeTEx",
-        "format": "ZIP",
+        "format": "XML",
         "mobility_data_standard": STANDARD + "netex",
     },
     "netex2gtfs.entur": {
         "name": "GTFS",
-        "format": "ZIP",
+        "format": "GTFS",
         "mobility_data_standard": STANDARD + "gtfs",
     },
 }
@@ -32,6 +34,22 @@ DELIVERY_FIELDS = {
         "https://w3id.org/mobilitydcat-ap/application-layer-protocol/http-https"
     ),
 }
+
+
+def conversion_standard(original: dict[str, Any]) -> Optional[str]:
+    """The mobility data standard of the conversion made from `original`, or None when it is not
+    converted, for example because it is neither GTFS nor NeTEx."""
+    rule = CONVERSION_RULES.get(vaco_format(original))
+    return CONVERTED[rule]["mobility_data_standard"] if rule else None
+
+
+def is_still_converted_by(source_resource_id: str, conversion: str) -> bool:
+    """Whether the source resource, as it is now, is still converted by `conversion`. Its format
+    may have changed after it was sent to VACO."""
+    source = toolkit.get_action("resource_show")(
+        _site_context(), {"id": source_resource_id}
+    )
+    return conversion_standard(source) == CONVERTED[conversion]["mobility_data_standard"]
 
 
 def upsert_converted_resource(
@@ -196,3 +214,19 @@ def converted_file_key(source_resource_id: str, conversion: str) -> str:
 def file_url(key: str) -> str:
     """The address the catalog's CloudFront serves a stored file from."""
     return f"{toolkit.config.get('ckan.site_url').rstrip('/')}/{key}"
+
+
+def converted_resource_url(source_resource_id: str) -> Optional[str]:
+    """The address of the conversion made earlier from the source resource, or None when it has
+    none."""
+    source = model.Resource.get(source_resource_id)
+    if source is None:
+        return None
+    return next(
+        (
+            resource.url
+            for resource in source.package.resources
+            if (resource.extras or {}).get("converted_from") == source_resource_id
+        ),
+        None,
+    )
