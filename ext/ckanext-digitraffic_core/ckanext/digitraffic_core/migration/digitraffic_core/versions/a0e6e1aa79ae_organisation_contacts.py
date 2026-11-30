@@ -4,7 +4,7 @@ Creates the `organization_contact` table (and its enum type `organization_contac
 every dataset's inline contact points into it, leaving the datasets with links to the contacts.
 
 Revision ID: a0e6e1aa79ae
-Revises: 20261123_assessment
+Revises: 20261126_georef_method
 Create Date: 2026-11-25 06:26:23.853560
 
 """
@@ -28,7 +28,7 @@ from ckanext.digitraffic_core.organization_contacts.organization_contact import 
 
 
 revision = 'a0e6e1aa79ae'
-down_revision = '20261123_assessment'
+down_revision = '20261126_georef_method'
 branch_labels = None
 depends_on = None
 
