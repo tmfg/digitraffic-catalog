@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Callable
 from ckan import authz, model
 from ckan.types import ActionResult, Context, DataDict, Schema
@@ -6,7 +7,10 @@ import uuid
 import logging
 from ckanext.digitraffic_core.actions.dataset import handle_related_resource_upsert
 from ckanext.digitraffic_core.actions.package_transaction import PackageTransaction
-from ckanext.digitraffic_core.vaco.converted_resources import conversion_standard
+from ckanext.digitraffic_core.vaco.converted_resources import (
+    conversion_standard,
+    log_fields,
+)
 
 
 
@@ -49,12 +53,21 @@ def _with_converted_resources(context: Context, data_dict: DataDict) -> list:
     return kept + list(converted.values())
 
 
-def _drop_outdated_conversions(package_id: str, resources: list) -> list:
+@dataclass(frozen=True)
+class _DroppedConversion:
+    conversion_id: str
+    original_id: str
+    reason: str
+
+
+def _drop_outdated_conversions(
+    package_id: str, resources: list
+) -> tuple[list, list[_DroppedConversion]]:
     """
     Removes from `resources`, the dataset's new list of resources about to be saved, every
     conversion the VACO poll job made whose original is no longer in that list, or is no longer
     converted to the conversion's standard: its format changed to one that is not converted, or
-    between GTFS and NeTEx.
+    between GTFS and NeTEx. Returns the remaining list and the conversions removed.
 
     CKAN deletes or edits a resource by saving its dataset with the changed list, so this deletes
     the conversions in the same save. After a switch between GTFS and NeTEx, the next conversion
@@ -62,24 +75,40 @@ def _drop_outdated_conversions(package_id: str, resources: list) -> list:
     """
     package = model.Package.get(package_id) if package_id else None
     if package is None:
-        return resources
+        return resources, []
     new_list_by_id = {resource.get("id"): resource for resource in resources}
 
-    conversions_to_delete = set()
+    dropped = []
     for stored_resource in package.resources:
         original_id = stored_resource.extras.get("converted_from")
         if not original_id:
             continue
         original = new_list_by_id.get(original_id)
         converted_standard = stored_resource.extras.get("mobility_data_standard")
-        if original is None or conversion_standard(original) != converted_standard:
-            conversions_to_delete.add(stored_resource.id)
+        if original is None:
+            reason = "its original was deleted"
+        elif conversion_standard(original) != converted_standard:
+            reason = "its original's format changed"
+        else:
+            continue
+        dropped.append(_DroppedConversion(stored_resource.id, original_id, reason))
 
+    dropped_ids = {conversion.conversion_id for conversion in dropped}
     return [
-        resource
-        for resource in resources
-        if resource.get("id") not in conversions_to_delete
-    ]
+        resource for resource in resources if resource.get("id") not in dropped_ids
+    ], dropped
+
+
+def _log_deleted_conversions(package_id: str, dropped: list[_DroppedConversion]) -> None:
+    for conversion in dropped:
+        log.info(
+            "Resource %s converted from resource %s in dataset %s: deleted, %s",
+            conversion.conversion_id,
+            conversion.original_id,
+            package_id,
+            conversion.reason,
+            extra=log_fields("deleted", conversion.original_id, package_id),
+        )
 
 
 @toolkit.chained_action
@@ -90,9 +119,10 @@ def package_update(
     if (context.get("create_in_process") != _CREATE_KEY_VALUE and
         "name" in data_dict):
         del data_dict["name"]
+    dropped: list[_DroppedConversion] = []
     if "resources" in data_dict:
         resources = _with_converted_resources(context, data_dict)
-        data_dict["resources"] = _drop_outdated_conversions(
+        data_dict["resources"], dropped = _drop_outdated_conversions(
             data_dict.get("id"), resources
         )
     transaction = PackageTransaction(context)
@@ -102,11 +132,13 @@ def package_update(
             {"user": context.get("user"), "ignore_auth": True, "use_cache": False}, {"id": package_id}
         )
         handle_related_resource_upsert(package_id, saved_data.get("related_resource", []), context)
-        return transaction.complete(package_id)
+        result = transaction.complete(package_id)
     except Exception as e:
         log.error("Error during package update: %s", e)
         transaction.abort()
         raise e
+    _log_deleted_conversions(package_id, dropped)
+    return result
 
 
 @toolkit.chained_action
