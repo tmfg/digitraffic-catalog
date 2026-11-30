@@ -206,7 +206,7 @@ class TestPoll:
         site_url = toolkit.config.get("ckan.site_url").rstrip("/")
         assert converted["url"] == f"{site_url}/{key}"
         assert converted["converted_from"] == source["id"]
-        assert converted["format"] == "ZIP"
+        assert converted["format"] == "XML"
         assert converted["mobility_data_standard"] == STANDARD + "netex"
         assert converted["name_translated"]["en"] == "NeTEx – converted file"
         assert converted["description_translated"]["en"].startswith(

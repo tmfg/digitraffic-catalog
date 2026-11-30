@@ -14,12 +14,12 @@ STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
 CONVERTED = {
     "gtfs2netex.fintraffic": {
         "name": "NeTEx",
-        "format": "ZIP",
+        "format": "XML",
         "mobility_data_standard": STANDARD + "netex",
     },
     "netex2gtfs.entur": {
         "name": "GTFS",
-        "format": "ZIP",
+        "format": "GTFS",
         "mobility_data_standard": STANDARD + "gtfs",
     },
 }
