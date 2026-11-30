@@ -12,7 +12,13 @@ from ckanext.digitraffic_core.vaco.resources import (
     DATEX2_BUSINESS_ID,
     DATEX2_RESOURCES,
 )
-from ckanext.digitraffic_core.vaco.submit import SEND_FAILED, submit_all
+from ckanext.digitraffic_core.vaco.submit import (
+    SEND_FAILED,
+    SubmitOutcome,
+    SubmitRefused,
+    submit_all,
+    submit_one,
+)
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
 
@@ -188,6 +194,54 @@ class TestSubmit:
         submit_all(client)
 
         assert client.payloads == []
+
+    def test_one_resource_is_sent_as_in_the_nightly_run(self):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[
+                resource("https://feed.example/gtfs.zip", "gtfs", "GTFS"),
+                resource("https://feed.example/netex.zip", "netex", "ZIP"),
+            ],
+        )
+        gtfs, _ = dataset["resources"]
+        nightly = FakeVacoClient()
+        submit_all(nightly)
+        single = FakeVacoClient()
+
+        outcome = submit_one(single, gtfs["id"])
+
+        assert outcome == SubmitOutcome.SENT
+        assert single.payloads == [nightly.payloads[0]]
+        assert len(entries_of(gtfs["id"])) == 2
+
+    @pytest.mark.parametrize(
+        "private, standard, ytunnus, reason",
+        [
+            (True, "gtfs", "9000001-1", "not public"),
+            (False, "other", "9000001-1", "is not GTFS"),
+            (False, "gtfs", None, "no Y-tunnus"),
+        ],
+    )
+    def test_a_resource_the_nightly_run_would_not_send_is_refused(
+        self, private, standard, ytunnus, reason
+    ):
+        organization = factories.Organization(ytunnus=ytunnus)
+        dataset = create_dataset(
+            organization,
+            private=private,
+            resources=[resource("https://feed.example/a.zip", standard, "ZIP")],
+        )
+        client = FakeVacoClient()
+
+        with pytest.raises(SubmitRefused, match=reason):
+            submit_one(client, dataset["resources"][0]["id"])
+
+        assert client.payloads == []
+
+    def test_an_unknown_resource_is_refused(self):
+        with pytest.raises(SubmitRefused, match="not found"):
+            submit_one(FakeVacoClient(), "no-such-resource")
 
     def test_skips_an_organization_without_ytunnus(self):
         organization = factories.Organization()

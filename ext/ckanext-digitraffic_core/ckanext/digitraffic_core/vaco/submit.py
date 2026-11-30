@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from enum import Enum
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -31,6 +32,17 @@ CONVERSIONS = {
 CONVERSION_RULES = {format: rule["name"] for format, rule in CONVERSIONS.items()}
 SEND_FAILED = "send_failed"
 FORMAT_NAMES = {"gtfs": "GTFS", "netex": "NeTEx", "gbfs": "GBFS", "datex2": "DATEX II"}
+
+
+class SubmitOutcome(Enum):
+    """What happened to one resource in a submit."""
+
+    SENT = "sent"
+    FAILED = "failed"
+    # Not sent: the organisation has no Y-tunnus
+    NO_YTUNNUS = "no_ytunnus"
+    # Not sent: the resource's format is not sent to VACO
+    FORMAT_NOT_SENT = "format_not_sent"
 
 
 @dataclass(frozen=True)
@@ -87,8 +99,7 @@ def _contact_emails(package: dict[str, Any]) -> list[str]:
 
 def submit_all(client: VacoClient) -> SubmitResult:
     """Send a validation request to VACO for every public GTFS, NeTEx and GBFS resource."""
-    site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
-    context = {"user": site_user["name"], "ignore_auth": True}
+    context = _site_context()
     sent = failed = skipped = 0
     package_ids = public_dataset_ids()
     log.info(
@@ -97,36 +108,82 @@ def submit_all(client: VacoClient) -> SubmitResult:
     )
     for package_id in package_ids:
         package = toolkit.get_action("package_show")(dict(context), {"id": package_id})
-        organization = model.Group.get(package["owner_org"])
-        business_id = (
-            (organization.extras or {}).get(Ytunnus.KEY) if organization else None
-        )
         for resource in package["resources"]:
-            format = vaco_format(resource)
-            if format is None:
-                continue
-            resource_business_id = business_id
-            if format == "datex2":
-                resource_business_id = (
-                    toolkit.config.get(DATEX2_BUSINESS_ID) or business_id
-                )
-            if not resource_business_id:
-                # VACO needs a Y-tunnus to know which company the feed belongs to
-                log.warning(
-                    "Not sending resource %s to VACO: organization %s has no Y-tunnus",
-                    resource["id"],
-                    package["owner_org"],
-                )
-                skipped += 1
-                continue
-            payload = build_payload(
-                package, resource, format, resource_business_id, organization.title
-            )
-            if _submit(client, package, resource, payload):
+            outcome = submit_resource(client, package, resource)
+            if outcome == SubmitOutcome.SENT:
                 sent += 1
-            else:
+            elif outcome == SubmitOutcome.FAILED:
                 failed += 1
+            elif outcome == SubmitOutcome.NO_YTUNNUS:
+                skipped += 1
     return SubmitResult(sent, failed, skipped)
+
+
+class SubmitRefused(Exception):
+    pass
+
+
+def submit_one(client: VacoClient, resource_id: str) -> SubmitOutcome:
+    """Sends one resource to VACO the same way the nightly run does, and returns whether it was
+    sent or failed. Raises SubmitRefused when the nightly run would not send it."""
+    context = _site_context()
+    try:
+        resource = toolkit.get_action("resource_show")(dict(context), {"id": resource_id})
+    except toolkit.ObjectNotFound:
+        raise SubmitRefused(f"Resource {resource_id} not found or deleted")
+    package = toolkit.get_action("package_show")(
+        dict(context), {"id": resource["package_id"]}
+    )
+    if package.get("private") or package.get("state") != "active":
+        raise SubmitRefused(
+            f"The dataset {package['id']} of resource {resource_id} is not public"
+        )
+    outcome = submit_resource(client, package, resource)
+    if outcome == SubmitOutcome.FORMAT_NOT_SENT:
+        raise SubmitRefused(
+            f"Resource {resource_id} is not GTFS, NeTEx, GBFS or a listed DATEX II resource"
+        )
+    if outcome == SubmitOutcome.NO_YTUNNUS:
+        raise SubmitRefused(
+            f"The organization {package['owner_org']} of resource {resource_id} has no Y-tunnus"
+        )
+    return outcome
+
+
+def submit_resource(
+    client: VacoClient, package: dict[str, Any], resource: dict[str, Any]
+) -> SubmitOutcome:
+    """Sends one resource of `package` to VACO, and returns what happened to it."""
+    format = vaco_format(resource)
+    if format is None:
+        return SubmitOutcome.FORMAT_NOT_SENT
+    organization = model.Group.get(package["owner_org"])
+    business_id = (organization.extras or {}).get(Ytunnus.KEY) if organization else None
+    if format == "datex2":
+        business_id = toolkit.config.get(DATEX2_BUSINESS_ID) or business_id
+    if not business_id:
+        # VACO needs a Y-tunnus to know which company the feed belongs to
+        log.warning(
+            "Not sending resource %s to VACO: organization %s has no Y-tunnus",
+            resource["id"],
+            package["owner_org"],
+        )
+        return SubmitOutcome.NO_YTUNNUS
+    payload = build_payload(
+        package,
+        resource,
+        format,
+        business_id,
+        organization.title if organization else "",
+    )
+    if _submit(client, package, resource, payload):
+        return SubmitOutcome.SENT
+    return SubmitOutcome.FAILED
+
+
+def _site_context() -> dict[str, Any]:
+    site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
+    return {"user": site_user["name"], "ignore_auth": True}
 
 
 def _submit(
