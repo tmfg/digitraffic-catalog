@@ -6,6 +6,8 @@ from ckan import model
 from ckan.lib import plugins as lib_plugins
 from ckan.plugins import toolkit
 from ckanext.digitraffic_core.vaco.converted_files import ResourceInDataset, file_key
+from ckanext.digitraffic_core.vaco.resources import vaco_format
+from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +34,22 @@ DELIVERY_FIELDS = {
         "https://w3id.org/mobilitydcat-ap/application-layer-protocol/http-https"
     ),
 }
+
+
+def conversion_standard(original: dict[str, Any]) -> Optional[str]:
+    """The mobility data standard of the conversion made from `original`, or None when it is not
+    converted, for example because it is neither GTFS nor NeTEx."""
+    rule = CONVERSION_RULES.get(vaco_format(original))
+    return CONVERTED[rule]["mobility_data_standard"] if rule else None
+
+
+def is_still_converted_by(source_resource_id: str, conversion: str) -> bool:
+    """Whether the source resource, as it is now, is still converted by `conversion`. Its format
+    may have changed after it was sent to VACO."""
+    source = toolkit.get_action("resource_show")(
+        _site_context(), {"id": source_resource_id}
+    )
+    return conversion_standard(source) == CONVERTED[conversion]["mobility_data_standard"]
 
 
 def upsert_converted_resource(

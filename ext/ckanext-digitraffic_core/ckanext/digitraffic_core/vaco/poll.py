@@ -18,6 +18,7 @@ from ckanext.digitraffic_core.vaco.converted_resources import (
     converted_resource_url,
     dataset_errors,
     file_url,
+    is_still_converted_by,
     log_fields,
     upsert_converted_resource,
 )
@@ -170,6 +171,14 @@ def _publish_conversion(
             log.info(
                 "Resource converted from resource %s: not added, the resource or its dataset "
                 "has been deleted",
+                entry.resource_id,
+                extra=log_fields("not_added", entry.resource_id, entry.package_id),
+            )
+            return PublishedConversion()
+        if not is_still_converted_by(entry.resource_id, outcome.conversion_rule):
+            log.info(
+                "Resource converted from resource %s: not added, the resource's format has "
+                "changed since it was sent to VACO",
                 entry.resource_id,
                 extra=log_fields("not_added", entry.resource_id, entry.package_id),
             )

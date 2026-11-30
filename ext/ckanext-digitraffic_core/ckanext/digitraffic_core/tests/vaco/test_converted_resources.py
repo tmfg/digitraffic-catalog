@@ -4,7 +4,7 @@ from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
     create_dataset,
 )
-from ckanext.digitraffic_core.tests.vaco.test_submit import resource
+from ckanext.digitraffic_core.tests.vaco.test_submit import STANDARD, resource
 from ckanext.digitraffic_core.vaco.converted_resources import (
     upsert_converted_resource,
 )
@@ -120,6 +120,23 @@ class TestConvertedResource:
         remaining = [r["id"] for r in resources_of(package_id)]
         assert source_id not in remaining
         assert converted_id not in remaining
+
+    @pytest.mark.parametrize(
+        "standard, kept", [("gtfs", True), ("netex", False), ("gbfs", False)]
+    )
+    def test_it_is_deleted_when_its_original_is_no_longer_converted_to_it(
+        self, editor_and_dataset, standard, kept
+    ):
+        editor, package_id, source_id, converted_id = editor_and_dataset
+
+        as_user(
+            editor,
+            "resource_patch",
+            id=source_id,
+            mobility_data_standard=STANDARD + standard,
+        )
+
+        assert (converted_id in [r["id"] for r in resources_of(package_id)]) == kept
 
     def test_it_is_sent_for_validation_but_not_converted_again(self):
         payload = build_payload(

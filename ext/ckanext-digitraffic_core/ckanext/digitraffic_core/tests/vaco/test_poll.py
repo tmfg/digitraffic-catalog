@@ -282,6 +282,22 @@ class TestPoll:
         assert validation.error is None
 
     @pytest.mark.usefixtures("clean_index")
+    def test_a_resource_whose_format_changed_after_sending_gets_no_conversion(self):
+        source = gtfs_resource()
+        validation_id = sent("entry-1", resource_id=source["id"])
+        helpers.call_action(
+            "resource_patch", id=source["id"], mobility_data_standard=STANDARD + "gbfs"
+        )
+        converted_files = FakeConvertedFiles()
+
+        result = poll_all(converted_by_vaco("entry-1", b"netex zip"), converted_files)
+
+        assert result.finished == 1
+        assert converted_files.stored == []
+        assert converted_resources(source["package_id"]) == []
+        assert row(validation_id).error is None
+
+    @pytest.mark.usefixtures("clean_index")
     def test_a_deleted_resource_gets_no_converted_resource(self):
         source = gtfs_resource()
         validation_id = sent("entry-1", resource_id=source["id"])
