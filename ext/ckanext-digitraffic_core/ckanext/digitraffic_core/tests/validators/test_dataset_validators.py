@@ -103,7 +103,7 @@ class TestDatasetValidators:
     def test_georeferencing_method_validator(self):
         self.vocabulary_test(
             field_name="georeferencing_method",
-            valid_value=list(GeoreferencingMethod.get_iris())[0],
+            valid_value=sorted(GeoreferencingMethod.get_iris())[:2],
             invalid_value="gps",
             match_message="does not belong to",
         )

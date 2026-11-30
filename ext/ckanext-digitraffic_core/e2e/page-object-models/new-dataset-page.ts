@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
 import { transportModeLabels } from "../../src/ts/model/transport-mode";
 import {
@@ -82,7 +83,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.assessmentDateField = page.getByLabel('Arvion päivämäärä');
     this.assessmentResultField = page.getByLabel('Arvion tulos');
     this.languageField = page.getByLabel('Kieli');
-    this.georeferencingMethodField = page.getByLabel('Georeferointitapa');
+    this.georeferencingMethodField = page.locator('#field-georeferencing_method').getByRole('combobox');
     this.networkCoverageField = page.getByLabel('Liikenneverkko');
     this.spatialReferenceSystemField = page.getByLabel('Paikkaviittausjärjestelmä');
     this.intendedInformationServiceField = page.getByLabel('Hyödyntävä tietopalvelu');
@@ -179,7 +180,9 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       await this.languageField.selectOption(datasetInfo.optionalValues.language);
     }
     if (datasetInfo.optionalValues?.georeferencingMethod) {
-      await this.georeferencingMethodField.selectOption(datasetInfo.optionalValues.georeferencingMethod);
+      for (const georeferencingMethod of datasetInfo.optionalValues.georeferencingMethod) {
+        await this.addGeoreferencingMethod(georeferencingMethodLabels[georeferencingMethod]);
+      }
     }
     if (datasetInfo.optionalValues?.networkCoverage) {
       await this.networkCoverageField.selectOption(datasetInfo.optionalValues.networkCoverage);
@@ -264,6 +267,13 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     const transportModeOption = await this.generallInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${transportMode}$`) })
     await transportModeOption.click();
     await this.transportModeField.click();
+  }
+
+  async addGeoreferencingMethod(georeferencingMethod: string): Promise<void> {
+    await this.georeferencingMethodField.click();
+    const georeferencingMethodOption = this.additionalInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${georeferencingMethod}$`) });
+    await georeferencingMethodOption.click();
+    await this.georeferencingMethodField.click();
   }
 
   async addRegionalCoverage(location: string): Promise<void> {

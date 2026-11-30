@@ -98,7 +98,7 @@ test.describe.serial('Add new dataset', () => {
           urlToResult: 'https://example.com/assessment-result'
         },
         language: Language.ENG,
-        georeferencingMethod: GeoreferencingMethod.OTHER,
+        georeferencingMethod: [GeoreferencingMethod.GEOCOORDINATES, GeoreferencingMethod.OTHER],
         networkCoverage: NetworkCoverage.MOTORWAYS,
         spatialReferenceSystem: 4326,
         intendedInformationService: IntendedInformationService.LOCATION_SEARCH,

@@ -52,6 +52,21 @@ def find_resource_field(schema, field_name):
     return None
 
 
+def selected_values(value):
+    """Normalize a vocabulary field value to a list of selected term URLs.
+
+    Repeating fields hold a list or a JSON-encoded list, scalar fields a plain string.
+    """
+    if isinstance(value, str) and value.startswith("["):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            pass
+    if isinstance(value, list):
+        return value
+    return [value]
+
+
 def before_dataset_index(data_dict):
     data = json.loads(data_dict["validated_data_dict"])
     # For indexing purposes, join the texts of repeating subfields into a single string
@@ -81,8 +96,9 @@ def before_dataset_index(data_dict):
             field_texts = set()
             schema_field = find_dataset_field(schema, field)
             choices = schema_field.get("choices") if schema_field else []
+            selected = selected_values(data[field])
             for choice in choices:
-                if choice["value"] == data[field]:
+                if choice["value"] in selected:
                     for language in choice["label"]:
                         field_texts.add(choice["label"][language])
             # Fields matching the pattern extras_* will get copied to the general search index.

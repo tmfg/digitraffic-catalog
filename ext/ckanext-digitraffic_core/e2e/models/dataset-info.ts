@@ -58,7 +58,7 @@ export type OptionalDatasetInfoValues = {
   versionNotes?: string,
   assessment?: Assessment,
   language?: Language,
-  georeferencingMethod?: GeoreferencingMethod,
+  georeferencingMethod?: GeoreferencingMethod[],
   networkCoverage?: NetworkCoverage,
   spatialReferenceSystem?: number,
   intendedInformationService?: IntendedInformationService,
