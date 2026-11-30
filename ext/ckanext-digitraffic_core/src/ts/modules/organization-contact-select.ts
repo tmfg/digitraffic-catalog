@@ -5,7 +5,13 @@ import { initialize } from "../module-constructs/module";
  * module loads those of the organisation chosen in owner_org, and reloads them when the user
  * returns from the Contacts page, which the no-contacts notice opens in a new tab.
  */
-type ContactDict = { id: string; fn: string; has_email: string };
+type ContactDict = { id: string; fn: string; has_email: string; affiliation_title?: string };
+
+// The same label as OrganizationContact.as_choice_label on the server.
+const choiceLabel = (contact: ContactDict): string =>
+  contact.affiliation_title
+    ? `${contact.fn}, ${contact.affiliation_title} <${contact.has_email}>`
+    : `${contact.fn} <${contact.has_email}>`;
 
 type OrganizationContactSelectMO = {
   _organizationId: string;
@@ -77,7 +83,7 @@ const OrganizationContactSelect: ckan.Module<HTMLSelectElement, OrganizationCont
     const blank = select.querySelector<HTMLOptionElement>('option[value=""]');
     select.replaceChildren(
       ...(blank ? [blank] : []),
-      ...contacts.map((contact) => new Option(`${contact.fn} <${contact.has_email}>`, contact.id)),
+      ...contacts.map((contact) => new Option(choiceLabel(contact), contact.id)),
     );
     select.value = contacts.some((contact) => contact.id === chosen) ? chosen : "";
     this._showNoContactsNotice();

@@ -1,10 +1,14 @@
 """The organisation's Contacts pages: who sees them, and managing contacts through the forms."""
 
+import re
+
 import pytest
 from ckan.plugins.toolkit import url_for
 from ckan.tests import factories, helpers
 
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    INDIVIDUAL_TYPE,
+    ORGANIZATION_TYPE,
     linked_dataset,
     organization_contact,
 )
@@ -34,6 +38,10 @@ def people():
         ]
     )
     return {"organization": organization, "admin": admin, "editor": editor, "member": member}
+
+
+def selected(body: str, value: str) -> bool:
+    return re.search(f'<option value="{re.escape(value)}"\\s*selected', body) is not None
 
 
 def listed_emails(organization: dict) -> list[str]:
@@ -158,6 +166,55 @@ class TestOrganizationContactsView:
 
         # then
         assert 'name="_csrf_token"' in body
+
+    def test_new_form_offers_the_type_the_affiliations_and_the_privacy_hint(self, app, people):
+        # given
+        consultancy = factories.Organization(title="Konsultointi Oy")
+
+        # when
+        body = get(app, "/en" + contacts_path(people["organization"], "/new"), people["admin"]).body
+
+        # then
+        assert 'id="field-contact_point_type"' in body
+        assert selected(body, ORGANIZATION_TYPE)
+        assert 'id="field-affiliation"' in body
+        assert f'value="{consultancy["id"]}"' in body
+        assert f'value="{people["organization"]["id"]}"' in body
+        assert "made public in every dataset that uses this contact" in body
+        assert 'data-module="organization-contact-form"' in body
+
+    @pytest.mark.ckan_config("WTF_CSRF_ENABLED", False)
+    def test_adding_a_person_with_an_affiliation(self, app, people):
+        # given
+        consultancy = factories.Organization(title="Konsultointi Oy")
+
+        # when
+        response = post(
+            app, "/en" + contacts_path(people["organization"], "/new"), people["admin"],
+            {
+                "contact_point_type": INDIVIDUAL_TYPE, "fn": "Maija Konsultti", "has_email": "maija@example.com",
+                "affiliation": consultancy["id"], "save": "",
+            },
+        )
+
+        # then
+        (person,) = helpers.call_action("organization_contact_list", organization_id=people["organization"]["id"])
+        assert (person["contact_point_type"], person["affiliation"]) == (INDIVIDUAL_TYPE, consultancy["id"])
+        assert "Person" in response.body
+
+    def test_editing_a_person_preselects_their_type_and_affiliation(self, app, people):
+        # given
+        consultancy = factories.Organization(title="Konsultointi Oy")
+        person = organization_contact(
+            people["organization"], contact_point_type=INDIVIDUAL_TYPE, affiliation=consultancy["id"]
+        )
+
+        # when
+        body = get(app, contacts_path(people["organization"], f"/{person['id']}/edit"), people["admin"]).body
+
+        # then
+        assert selected(body, INDIVIDUAL_TYPE)
+        assert selected(body, consultancy["id"])
 
     def test_page_is_translated(self, app, people):
         # when

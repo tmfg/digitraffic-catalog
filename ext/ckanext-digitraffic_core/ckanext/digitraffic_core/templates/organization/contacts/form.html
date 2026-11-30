@@ -7,12 +7,20 @@
   <h2 class="page-heading">{{ _('Contacts') }}</h2>
   <h3>{{ _('Edit contact') if contact else _('Add a contact') }}</h3>
   {%- set contact_point = h.scheming_field_by_name(h.scheming_get_dataset_schema('dataset').dataset_fields, 'contact_point') -%}
-  <form class="organization-contact-form" method="post">
+  <form class="organization-contact-form" method="post" data-module="organization-contact-form">
     {{ h.csrf_input() }}
     {%- for contact_field in contact_point.contact_fields -%}
+      {#- The affiliation concerns only a person; the module hides it for an organisation. -#}
+      {%- if contact_field.field_name == 'affiliation' -%}<div data-person-only>{%- endif -%}
       {%- snippet 'scheming/snippets/form_field.html',
         field=contact_field, data=data, errors=errors,
         entity_type='organization', object_type='organization' -%}
+      {%- if contact_field.field_name == 'affiliation' -%}</div>{%- endif -%}
+      {%- if contact_field.field_name == 'contact_point_type' -%}
+        <div class="alert alert-info organization-contact-privacy" role="note" data-person-only>
+          {{ _("A person's contact details are made public in every dataset that uses this contact.") }}
+        </div>
+      {%- endif -%}
     {%- endfor -%}
     <div class="form-actions">
       {% link_for _('Cancel'), named_route='organization_contacts.index', id=group_dict.name, class_='btn btn-secondary' %}

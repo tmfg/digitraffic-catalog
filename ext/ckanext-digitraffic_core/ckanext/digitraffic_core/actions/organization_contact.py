@@ -1,13 +1,14 @@
 """CKAN actions managing an organisation's contacts."""
 
 import logging
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 import ckan.plugins.toolkit as toolkit
 from ckan import model
 from ckan.common import _
 from ckan.lib import search
 from ckan.types import Context, DataDict
+from ckanext.digitraffic_core.organization_contacts.contact_kind import ContactKind
 from ckanext.digitraffic_core.organization_contacts.exceptions import (
     DuplicateOrganizationContact,
     InvalidOrganizationContact,
@@ -27,7 +28,9 @@ log = logging.getLogger(__name__)
 
 # The form and API keys (the dataset contact point's vCard keys) of the domain fields.
 FORM_KEYS = dict(OrganizationContact.VCARD_KEYS)
-_HIDDEN_VCARD_KEYS = ("organization_contact", "contact_point_type")
+KIND_KEY = "contact_point_type"
+AFFILIATION_KEY = FORM_KEYS["affiliation_id"]
+_HIDDEN_VCARD_KEYS = ("organization_contact",)
 
 
 def reindex_datasets(dataset_names: Iterable[str]) -> list[str]:
@@ -52,12 +55,19 @@ def reindex_datasets(dataset_names: Iterable[str]) -> list[str]:
     return failed
 
 
-def contact_dict(contact: OrganizationContact) -> dict[str, Any]:
+def contact_dict(contact: OrganizationContact, affiliation_titles: dict[str, str]) -> dict[str, Any]:
     """
-    A contact with the form and API keys, as the actions return it.
+    A contact with the form and API keys, as the actions return it. A person's affiliation is
+    given with its title (`affiliation_titles`, keyed by organisation id); one that is no longer
+    an active organisation is left out.
     """
-    vcard = contact.as_vcard()
+    vcard = contact.as_vcard(affiliation_titles.get(contact.affiliation_id or ""))
     return {"id": contact.id} | {key: value for key, value in vcard.items() if key not in _HIDDEN_VCARD_KEYS}
+
+
+def _contact_dicts(repository: OrganizationContactRepository, contacts: list[OrganizationContact]) -> list[dict]:
+    titles = repository.affiliation_titles(contacts)
+    return [contact_dict(contact, titles) for contact in contacts]
 
 
 def refusal_message(linking_datasets: list[DatasetRef]) -> str:
@@ -115,16 +125,40 @@ def _invalid_message(field: str, problem: str) -> str:
     return "{}. {}".format(_("Please provide a valid URL"), _("Make sure the URL starts with http:// or https://"))
 
 
+def _affiliation_id(value: Any) -> Optional[str]:
+    """
+    The id of the active organisation named by `value` (an id or a name); `None` for no value.
+    Raises `toolkit.Invalid` for anything else.
+    """
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    organization = model.Group.get(value.strip()) if isinstance(value, str) else None
+    if organization is None or not organization.is_organization or organization.state != "active":
+        raise toolkit.Invalid(_("Organization not found"))
+    return organization.id
+
+
 def _contact_from(context: Context, data_dict: DataDict, contact_id, organization_id: str) -> OrganizationContact:
-    values = {name: data_dict.get(key) for name, key in FORM_KEYS.items()}
+    values = {name: data_dict.get(key) for name, key in FORM_KEYS.items() if key != AFFILIATION_KEY}
     errors: dict[str, list[str]] = {}
+    kind = ContactKind.ORGANIZATION
+    try:
+        kind = ContactKind.of_vcard_type(data_dict.get(KIND_KEY))
+    except InvalidOrganizationContact:
+        errors[KIND_KEY] = [_("Choose whether the contact is an organisation or a person")]
+    affiliation_id = None
+    if kind is ContactKind.INDIVIDUAL:
+        try:
+            affiliation_id = _affiliation_id(data_dict.get(AFFILIATION_KEY))
+        except toolkit.Invalid as error:
+            errors[AFFILIATION_KEY] = [error.error]
     if values["country"]:
         try:
             country_validator(values["country"], context)
         except toolkit.Invalid as error:
             errors[FORM_KEYS["country"]] = [error.error]
     try:
-        contact = OrganizationContact(contact_id, organization_id, **values)
+        contact = OrganizationContact(contact_id, organization_id, **values, affiliation_id=affiliation_id, kind=kind)
     except InvalidOrganizationContact as error:
         errors.update(
             {FORM_KEYS[field]: [_invalid_message(field, problem)] for field, problem in error.problems.items()}
@@ -165,8 +199,8 @@ def organization_contact_list(context: Context, data_dict: DataDict) -> list[dic
     """
     organization_id = _organization_id(context, data_dict)
     toolkit.check_access("organization_contact_list", context, {"organization_id": organization_id})
-    contacts = _repository(context).contacts_of(organization_id)
-    return [contact_dict(contact) for contact in contacts]
+    repository = _repository(context)
+    return _contact_dicts(repository, repository.contacts_of(organization_id))
 
 
 def organization_contact_create(context: Context, data_dict: DataDict) -> dict:
@@ -176,13 +210,14 @@ def organization_contact_create(context: Context, data_dict: DataDict) -> dict:
     organization_id = _organization_id(context, data_dict)
     toolkit.check_access("organization_contact_create", context, {"organization_id": organization_id})
     contact = _contact_from(context, data_dict, None, organization_id)
+    repository = _repository(context)
     try:
-        stored = _repository(context).add(contact)
+        stored = repository.add(contact)
     except DuplicateOrganizationContact:
         raise _refuse_duplicate(context)
     _commit(context)
     log.info("Organisation contact created: organization_id=%s organization_contact_id=%s", organization_id, stored.id)
-    return contact_dict(stored)
+    return _contact_dicts(repository, [stored])[0]
 
 
 def organization_contact_update(context: Context, data_dict: DataDict) -> dict:
@@ -206,7 +241,7 @@ def organization_contact_update(context: Context, data_dict: DataDict) -> dict:
             stored.organization_id,
             stored.id,
         )
-        return contact_dict(stored)
+        return _contact_dicts(repository, [stored])[0]
     _commit(context)
     linking = DatasetContactPointDao(context["session"]).datasets_linking(stored.id or "")
     failed = reindex_datasets(dataset.name for dataset in linking)
@@ -218,7 +253,7 @@ def organization_contact_update(context: Context, data_dict: DataDict) -> dict:
         len(linking) - len(failed),
         len(failed),
     )
-    return contact_dict(stored)
+    return _contact_dicts(repository, [stored])[0]
 
 
 def organization_contact_delete(context: Context, data_dict: DataDict) -> None:

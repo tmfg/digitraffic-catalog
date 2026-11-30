@@ -11,10 +11,12 @@ from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import DCAT
 
 import ckanext.digitraffic_core.search.contact_point_publication as contact_point_publication
+from ckanext.digitraffic_core.search.search import before_dataset_index
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    INDIVIDUAL_TYPE,
     inline_entry,
     linked_dataset,
     organization_contact,
@@ -88,6 +90,76 @@ class TestContactPointPublication:
                 "has_telephone": "+358 40 1234567",
             }
         ]
+
+    def test_a_person_is_shown_with_the_current_title_of_their_affiliation(self, published):
+        # given
+        consultancy = factories.Organization(title="Konsultointi Oy")
+        person = organization_contact(
+            published["organization"],
+            contact_point_type=INDIVIDUAL_TYPE,
+            fn="Maija Konsultti",
+            has_email="maija@example.com",
+            affiliation=consultancy["id"],
+        )
+        dataset = linked_dataset(published["organization"], person)
+        helpers.call_action("organization_patch", id=consultancy["id"], title="Konsultointi Oyj")
+
+        # when
+        shown = show_as("", dataset["id"])
+        found = search_as("", dataset["id"])
+
+        # then
+        expected = {
+            "contact_point_type": INDIVIDUAL_TYPE,
+            "fn": "Maija Konsultti",
+            "has_email": "maija@example.com",
+            "affiliation": consultancy["id"],
+            "affiliation_title": "Konsultointi Oyj",
+        }
+        assert shown["contact_point"] == [expected]
+        assert found["contact_point"] == [expected]
+
+    def test_the_index_text_names_the_affiliation_by_title_without_ids(self, published):
+        # given
+        consultancy = factories.Organization(title="Konsultointi Oy")
+        person = organization_contact(
+            published["organization"],
+            contact_point_type=INDIVIDUAL_TYPE,
+            fn="Maija Konsultti",
+            has_email="maija@example.com",
+            affiliation=consultancy["id"],
+        )
+        dataset = linked_dataset(published["organization"], person)
+        indexed = helpers.call_action("package_show", context={"ignore_auth": True}, id=dataset["id"])
+
+        # when
+        text = before_dataset_index({"validated_data_dict": json.dumps(indexed)})["contact_point"].split("\n")
+
+        # then
+        assert {"Konsultointi Oy", "Maija Konsultti", "maija@example.com"} <= set(text)
+        assert consultancy["id"] not in text
+        assert person["id"] not in text
+
+    def test_an_affiliation_that_is_no_longer_an_active_organisation_is_left_out(self, published):
+        # given
+        consultancy = factories.Organization()
+        person = organization_contact(
+            published["organization"],
+            contact_point_type=INDIVIDUAL_TYPE,
+            fn="Matti Konsultti",
+            has_email="matti@example.com",
+            affiliation=consultancy["id"],
+        )
+        dataset = linked_dataset(published["organization"], person)
+        helpers.call_action("organization_delete", id=consultancy["id"])
+
+        # when
+        (entry,) = show_as("", dataset["id"])["contact_point"]
+
+        # then
+        assert entry["contact_point_type"] == INDIVIDUAL_TYPE
+        assert "affiliation" not in entry
+        assert "affiliation_title" not in entry
 
     @pytest.mark.parametrize("role", ["editor", "admin", "sysadmin"])
     def test_those_who_may_edit_get_the_id(self, published, role):

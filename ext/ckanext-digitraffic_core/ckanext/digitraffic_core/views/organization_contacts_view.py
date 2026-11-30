@@ -9,14 +9,14 @@ import ckan.plugins.toolkit as toolkit
 from ckan import model
 from ckan.common import current_user, request
 from ckan.types import Context
-from ckanext.digitraffic_core.actions.organization_contact import FORM_KEYS
+from ckanext.digitraffic_core.actions.organization_contact import FORM_KEYS, KIND_KEY
 from ckanext.digitraffic_core.orm_model.dataset_contact_point_dao import DatasetContactPointDao
 from flask import Blueprint
 from flask.views import MethodView
 
 organization_contacts = Blueprint("organization_contacts", __name__, url_prefix="/organization/contacts")
 
-_FORM_KEYS = tuple(FORM_KEYS.values())
+_FORM_KEYS = (KIND_KEY, *FORM_KEYS.values())
 
 
 class _ContactsView(MethodView):

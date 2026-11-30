@@ -8,7 +8,7 @@
   <p>{% link_for _('Add a contact'), named_route='organization_contacts.new', id=group_dict.name, class_='btn btn-primary', icon='plus' %}</p>
   {% if contacts %}
     {%- set contact_point = h.scheming_field_by_name(h.scheming_get_dataset_schema('dataset').dataset_fields, 'contact_point') -%}
-    {%- set columns = ['fn', 'has_email', 'has_telephone', 'has_url'] -%}
+    {%- set columns = ['contact_point_type', 'fn', 'has_email', 'has_telephone', 'has_url'] -%}
     <table class="table table-hover organization-contacts">
       <thead>
         <tr>
@@ -22,7 +22,14 @@
         {% for contact in contacts %}
           <tr class="organization-contact">
             {%- for column in columns %}
-              <td data-field="{{ column }}">{{ contact[column] or '' }}</td>
+              {%- set column_field = h.scheming_field_by_name(contact_point.contact_fields, column) %}
+              <td data-field="{{ column }}">
+                {%- if column_field.choices and contact[column] -%}
+                  {{ h.scheming_choices_label(column_field.choices, contact[column]) }}
+                {%- else -%}
+                  {{ contact[column] or '' }}
+                {%- endif -%}
+              </td>
             {%- endfor %}
             <td class="text-end text-nowrap">
               {% link_for _('Edit'), named_route='organization_contacts.edit', id=group_dict.name, contact_id=contact.id, class_='btn btn-secondary btn-sm' %}

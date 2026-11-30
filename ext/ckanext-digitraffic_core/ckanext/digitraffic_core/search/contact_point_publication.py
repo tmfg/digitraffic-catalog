@@ -65,12 +65,16 @@ def entries_of(dataset_dict: dict[str, Any]) -> tuple[Optional[str], ContactPoin
 
 
 def resolve(
-    dataset_dict: dict[str, Any], entries: ContactPointEntries, found: dict[str, OrganizationContact]
+    dataset_dict: dict[str, Any],
+    entries: ContactPointEntries,
+    found: dict[str, OrganizationContact],
+    affiliation_titles: dict[str, str],
 ) -> list[dict[str, Any]]:
     """
-    Each link as its contact's current vCard (with the id). A link is shown only when its contact
-    exists and belongs to the dataset's organisation: a link left behind after the dataset moved,
-    or to a missing contact, is left out and logged.
+    Each link as its contact's current vCard (with the id, and a person's affiliation with its
+    current title). A link is shown only when its contact exists and belongs to the dataset's
+    organisation: a link left behind after the dataset moved, or to a missing contact, is left
+    out and logged.
     """
     own = set(entries.links().belonging_to(found, dataset_dict.get("owner_org")))
     resolved = []
@@ -78,7 +82,8 @@ def resolve(
         if contact_id not in own:
             _warn_once_about_missing_contact(dataset_dict.get("id", ""), contact_id)
             continue
-        resolved.append(found[contact_id].as_vcard())
+        contact = found[contact_id]
+        resolved.append(contact.as_vcard(affiliation_titles.get(contact.affiliation_id or "")))
     return resolved
 
 
@@ -124,8 +129,9 @@ def publish_dataset(context: Context, dataset_dict: dict[str, Any]) -> dict[str,
     shape, entries = entries_of(dataset_dict)
     if shape is None:
         return dataset_dict
-    found = _repository().contacts_by_id(entries.contact_ids)
-    resolved = resolve(dataset_dict, entries, found)
+    repository = _repository()
+    found = repository.contacts_by_id(entries.contact_ids)
+    resolved = resolve(dataset_dict, entries, found, repository.affiliation_titles(found.values()))
     put(dataset_dict, shape, resolved if _may_see_ids(context, dataset_dict) else without_ids(resolved))
     return dataset_dict
 
@@ -159,12 +165,14 @@ def publish_search_results(search_results: dict[str, Any]) -> dict[str, Any]:
     raw = [(result, key, parsed) for result in results for key, parsed in _raw_dicts(result)]
     dicts = results + [parsed for _, _, parsed in raw]
     shaped = [(dataset_dict, *entries_of(dataset_dict)) for dataset_dict in dicts]
-    found = _repository().contacts_by_id(
+    repository = _repository()
+    found = repository.contacts_by_id(
         contact_id for _, shape, entries in shaped if shape is not None for contact_id in entries.contact_ids
     )
+    titles = repository.affiliation_titles(found.values())
     for dataset_dict, shape, entries in shaped:
         if shape is not None:
-            put(dataset_dict, shape, without_ids(resolve(dataset_dict, entries, found)))
+            put(dataset_dict, shape, without_ids(resolve(dataset_dict, entries, found, titles)))
     for result, key, parsed in raw:
         result[key] = json.dumps(parsed)
     return search_results

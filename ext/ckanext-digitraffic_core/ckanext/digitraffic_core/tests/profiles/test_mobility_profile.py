@@ -14,6 +14,7 @@ from ckanext.digitraffic_core.model.rights_type import RightsType
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
 from ckanext.digitraffic_core.rdf.oa import OA
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    INDIVIDUAL_TYPE,
     links,
     organization_contact,
 )
@@ -115,9 +116,11 @@ class TestProfile:
             MobilityThemeSub(dataset_mobility_theme_sub).iri,
         ) in g
         assert (dataset_ref, DCTERMS.spatial, Location(dataset_spatial).iri) in g
-        # the linked organisation contact is published as before, as a vCard
+        # the linked organisation contact is published as a vCard of its subclass
         contact_ref = g.value(dataset_ref, DCAT.contactPoint, None)
-        assert (contact_ref, RDF.type, VCARD.Kind) in g
+        assert (contact_ref, RDF.type, VCARD.Organization) in g
+        assert (contact_ref, RDF.type, VCARD.Kind) not in g
+        assert g.value(contact_ref, VCARD["organization-name"], None) is None
         assert str(g.value(contact_ref, VCARD.fn, None)) == "Foo Bar"
         assert g.value(contact_ref, VCARD.hasEmail, None) == URIRef("mailto:foo@example.com")
         assert str(g.value(dataset_ref, DCTERMS.title, None)) != dataset_name
@@ -168,6 +171,29 @@ class TestProfile:
                 organization_contact(owner_org, fn="Test Contact", has_email="test@example.com")
             ),
         }
+
+    def test_person_contact_point_with_affiliation(self):
+        owner_org, dataset_dict = self._create_base_dataset()
+        consultancy = factories.Organization(title="Konsultointi Oy")
+        dataset_dict["contact_point"] = links(
+            organization_contact(
+                owner_org,
+                contact_point_type=INDIVIDUAL_TYPE,
+                fn="Maija Konsultti",
+                has_email="maija@example.com",
+                affiliation=consultancy["name"],
+            )
+        )
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+
+        contact_ref = g.value(dataset_ref, DCAT.contactPoint, None)
+        assert (contact_ref, RDF.type, VCARD.Individual) in g
+        assert str(g.value(contact_ref, VCARD.fn, None)) == "Maija Konsultti"
+        assert [str(name) for name in g.objects(contact_ref, VCARD["organization-name"])] == ["Konsultointi Oy"]
 
     def test_assessment_absent(self):
         """Test RDF generation when assessment fields are absent."""

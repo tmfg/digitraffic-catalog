@@ -14,7 +14,9 @@
           {%- if value -%}
             <dt class="dataset-label">{{ h.scheming_language_text(contact_field.label) }}</dt>
             <dd>
-              {%- if contact_field.field_name == 'has_email' -%}
+              {%- if contact_field.field_name == 'affiliation' -%}
+                <a href="{{ h.url_for('organization.read', id=value) }}">{{ entry.affiliation_title or value }}</a>
+              {%- elif contact_field.field_name == 'has_email' -%}
                 <a href="mailto:{{ value }}">{{ value }}</a>
               {%- elif contact_field.field_name == 'has_url' and (value.startswith('https://') or value.startswith('http://')) -%}
                 <a href="{{ value }}" rel="noopener">{{ value }}</a>

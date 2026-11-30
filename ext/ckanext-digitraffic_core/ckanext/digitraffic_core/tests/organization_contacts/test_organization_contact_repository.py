@@ -3,6 +3,7 @@
 import pytest
 from ckan import model
 from ckan.tests import factories, helpers
+from ckanext.digitraffic_core.organization_contacts.contact_kind import ContactKind
 from ckanext.digitraffic_core.organization_contacts.exceptions import (
     DuplicateOrganizationContact,
     UnknownOrganizationContact,
@@ -12,8 +13,8 @@ from ckanext.digitraffic_core.orm_model.organization_contact import Organization
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
-from sqlalchemy import select
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 
@@ -147,6 +148,68 @@ class TestOrganizationContactRepository:
 
         # then
         assert repository.contact(stored.id) == stored
+
+    def test_a_person_is_stored_with_their_kind_and_affiliation(self, repository):
+        # given
+        organization = factories.Organization()
+        consultancy = factories.Organization()
+
+        # when
+        stored = repository.add(
+            new_contact(organization["id"], kind=ContactKind.INDIVIDUAL, affiliation_id=consultancy["id"])
+        )
+        model.Session.commit()
+        model.Session.expire_all()
+
+        # then
+        assert repository.contact(stored.id) == stored
+        assert (stored.kind, stored.affiliation_id) == (ContactKind.INDIVIDUAL, consultancy["id"])
+
+    def test_the_database_refuses_an_affiliation_for_a_company_contact(self, repository):
+        # given
+        organization = factories.Organization()
+        stored = repository.add(new_contact(organization["id"]))
+        model.Session.commit()
+
+        # when / then
+        with pytest.raises(IntegrityError):
+            model.Session.execute(
+                update(OrganizationContactRow)
+                .where(OrganizationContactRow.id == stored.id)
+                .values(affiliation_id=organization["id"])
+            )
+        model.Session.rollback()
+
+    def test_affiliation_titles_are_those_of_active_organisations(self, repository):
+        # given
+        organization = factories.Organization()
+        consultancy = factories.Organization(title="Konsultointi Oy")
+        closed = factories.Organization(title="Lopettanut Oy")
+        helpers.call_action("organization_delete", id=closed["id"])
+        contacts = [
+            new_contact(organization["id"], kind=ContactKind.INDIVIDUAL, affiliation_id=consultancy["id"]),
+            new_contact(organization["id"], kind=ContactKind.INDIVIDUAL, affiliation_id=closed["id"]),
+            new_contact(organization["id"]),
+        ]
+
+        # when / then
+        assert repository.affiliation_titles(contacts) == {consultancy["id"]: "Konsultointi Oy"}
+
+    def test_purging_the_affiliation_keeps_the_person_without_it(self, repository):
+        # given
+        organization = factories.Organization()
+        consultancy = factories.Organization()
+        stored = repository.add(
+            new_contact(organization["id"], kind=ContactKind.INDIVIDUAL, affiliation_id=consultancy["id"])
+        )
+        model.Session.commit()
+
+        # when
+        helpers.call_action("group_purge", id=consultancy["id"])
+        model.Session.expire_all()
+
+        # then
+        assert repository.contact(stored.id).affiliation_id is None
 
 
 def lockable_elsewhere(contact_id: str, **for_update) -> bool:

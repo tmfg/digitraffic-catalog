@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Iterable
 
 import sqlalchemy as sa
+from ckan import model
 from ckan.types import AlchemySession
 from ckanext.digitraffic_core.organization_contacts.exceptions import (
     DuplicateOrganizationContact,
@@ -72,6 +73,21 @@ class OrganizationContactRepository:
         )
         return [self._contact_of(row) for row in rows]
 
+    def affiliation_titles(self, contacts: Iterable[OrganizationContact]) -> dict[str, str]:
+        """
+        The titles of the contacts' affiliations, keyed by organisation id, in one query. An
+        affiliation that is no longer an active organisation is left out.
+        """
+        ids = {contact.affiliation_id for contact in contacts if contact.affiliation_id is not None}
+        if not ids:
+            return {}
+        rows = self._session.execute(
+            sa.select(model.Group.id, model.Group.title).where(
+                model.Group.id.in_(ids), model.Group.is_organization.is_(True), model.Group.state == "active"
+            )
+        )
+        return {organization_id: title or "" for organization_id, title in rows}
+
     def add(self, contact: OrganizationContact) -> OrganizationContact:
         """
         Store a new contact; returns it with the id the database gave it.
@@ -124,6 +140,7 @@ class OrganizationContactRepository:
     def _copy_values(contact: OrganizationContact, row: OrganizationContactRow) -> None:
         for name in OrganizationContact.VALUE_FIELDS:
             setattr(row, name, getattr(contact, name))
+        row.kind = contact.kind
         row.identity_key = str(contact.identity())
 
     @staticmethod
@@ -132,4 +149,5 @@ class OrganizationContactRepository:
             row.id,
             row.organization_id,
             **{name: getattr(row, name) for name in OrganizationContact.VALUE_FIELDS},
+            kind=row.kind,
         )

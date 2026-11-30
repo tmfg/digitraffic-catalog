@@ -9,6 +9,8 @@ from ckan.logic import NotAuthorized, NotFound, ValidationError
 from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
     FINLAND,
+    INDIVIDUAL_TYPE,
+    ORGANIZATION_TYPE,
     linked_dataset,
     organization_contact,
 )
@@ -42,6 +44,7 @@ class TestCreate:
         assert created["id"]
         assert created == {
             "id": created["id"],
+            "contact_point_type": ORGANIZATION_TYPE,
             "fn": "Asiakaspalvelu",
             "has_email": "info@example.com",
             "has_telephone": "+358 40 1234567",
@@ -129,6 +132,98 @@ class TestCreate:
             helpers.call_action(
                 "organization_contact_create", organization_id="no-such-org", fn="A", has_email="a@example.com"
             )
+
+    def test_creates_a_person_affiliated_by_the_organisation_name(self):
+        # given
+        organization = factories.Organization()
+        consultancy = factories.Organization(title="Konsultointi Oy")
+
+        # when
+        created = organization_contact(
+            organization,
+            contact_point_type=INDIVIDUAL_TYPE,
+            fn="Maija Konsultti",
+            has_email="maija@example.com",
+            affiliation=consultancy["name"],
+        )
+
+        # then
+        assert created == {
+            "id": created["id"],
+            "contact_point_type": INDIVIDUAL_TYPE,
+            "fn": "Maija Konsultti",
+            "has_email": "maija@example.com",
+            "affiliation": consultancy["id"],
+            "affiliation_title": "Konsultointi Oy",
+        }
+        assert contacts_of(organization) == [created]
+
+    @pytest.mark.parametrize("affiliation", [None, "", "  "])
+    def test_a_person_may_have_no_affiliation(self, affiliation):
+        # given
+        organization = factories.Organization()
+
+        # when
+        created = organization_contact(organization, contact_point_type=INDIVIDUAL_TYPE, affiliation=affiliation)
+
+        # then
+        assert created["contact_point_type"] == INDIVIDUAL_TYPE
+        assert "affiliation" not in created
+
+    def test_the_own_organisation_may_be_the_affiliation(self):
+        # given
+        organization = factories.Organization()
+
+        # when
+        created = organization_contact(organization, contact_point_type=INDIVIDUAL_TYPE, affiliation=organization["id"])
+
+        # then
+        assert created["affiliation"] == organization["id"]
+
+    def test_an_affiliation_given_for_a_company_contact_is_dropped(self):
+        # given
+        organization = factories.Organization()
+
+        # when
+        created = organization_contact(organization, affiliation=organization["id"])
+
+        # then
+        assert created["contact_point_type"] == ORGANIZATION_TYPE
+        assert "affiliation" not in created
+
+    @pytest.mark.parametrize("affiliation", ["no-such-org", "deleted"])
+    def test_affiliation_must_be_an_active_organisation(self, affiliation):
+        # given
+        organization = factories.Organization()
+        closed = factories.Organization(name="deleted")
+        helpers.call_action("organization_delete", id=closed["id"])
+
+        # when / then
+        with pytest.raises(ValidationError) as raised:
+            organization_contact(organization, contact_point_type=INDIVIDUAL_TYPE, affiliation=affiliation)
+        assert set(raised.value.error_dict) == {"affiliation"}
+        assert contacts_of(organization) == []
+
+    def test_a_group_is_not_an_affiliation(self):
+        # given
+        organization = factories.Organization()
+        group = factories.Group()
+
+        # when / then
+        with pytest.raises(ValidationError) as raised:
+            organization_contact(organization, contact_point_type=INDIVIDUAL_TYPE, affiliation=group["id"])
+        assert set(raised.value.error_dict) == {"affiliation"}
+
+    def test_unknown_contact_type_is_refused_with_the_other_errors(self):
+        # given
+        organization = factories.Organization()
+
+        # when / then
+        with pytest.raises(ValidationError) as raised:
+            organization_contact(
+                organization, contact_point_type="http://www.w3.org/2006/vcard/ns#Group", has_email="not-an-email"
+            )
+        assert set(raised.value.error_dict) == {"contact_point_type", "has_email"}
 
 
 @pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")

@@ -1,10 +1,14 @@
 """Domain tests of `OrganizationContact`; no CKAN, no database."""
 
 import pytest
+from ckanext.digitraffic_core.organization_contacts.contact_kind import ContactKind
 from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact
 from ckanext.digitraffic_core.organization_contacts.organization_contact import OrganizationContact
 
 ORG = "org-1"
+CONSULTANCY = "org-2"
+ORGANIZATION_TYPE = "http://www.w3.org/2006/vcard/ns#Organization"
+INDIVIDUAL_TYPE = "http://www.w3.org/2006/vcard/ns#Individual"
 
 
 def contact(**fields) -> OrganizationContact:
@@ -25,6 +29,8 @@ class TestConstruction:
         assert result.email == "info@example.com"
         assert (result.telephone, result.url, result.street_address, result.locality) == (None,) * 4
         assert (result.postal_code, result.region, result.country) == (None,) * 3
+        assert result.kind is ContactKind.ORGANIZATION
+        assert result.affiliation_id is None
 
     def test_values_are_trimmed_and_blank_counts_as_not_given(self):
         # given / when
@@ -99,6 +105,48 @@ class TestConstruction:
         }
 
 
+class TestKind:
+    def test_a_person_keeps_their_affiliation(self):
+        # when
+        result = contact(kind=ContactKind.INDIVIDUAL, affiliation_id=f" {CONSULTANCY} ")
+
+        # then
+        assert result.kind is ContactKind.INDIVIDUAL
+        assert result.affiliation_id == CONSULTANCY
+
+    def test_a_person_may_have_no_affiliation(self):
+        # when / then
+        assert contact(kind=ContactKind.INDIVIDUAL, affiliation_id=" ").affiliation_id is None
+
+    def test_a_company_contact_has_no_affiliation(self):
+        # when / then
+        assert contact(kind=ContactKind.ORGANIZATION, affiliation_id=CONSULTANCY).affiliation_id is None
+
+    @pytest.mark.parametrize(
+        "vcard_type, kind",
+        [
+            (ORGANIZATION_TYPE, ContactKind.ORGANIZATION),
+            (INDIVIDUAL_TYPE, ContactKind.INDIVIDUAL),
+            (None, ContactKind.ORGANIZATION),
+            ("  ", ContactKind.ORGANIZATION),
+        ],
+    )
+    def test_kind_of_a_vcard_type(self, vcard_type, kind):
+        # when / then
+        assert ContactKind.of_vcard_type(vcard_type) is kind
+
+    def test_unknown_vcard_type_is_refused(self):
+        # when / then
+        with pytest.raises(InvalidOrganizationContact) as raised:
+            ContactKind.of_vcard_type("http://www.w3.org/2006/vcard/ns#Group")
+        assert (raised.value.field, raised.value.problem) == ("kind", "invalid")
+
+    @pytest.mark.parametrize("kind", list(ContactKind))
+    def test_vcard_type_round_trips(self, kind):
+        # when / then
+        assert ContactKind.of_vcard_type(kind.vcard_type) is kind
+
+
 class TestIdentity:
     def test_case_and_whitespace_do_not_matter(self):
         # given
@@ -116,6 +164,10 @@ class TestIdentity:
     def test_name_tells_contacts_apart(self):
         # when / then
         assert contact(name="Asiakaspalvelu").identity() != contact(name="Avoin data").identity()
+
+    def test_kind_does_not_matter(self):
+        # when / then
+        assert contact(kind=ContactKind.INDIVIDUAL).identity() == contact(kind=ContactKind.ORGANIZATION).identity()
 
     def test_optional_fields_do_not_matter(self):
         # when / then
@@ -143,6 +195,34 @@ class TestMerge:
 
         # when / then
         assert one.conflicting_fields(other) == ["telephone"]
+
+    def test_filled_from_takes_a_missing_affiliation_of_a_person(self):
+        # given
+        kept = contact(kind=ContactKind.INDIVIDUAL)
+        other = contact(kind=ContactKind.INDIVIDUAL, affiliation_id=CONSULTANCY)
+
+        # when / then
+        assert kept.filled_from(other).affiliation_id == CONSULTANCY
+
+    def test_filled_from_keeps_the_first_kind(self):
+        # given
+        kept = contact()
+        other = contact(kind=ContactKind.INDIVIDUAL, affiliation_id=CONSULTANCY, locality="Helsinki")
+
+        # when
+        merged = kept.filled_from(other)
+
+        # then
+        assert (merged.kind, merged.affiliation_id, merged.locality) == (ContactKind.ORGANIZATION, None, "Helsinki")
+
+    def test_kind_and_affiliation_conflict_when_both_differ(self):
+        # given
+        person = contact(kind=ContactKind.INDIVIDUAL, affiliation_id=CONSULTANCY)
+
+        # when / then
+        assert contact().conflicting_fields(person) == ["kind"]
+        assert person.conflicting_fields(contact(kind=ContactKind.INDIVIDUAL, affiliation_id=ORG)) == ["affiliation_id"]
+        assert person.conflicting_fields(contact(kind=ContactKind.INDIVIDUAL)) == []
 
 
 class TestBoundary:
@@ -183,6 +263,36 @@ class TestBoundary:
             "has_email": "info@example.com",
         }
 
+    def test_as_vcard_of_a_person_has_their_type_and_affiliation(self):
+        # given
+        person = contact(id="c-1", name="Maija Konsultti", kind=ContactKind.INDIVIDUAL, affiliation_id=CONSULTANCY)
+
+        # when / then
+        assert person.as_vcard("Konsultointi Oy") == {
+            "organization_contact": "c-1",
+            "contact_point_type": INDIVIDUAL_TYPE,
+            "fn": "Maija Konsultti",
+            "has_email": "info@example.com",
+            "affiliation": CONSULTANCY,
+            "affiliation_title": "Konsultointi Oy",
+        }
+
+    def test_as_vcard_leaves_an_affiliation_without_a_title_out(self):
+        # given
+        person = contact(id="c-1", kind=ContactKind.INDIVIDUAL, affiliation_id=CONSULTANCY)
+
+        # when / then
+        assert "affiliation" not in person.as_vcard()
+        assert "affiliation" not in person.as_vcard("")
+
     def test_choice_label(self):
         # when / then
         assert contact().as_choice_label() == "Asiakaspalvelu <info@example.com>"
+
+    def test_choice_label_of_a_person_names_the_affiliation(self):
+        # given
+        person = contact(name="Maija Konsultti", kind=ContactKind.INDIVIDUAL, affiliation_id=CONSULTANCY)
+
+        # when / then
+        assert person.as_choice_label("Konsultointi Oy") == "Maija Konsultti, Konsultointi Oy <info@example.com>"
+        assert person.as_choice_label(None) == "Maija Konsultti <info@example.com>"

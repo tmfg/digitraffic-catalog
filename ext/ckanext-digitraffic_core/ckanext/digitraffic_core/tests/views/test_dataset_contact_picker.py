@@ -4,6 +4,7 @@ import pytest
 from ckan.tests import factories
 
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    INDIVIDUAL_TYPE,
     linked_dataset,
     organization_contact,
 )
@@ -26,3 +27,23 @@ class TestDatasetContactPicker:
         # then
         assert f'value="{own_contact["id"]}" selected' in body
         assert "other@example.com" not in body
+
+    def test_a_person_is_offered_with_their_affiliation(self, app):
+        # given
+        editor = factories.UserWithToken()
+        own = factories.Organization(users=[{"name": editor["name"], "capacity": "editor"}])
+        consultancy = factories.Organization(title="Konsultointi Oy")
+        person = organization_contact(
+            own,
+            contact_point_type=INDIVIDUAL_TYPE,
+            fn="Maija Konsultti",
+            has_email="maija@example.com",
+            affiliation=consultancy["id"],
+        )
+        dataset = linked_dataset(own, person)
+
+        # when
+        body = app.get(f"/dataset/edit/{dataset['id']}", headers={"Authorization": editor["token"]}).body
+
+        # then
+        assert "Maija Konsultti, Konsultointi Oy &lt;maija@example.com&gt;" in body

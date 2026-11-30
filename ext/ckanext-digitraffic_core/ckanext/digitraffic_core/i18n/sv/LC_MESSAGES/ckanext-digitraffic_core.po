@@ -69,6 +69,18 @@ msgstr "Kontrollera att URL:en börjar med http:// eller https://"
 msgid "The organisation already has a contact with this name and e-mail"
 msgstr "Organisationen har redan en kontaktuppgift med samma namn och e-post"
 
+#: ckanext/digitraffic_core/actions/organization_contact.py:148
+msgid "Choose whether the contact is an organisation or a person"
+msgstr "Välj om kontaktuppgiften är en organisation eller en person"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/form.html:21
+msgid ""
+"A person's contact details are made public in every dataset that uses this "
+"contact."
+msgstr ""
+"En persons kontaktuppgifter publiceras i varje datamängd som använder denna "
+"kontaktuppgift."
+
 #: ckanext/digitraffic_core/actions/organization_contact.py:153
 #: ckanext/digitraffic_core/actions/organization_contact.py:157
 #: ckanext/digitraffic_core/actions/organization_contact.py:236

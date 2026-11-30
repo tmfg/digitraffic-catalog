@@ -10,9 +10,14 @@ import type { TransportMode } from "../../src/ts/model/transport-mode";
 
 export type Visibility = 'public' | 'private';
 
+export const ORGANIZATION_CONTACT = 'http://www.w3.org/2006/vcard/ns#Organization';
+export const PERSON_CONTACT = 'http://www.w3.org/2006/vcard/ns#Individual';
+
 export interface ContactPoint {
   type: string
   fullName: string
+  /** A person's affiliation: the title of an organisation registered in the catalogue. */
+  affiliation?: string
   email: string
   telephone?: string
   url?: string
@@ -27,7 +32,9 @@ export interface ContactPoint {
  * An organisation contact as the dataset form's picker and the contacts list label it.
  */
 export function contactPointLabel(contactPoint: ContactPoint): string {
-  return `${contactPoint.fullName} <${contactPoint.email}>`;
+  return contactPoint.affiliation
+    ? `${contactPoint.fullName}, ${contactPoint.affiliation} <${contactPoint.email}>`
+    : `${contactPoint.fullName} <${contactPoint.email}>`;
 }
 
 export interface RightsHolder {

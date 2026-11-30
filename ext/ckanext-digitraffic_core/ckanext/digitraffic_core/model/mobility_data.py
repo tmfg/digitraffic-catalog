@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 from ckan import model
+from ckanext.dcat.profiles import VCARD
 from ckanext.dcat.utils import (
     catalog_uri,
     publisher_uri_organization_fallback,
@@ -89,8 +90,11 @@ class MobilityData:
                                     ),
                                 },
                             ),
+                            "kind": self._vcard_kind(
+                                contact_point.get("contact_point_type")
+                            ),
                             "affiliation": self._optional_literal(
-                                contact_point.get("organization_name")
+                                contact_point.get("affiliation_title")
                             ),
                             "telephone": (
                                 self._phonenumber_to_uri(
@@ -510,6 +514,13 @@ class MobilityData:
 
     def _optional_literal(self, value: Any, datatype: str = None) -> Optional[Literal]:
         return Literal(value, datatype=datatype) if value else None
+
+    def _vcard_kind(self, contact_point_type: Any) -> Optional[URIRef]:
+        """
+        The contact point's vCard subclass; anything else leaves the contact a vcard:Kind.
+        """
+        kinds = (VCARD.Organization, VCARD.Individual)
+        return next((kind for kind in kinds if str(kind) == contact_point_type), None)
 
     def _build_assessment(self, dataset_dict: dict[str, Any]) -> dict:
         """

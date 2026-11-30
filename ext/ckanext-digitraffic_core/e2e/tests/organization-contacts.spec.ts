@@ -6,7 +6,7 @@ import { TOP_MOBILITY_THEMES } from "../../src/ts/model/mobility-theme";
 import { RegionalCoverage } from "../../src/ts/model/regional-coverage";
 import { RightsType } from "../../src/ts/model/rights-type";
 import { getKnownUserOrThrow, test } from '../fixtures/users';
-import { type ContactPoint, DatasetInfo } from "../models/dataset-info";
+import { type ContactPoint, DatasetInfo, ORGANIZATION_CONTACT, PERSON_CONTACT } from "../models/dataset-info";
 import { ResourceInfo } from "../models/resource-info";
 import { URL } from "../page-object-models/pages-controller";
 import { pathParameterURL, urlify } from "../page-object-models/util";
@@ -19,7 +19,7 @@ const run = Date.now();
 
 function contact(name: string, extra: Partial<ContactPoint> = {}): ContactPoint {
   return {
-    type: 'http://www.w3.org/2006/vcard/ns#Organization',
+    type: ORGANIZATION_CONTACT,
     fullName: `${name} ${run}`,
     email: `${name.toLowerCase().replace(/ /g, '-')}-${run}@example.com`,
     ...extra,
@@ -100,6 +100,29 @@ test.describe.serial('Organisation contacts', () => {
     expect(refusal).toBeDefined();
     await contactsPage.refusalDatasetLink(datasetId).click();
     await expect(page).toHaveURL(new RegExp(`/dataset/${datasetId}$`));
+  });
+
+  test('A person contact shows the privacy hint and is published with their affiliation', async ({ users }) => {
+    const admin = getKnownUserOrThrow(users, Identity.OrganizationAdmin);
+    const editor = getKnownUserOrThrow(users, Identity.OrganizationEditor);
+    const person = contact('Konsultti', { type: PERSON_CONTACT, affiliation: organization.name });
+    const page = await admin.createNewPage('personContact');
+    const contactsPage = await gotoOrganizationContactsPage(admin, organization, page);
+
+    // given the add form: the privacy hint is shown for a person only
+    await contactsPage.openNewContactForm();
+    await expect(contactsPage.privacyHint).toBeHidden();
+    await contactsPage.chooseContactType(PERSON_CONTACT);
+    await expect(contactsPage.privacyHint).toBeVisible();
+
+    // when the person is added and linked by a dataset
+    await (await gotoOrganizationContactsPage(admin, organization, page)).addContact(person);
+    const { datasetUrl } = await createDataset(editor, datasetLinking('Person contact dataset', person));
+
+    // then the dataset page shows the person and their affiliation
+    await page.goto(datasetUrl);
+    await expect(page.locator('#content').getByText(person.email)).toBeVisible();
+    await expect(page.locator('#content dt:has-text("Taustaorganisaatio") + dd')).toHaveText(organization.name);
   });
 
   test('An editor has no Contacts page', async ({ users }) => {

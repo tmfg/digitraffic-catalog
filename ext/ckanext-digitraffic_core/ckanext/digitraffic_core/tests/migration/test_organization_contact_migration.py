@@ -2,10 +2,12 @@
 
 import importlib
 import json
+import logging
 
 import pytest
 from ckan import model
 from ckan.tests import factories
+from ckanext.digitraffic_core.organization_contacts.contact_kind import ContactKind
 from ckanext.digitraffic_core.orm_model.organization_contact import OrganizationContactRow
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
@@ -81,12 +83,13 @@ class TestOrganizationContactMigration:
         assert stored(second["id"]) == [{"organization_contact": customer_service.id}]
         assert model.Package.get(first["id"]).metadata_modified == modified_before
 
-    def test_named_persons_invalid_entries_and_entries_without_an_organisation_are_deleted(self):
+    def test_invalid_entries_and_entries_without_an_organisation_are_deleted(self):
         # given
         organization = factories.Organization()
-        person = inline_entry(contact_point_type=INDIVIDUAL_TYPE, fn="Matti", has_email="matti@example.com")
-        only_deleted = inline_dataset(organization, [person, inline_entry(has_email="not an e-mail")])
-        mixed = inline_dataset(organization, [person, inline_entry()])
+        only_deleted = inline_dataset(
+            organization, [inline_entry(has_email="not an e-mail"), inline_entry(contact_point_type="urn:unknown")]
+        )
+        mixed = inline_dataset(organization, [inline_entry(fn=None), inline_entry()])
         orphan = inline_dataset(factories.Organization(), [inline_entry(fn="Orpo", has_email="orphan@example.com")])
         model.Package.get(orphan["id"]).owner_org = None
         as_before_the_migration()
@@ -101,6 +104,66 @@ class TestOrganizationContactMigration:
         assert stored(mixed["id"]) == [{"organization_contact": contact.id}]
         assert stored(orphan["id"]) is None
         assert model.Session.query(OrganizationContactRow).count() == 1
+
+    def test_persons_become_person_contacts_affiliated_by_organisation_title(self, caplog):
+        # given
+        organization = factories.Organization()
+        consultancy = factories.Organization(title="Konsultointi Oy")
+        factories.Organization(title="Kaksoisnimi Oy")
+        factories.Organization(title="kaksoisnimi oy")
+        dataset = inline_dataset(
+            organization,
+            [
+                inline_entry(
+                    contact_point_type=INDIVIDUAL_TYPE,
+                    fn="Maija Konsultti",
+                    has_email="maija@example.com",
+                    organization_name="  konsultointi   OY ",
+                ),
+                inline_entry(
+                    contact_point_type=INDIVIDUAL_TYPE,
+                    fn="Matti Vapaa",
+                    has_email="matti@example.com",
+                    organization_name="Tuntematon Oy",
+                ),
+                inline_entry(
+                    contact_point_type=INDIVIDUAL_TYPE,
+                    fn="Liisa Kaksoinen",
+                    has_email="liisa@example.com",
+                    organization_name="Kaksoisnimi Oy",
+                ),
+                inline_entry(contact_point_type=INDIVIDUAL_TYPE, fn="Pekka", has_email="pekka@example.com"),
+            ],
+        )
+        as_before_the_migration()
+
+        # when
+        with caplog.at_level(logging.INFO, logger="alembic.digitraffic_core"):
+            migration.link_contact_points(model.Session.connection())
+
+        # then
+        by_name = {contact.name: contact for contact in contacts_of(organization)}
+        assert {contact.kind for contact in by_name.values()} == {ContactKind.INDIVIDUAL}
+        assert by_name["Maija Konsultti"].affiliation_id == consultancy["id"]
+        assert by_name["Matti Vapaa"].affiliation_id is None
+        assert by_name["Liisa Kaksoinen"].affiliation_id is None
+        assert by_name["Pekka"].affiliation_id is None
+        assert len(stored(dataset["id"])) == 4
+        assert "affiliations_unmatched=2" in caplog.text
+
+    def test_the_first_kind_of_an_identity_wins(self):
+        # given
+        organization = factories.Organization()
+        inline_dataset(organization, [inline_entry(contact_point_type=INDIVIDUAL_TYPE)])
+        inline_dataset(organization, [inline_entry()])
+        as_before_the_migration()
+
+        # when
+        migration.link_contact_points(model.Session.connection())
+
+        # then
+        (contact,) = contacts_of(organization)
+        assert contact.kind is ContactKind.INDIVIDUAL
 
     def test_downgrade_puts_the_contacts_back_inline(self):
         # given
@@ -121,3 +184,20 @@ class TestOrganizationContactMigration:
                 "has_telephone": "+358 40 1234567",
             }
         ]
+
+    def test_downgrade_puts_a_person_back_with_the_affiliation_title(self):
+        # given
+        organization = factories.Organization()
+        factories.Organization(title="Konsultointi Oy")
+        person = inline_entry(
+            contact_point_type=INDIVIDUAL_TYPE, fn="Maija Konsultti", organization_name="Konsultointi Oy"
+        )
+        dataset = inline_dataset(organization, [person])
+        as_before_the_migration()
+        migration.link_contact_points(model.Session.connection())
+
+        # when
+        migration.inline_contact_points(model.Session.connection())
+
+        # then
+        assert stored(dataset["id"]) == [person]

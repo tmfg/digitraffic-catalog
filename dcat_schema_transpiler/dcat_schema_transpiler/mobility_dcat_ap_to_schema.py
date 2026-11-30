@@ -99,10 +99,24 @@ def modifications_to_dataset_spec(dataset_fields: List[Dict[str, Any]]):
     contact_point["form_blanks"] = 1
     contact_point["display_snippet"] = "contact_points.html"
     contact_point["contact_fields"] = [
-        field
-        for field in contact_point["repeating_subfields"]
-        if field["field_name"] not in ("contact_point_type", "organization_name")
+        {
+            "field_name": "contact_point_type",
+            "label": TRANSLATIONS[VCARD.Kind]["contact_point_type"],
+            "required": True,
+            "necessity": Necessity.MANDATORY.value,
+            "preset": "select",
+            "form_include_blank_choice": False,
+            "default": str(VCARD.Organization),
+            "choices": [
+                {"value": str(VCARD.Organization), "label": TRANSLATIONS[VCARD.Organization]["label"]},
+                {"value": str(VCARD.Individual), "label": TRANSLATIONS[VCARD.Individual]["label"]},
+            ],
+        },
+        *contact_point["repeating_subfields"],
     ]
+    for field in contact_point["contact_fields"]:
+        if field["field_name"] == "affiliation":
+            field["form_snippet"] = "affiliation_organization.html"
     # Scheming expands presets only in its own field lists, so the Contacts form needs the snippet.
     for field in contact_point["contact_fields"]:
         if field.get("preset") == "select":
@@ -197,7 +211,7 @@ def sort_resource_fields(resource_fields: List[Dict[str, Any]]):
 def sort_contact_point_fields(contact_point_fields: List[Dict[str, Any]]):
     order = [
         "fn",
-        "organization_name",
+        "affiliation",
         "has_email",
         "has_telephone",
         "has_url",

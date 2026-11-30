@@ -505,9 +505,9 @@ TRANSLATIONS = {
     VCARD.Kind: {
         "label": {"en": "Contact", "fi": "Yhteystieto", "sv": "Kontaktuppgift"},
         "contact_point_type": {
-            "en": "Contact point type",
-            "fi": "Yhteyspisteen tyyppi",
-            "sv": "Typ av kontaktpunkt",
+            "en": "Contact type",
+            "fi": "Yhteystiedon tyyppi",
+            "sv": "Typ av kontaktuppgift",
         },
         "help_text": {
             "en": "One of the organisation's contacts.",
@@ -532,14 +532,19 @@ TRANSLATIONS = {
         },
         VCARD["organization-name"]: {
             "label": {
-                "en": "Organization name",
-                "fi": "Organisaation nimi",
-                "sv": "Organisationens namn",
-            }
+                "en": "Affiliation",
+                "fi": "Taustaorganisaatio",
+                "sv": "Anknytning",
+            },
+            "help_text": {
+                "en": "The organisation the person belongs to, e.g. their consultancy. Only organisations registered in the catalogue can be chosen.",
+                "fi": "Organisaatio, johon henkilö kuuluu, esim. konsulttiyritys. Valittavissa ovat vain katalogiin rekisteröidyt organisaatiot.",
+                "sv": "Organisationen som personen hör till, t.ex. ett konsultföretag. Endast organisationer som är registrerade i katalogen kan väljas.",
+            },
         },
     },
     VCARD.Organization: {
-        "label": {"en": "Organization", "fi": "Organisaatio", "sv": "Organisation"},
+        "label": {"en": "Organisation", "fi": "Organisaatio", "sv": "Organisation"},
     },
     VCARD.Individual: {"label": {"en": "Person", "fi": "Henkilö", "sv": "Person"}},
     VCARD.Address: {
@@ -577,7 +582,7 @@ TRANSLATIONS = {
         },
     },
     ORG.Organization: {
-        "label": {"en": "Organization", "fi": "Organisaatio", "sv": "Organisation"},
+        "label": {"en": "Organisation", "fi": "Organisaatio", "sv": "Organisation"},
         FOAF.name: {
             "label": {
                 "en": "Organization name",

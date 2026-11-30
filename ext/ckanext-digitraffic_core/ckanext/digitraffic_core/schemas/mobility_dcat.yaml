@@ -3047,6 +3047,28 @@ dataset_fields:
   error_snippet: repeating_field_errors.html
   display_snippet: contact_points.html
   contact_fields:
+  - field_name: contact_point_type
+    label:
+      en: Contact type
+      fi: Yhteystiedon tyyppi
+      sv: Typ av kontaktuppgift
+    required: true
+    necessity: mandatory
+    preset: select
+    form_include_blank_choice: false
+    default: http://www.w3.org/2006/vcard/ns#Organization
+    choices:
+    - value: http://www.w3.org/2006/vcard/ns#Organization
+      label:
+        en: Organisation
+        fi: Organisaatio
+        sv: Organisation
+    - value: http://www.w3.org/2006/vcard/ns#Individual
+      label:
+        en: Person
+        fi: Henkilö
+        sv: Person
+    form_snippet: select.html
   - field_name: fn
     label:
       en: Full name
@@ -3054,6 +3076,21 @@ dataset_fields:
       sv: Fullständigt namn
     required: true
     necessity: mandatory
+  - field_name: affiliation
+    label:
+      en: Affiliation
+      fi: Taustaorganisaatio
+      sv: Anknytning
+    help_text:
+      en: The organisation the person belongs to, e.g. their consultancy. Only organisations
+        registered in the catalogue can be chosen.
+      fi: Organisaatio, johon henkilö kuuluu, esim. konsulttiyritys. Valittavissa
+        ovat vain katalogiin rekisteröidyt organisaatiot.
+      sv: Organisationen som personen hör till, t.ex. ett konsultföretag. Endast organisationer
+        som är registrerade i katalogen kan väljas.
+    required: false
+    necessity: optional
+    form_snippet: affiliation_organization.html
   - field_name: has_email
     label:
       en: Email

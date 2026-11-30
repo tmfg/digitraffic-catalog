@@ -6,14 +6,13 @@ from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Optional
 
 from ckanext.digitraffic_core.organization_contacts.contact_identity import ContactIdentity
+from ckanext.digitraffic_core.organization_contacts.contact_kind import ContactKind
 from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact, Problem
 from ckanext.digitraffic_core.organization_contacts.formats import (
     international_phone_number,
     is_email,
     is_web_url,
 )
-
-VCARD_ORGANIZATION = "http://www.w3.org/2006/vcard/ns#Organization"
 
 
 def _given(value: Any) -> Optional[str]:
@@ -26,12 +25,15 @@ def _given(value: Any) -> Optional[str]:
 @dataclass(frozen=True)
 class OrganizationContact:
     """
-    A company contact an organisation keeps, such as customer service or an open-data mailbox.
+    A contact an organisation keeps: a company contact, such as customer service or an open-data
+    mailbox, or a person, such as a consultant (`kind`).
 
     A name and an e-mail are required; e-mail, phone and URL must be in a valid format. Values
     are trimmed and a blank value counts as not given; a phone number is kept in the
-    international format. `id` is `None` until the contact is stored. Raises
-    `InvalidOrganizationContact` listing every missing or malformed field.
+    international format. A person may have an affiliation, the id of the organisation they
+    belong to; a company contact has none, so one given for it is dropped. `id` is `None` until
+    the contact is stored. Raises `InvalidOrganizationContact` listing every missing or
+    malformed field.
     """
 
     OPTIONAL_FIELDS: ClassVar[tuple[str, ...]] = (
@@ -42,8 +44,10 @@ class OrganizationContact:
         "postal_code",
         "region",
         "country",
+        "affiliation_id",
     )
-    # Every field but the ids: the values that are trimmed here and stored in the table's columns.
+    # Every field but the contact's own ids and its kind: the values that are trimmed here and
+    # stored in the table's columns of the same names.
     VALUE_FIELDS: ClassVar[tuple[str, ...]] = ("name", "email") + OPTIONAL_FIELDS
     # The dataset contact point's vCard key of each value field.
     VCARD_KEYS: ClassVar[dict[str, str]] = {
@@ -56,6 +60,7 @@ class OrganizationContact:
         "postal_code": "postal_code",
         "region": "region",
         "country": "country_name",
+        "affiliation_id": "affiliation",
     }
 
     id: Optional[str]
@@ -69,11 +74,17 @@ class OrganizationContact:
     postal_code: Optional[str] = None
     region: Optional[str] = None
     country: Optional[str] = None
+    affiliation_id: Optional[str] = None
+    kind: ContactKind = ContactKind.ORGANIZATION
 
     def __post_init__(self) -> None:
+        if not isinstance(self.kind, ContactKind):
+            raise TypeError(f"kind must be a ContactKind, not {type(self.kind).__name__}")
         for name in self.VALUE_FIELDS:
             # A frozen dataclass refuses plain assignment, even in __post_init__.
             object.__setattr__(self, name, _given(getattr(self, name)))
+        if self.kind is not ContactKind.INDIVIDUAL:
+            object.__setattr__(self, "affiliation_id", None)
         problems: dict[str, Problem] = {}
         if self.name is None:
             problems["name"] = "missing"
@@ -102,7 +113,8 @@ class OrganizationContact:
 
     def filled_from(self, other: OrganizationContact) -> OrganizationContact:
         """
-        This contact with its empty optional fields taken from `other`; nothing set is overwritten.
+        This contact with its empty optional fields taken from `other`; nothing set is overwritten
+        and the kind stays this contact's.
         """
         gaps = {
             name: getattr(other, name)
@@ -113,9 +125,10 @@ class OrganizationContact:
 
     def conflicting_fields(self, other: OrganizationContact) -> list[str]:
         """
-        The optional fields that both contacts give, with different values.
+        The kind, when it differs, and the optional fields that both contacts give with different
+        values.
         """
-        return [
+        return (["kind"] if self.kind is not other.kind else []) + [
             name
             for name in self.OPTIONAL_FIELDS
             if getattr(self, name) is not None
@@ -123,19 +136,31 @@ class OrganizationContact:
             and getattr(self, name) != getattr(other, name)
         ]
 
-    def as_vcard(self) -> dict[str, str]:
+    def as_vcard(self, affiliation_title: Optional[str] = None) -> dict[str, str]:
         """
         The contact as a dataset contact point dict (vCard keys), with its id as
-        `organization_contact`; empty fields are left out.
+        `organization_contact`; empty fields are left out. A person's affiliation is given as
+        `affiliation` (the organisation's id) and `affiliation_title` only with the title, which
+        the caller looks up: without one (e.g. the organisation was deleted) it is left out.
         """
-        vcard = {"organization_contact": self.id, "contact_point_type": VCARD_ORGANIZATION}
+        vcard = {"organization_contact": self.id, "contact_point_type": self.kind.vcard_type}
         vcard.update(
-            {key: getattr(self, name) for name, key in self.VCARD_KEYS.items() if getattr(self, name) is not None}
+            {
+                key: getattr(self, name)
+                for name, key in self.VCARD_KEYS.items()
+                if name != "affiliation_id" and getattr(self, name) is not None
+            }
         )
+        if self.affiliation_id is not None and affiliation_title:
+            vcard[self.VCARD_KEYS["affiliation_id"]] = self.affiliation_id
+            vcard["affiliation_title"] = affiliation_title
         return {key: value for key, value in vcard.items() if value is not None}
 
-    def as_choice_label(self) -> str:
+    def as_choice_label(self, affiliation_title: Optional[str] = None) -> str:
         """
-        The label of the contact in the picker and in the contacts list: "name <email>".
+        The label of the contact in the picker: "name <email>", or "name, affiliation <email>"
+        for a person whose affiliation's title is given.
         """
+        if self.affiliation_id is not None and affiliation_title:
+            return f"{self.name}, {affiliation_title} <{self.email}>"
         return f"{self.name} <{self.email}>"

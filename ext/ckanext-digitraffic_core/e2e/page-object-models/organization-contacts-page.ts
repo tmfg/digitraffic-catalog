@@ -16,6 +16,7 @@ export class OrganizationContactsPage extends BasePage implements JSLoadedInterf
   readonly addContactButton: Locator
   readonly emptyNotice: Locator
   readonly errorMessages: Locator
+  readonly privacyHint: Locator
 
   constructor(page: Page, organization: Organization) {
     super(page, [page.getByRole('heading', { name: 'Yhteystiedot' })]);
@@ -25,6 +26,7 @@ export class OrganizationContactsPage extends BasePage implements JSLoadedInterf
     this.addContactButton = this.mainContent.getByRole('link', { name: 'Lisää yhteystieto' })
     this.emptyNotice = this.mainContent.getByText('Ei vielä yhteystietoja')
     this.errorMessages = this.mainContent.locator('.error-explanation, .error-block')
+    this.privacyHint = this.mainContent.locator('.organization-contact-privacy')
   }
 
   async goto(): Promise<OrganizationContactsPage> {
@@ -75,8 +77,20 @@ export class OrganizationContactsPage extends BasePage implements JSLoadedInterf
     return this.errorMessages.locator(`a[href$="/dataset/${datasetId}"]`)
   }
 
+  async openNewContactForm(): Promise<void> {
+    await this.addContactButton.click()
+  }
+
+  async chooseContactType(type: string): Promise<void> {
+    await this.mainContent.locator('form').getByLabel('Yhteystiedon tyyppi').selectOption(type)
+  }
+
   private async fillContactForm(contactPoint: ContactPoint): Promise<void> {
     const form = this.mainContent.locator('form')
+    await this.chooseContactType(contactPoint.type)
+    if (contactPoint.affiliation) {
+      await form.getByLabel('Taustaorganisaatio').selectOption({ label: contactPoint.affiliation })
+    }
     await form.getByLabel('Nimi').fill(contactPoint.fullName)
     await form.getByLabel('Sähköposti').fill(contactPoint.email)
     await form.getByLabel('Puhelinnumero').fill(contactPoint.telephone ?? '')
