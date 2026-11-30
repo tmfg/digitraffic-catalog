@@ -34,10 +34,8 @@ const OrganizationContactSelect: ckan.Module<HTMLSelectElement, OrganizationCont
     if (owner.length === 0) {
       return;
     }
-    // A panel added later is cloned from markup rendered for the organisation of page load.
-    if (String(owner.val() ?? "") !== this._organizationId) {
-      void this._loadContactsOf(String(owner.val() ?? ""));
-    }
+    // Scheming clones added panels from markup kept since page load, so their contacts may be stale.
+    void this._loadContactsOf(String(owner.val() ?? ""));
     owner.on("change", () => void this._loadContactsOf(String(owner.val() ?? "")));
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {

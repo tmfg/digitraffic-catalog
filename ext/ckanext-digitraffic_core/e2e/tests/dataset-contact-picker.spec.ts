@@ -74,6 +74,25 @@ test.describe.serial('Dataset contact-point picker', () => {
     await expect(await newDatasetPage.contactPointPicker(0)).toHaveValue('');
   });
 
+  test('A contact-point panel added later offers a contact added after the form was opened', async ({ users }) => {
+    const sysAdmin = getKnownUserOrThrow(users, Identity.SysAdmin);
+    await ensureOrganization(sysAdmin, otherOrganization);
+    const lateContact: ContactPoint = {
+      type: 'http://www.w3.org/2006/vcard/ns#Organization',
+      fullName: `Late Service ${Date.now()}`,
+      email: `late-service-${Date.now()}@example.com`,
+    };
+    const newDatasetPage = (await (await SysAdminView.of(sysAdmin)).browseToNewDatasetPage()).getPOM<NewDatasetPage>();
+    await newDatasetPage.selectOwnerOrganization(otherOrganization.name);
+
+    // when a contact is added in another tab and then another contact-point panel is added
+    await addOrganizationContact(sysAdmin, otherOrganization, lateContact, await sysAdmin.createNewPage('lateContact'));
+    await newDatasetPage.addContactPointButton.click();
+
+    // then the new panel offers the contact
+    await expect.poll(() => newDatasetPage.contactPointOptions(1)).toContain(contactPointLabel(lateContact));
+  });
+
   test('An organisation without contacts gets a notice with a link to its contacts for an admin', async ({ users }) => {
     const sysAdmin = getKnownUserOrThrow(users, Identity.SysAdmin);
     await ensureOrganization(sysAdmin, emptyOrganization);
