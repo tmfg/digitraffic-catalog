@@ -1,0 +1,34 @@
+{#- The dataset's contact points as package_show resolved them: each linked organisation contact's
+    current values, laid out like scheming's repeating subfields and
+    labelled like the fields of a contact (contact_point.contact_fields). -#}
+{%- set entries = data[field.field_name] or [] -%}
+{% for entry in entries %}
+  <div class="panel panel-default">
+    <header class="panel-heading">
+      {{ h.scheming_language_text(field.repeating_label or field.label) }} {{ loop.index }}
+    </header>
+    <div class="panel-body">
+      <dl class="scheming-subfield-list">
+        {%- for contact_field in field.contact_fields -%}
+          {%- set value = entry[contact_field.field_name] -%}
+          {%- if value -%}
+            <dt class="dataset-label">{{ h.scheming_language_text(contact_field.label) }}</dt>
+            <dd>
+              {%- if contact_field.field_name == 'affiliation' -%}
+                <a href="{{ h.url_for('organization.read', id=value) }}">{{ entry.affiliation_title or value }}</a>
+              {%- elif contact_field.field_name == 'has_email' -%}
+                <a href="mailto:{{ value }}">{{ value }}</a>
+              {%- elif contact_field.field_name == 'has_url' and (value.startswith('https://') or value.startswith('http://')) -%}
+                <a href="{{ value }}" rel="noopener">{{ value }}</a>
+              {%- elif contact_field.choices -%}
+                {{ h.scheming_choices_label(contact_field.choices, value) }}
+              {%- else -%}
+                {{ value }}
+              {%- endif -%}
+            </dd>
+          {%- endif -%}
+        {%- endfor -%}
+      </dl>
+    </div>
+  </div>
+{% endfor %}

@@ -9,8 +9,8 @@ import {test as setup, getKnownUserOrThrow, getIdentityUserOrThrow} from '../fix
 import {IdentityUser} from '../users/identity-user'
 import {Identity} from '../users/identity-user'
 import {hideDevTools, getEnv} from "../util";
-import {organization} from "../testdata";
-import {addMemberToOrganization, createOrganization, removeMemberFromOrganization} from "../user-views/mixins/organization"
+import {organization, organizationContacts} from "../testdata";
+import {addMemberToOrganization, addOrganizationContact, createOrganization, removeMemberFromOrganization} from "../user-views/mixins/organization"
 import {OrganizationCreationError, Role} from "../page-object-models";
 
 
@@ -104,6 +104,14 @@ setup.describe('Have sysadmin to setup test users', () => {
       }
     }
 
+  });
+
+  setup('Have the organization admin add the organization contacts', async ({users}) => {
+    const organizationAdmin = getKnownUserOrThrow(users, Identity.OrganizationAdmin)
+    const page = await organizationAdmin.createNewPage('addOrganizationContactsPage')
+    for (const contactPoint of Object.values(organizationContacts)) {
+      await addOrganizationContact(organizationAdmin, organization, contactPoint, page)
+    }
   });
 })
 

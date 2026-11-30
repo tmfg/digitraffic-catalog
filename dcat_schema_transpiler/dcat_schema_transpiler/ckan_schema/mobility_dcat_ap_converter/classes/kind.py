@@ -40,7 +40,7 @@ class Kind(AggregateRangeValueConverter):
             VCARD.fn: "fn",
             VCARD.hasURL: "has_url",
             VCARD.hasAddress: "has_address",
-            VCARD["organization-name"]: "organization_name",
+            VCARD["organization-name"]: "affiliation",
             VCARD.hasTelephone: "has_telephone",
         }
         return mappings.get(p.iri)

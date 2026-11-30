@@ -26,7 +26,7 @@ def lock_is_free_elsewhere() -> bool:
 @pytest.mark.usefixtures("clean_db", "with_plugins")
 class TestIdentifierLock:
     def test_the_check_holds_the_lock_until_the_transaction_ends(self):
-        IdentifierHolders().find_other_holder(
+        IdentifierHolders(model.Session).find_other_holder(
             OrganizationIdentifiers.parse(ytunnus="9000001-1"), None
         )
 
@@ -35,7 +35,7 @@ class TestIdentifierLock:
         assert lock_is_free_elsewhere()
 
     def test_a_check_without_identifiers_takes_no_lock(self):
-        IdentifierHolders().find_other_holder(OrganizationIdentifiers.parse(), None)
+        IdentifierHolders(model.Session).find_other_holder(OrganizationIdentifiers.parse(), None)
 
         assert lock_is_free_elsewhere()
         model.Session.rollback()

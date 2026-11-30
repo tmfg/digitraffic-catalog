@@ -13,6 +13,7 @@ export class EditOrganizationPage extends BasePage implements JSLoadedInterface<
   readonly editorNavigationTabs: Locator
   readonly editorMainContent: Locator
   readonly addMemberButton: Locator
+  readonly contactsTab: Locator
   constructor(page: Page, organization: Organization) {
     super(page, [page.getByRole('heading', {name: organization.name})]);
     this.organization = organization
@@ -21,6 +22,7 @@ export class EditOrganizationPage extends BasePage implements JSLoadedInterface<
     this.editorNavigationTabs = this.mainContent.locator('header .nav')
     this.editorMainContent = this.mainContent.getByRole('article').locator('.module-content')
     this.addMemberButton = this.editorMainContent.getByRole('link', {name: 'Lisää jäsen'})
+    this.contactsTab = this.editorNavigationTabs.getByRole('link', {name: 'Yhteystiedot'})
   }
   async goto(): Promise<EditOrganizationPage> {
     await this.page.goto(this.pageUrl);
@@ -33,6 +35,20 @@ export class EditOrganizationPage extends BasePage implements JSLoadedInterface<
 
   async selectMembersTab(): Promise<void> {
     await this.editorNavigationTabs.getByRole('link', {name: 'Jäsenet'}).click()
+  }
+
+  async gotoContactsPage(): Promise<BasePage> {
+    return await gotoNewPage(
+      this.page,
+      URL.OrganizationContacts,
+      async () => await this.contactsTab
+        .click()
+        .catch(err => {
+          console.log(err)
+          throw new AuthorizationError("Is not allowed to manage the organization's contacts")
+        }),
+      this.organization
+    )
   }
 
   async gotoAddMemberPage(): Promise<BasePage> {

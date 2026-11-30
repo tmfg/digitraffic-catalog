@@ -78,6 +78,10 @@ def before_dataset_index(data_dict):
             field_texts = set()
             for entry in data[field]:
                 for key, value in entry.items():
+                    # Ids are not searchable text: the organisation contact's is not even public,
+                    # and a person's affiliation is indexed by its title
+                    if key in ("organization_contact", "affiliation"):
+                        continue
                     if value and isinstance(value, str):
                         field_texts.add(value)
             data_dict[field] = "\n".join(field_texts)

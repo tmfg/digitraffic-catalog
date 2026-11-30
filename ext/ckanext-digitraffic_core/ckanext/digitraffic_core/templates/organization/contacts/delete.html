@@ -1,0 +1,29 @@
+{% extends "organization/edit_base.html" %}
+
+{% block subtitle %}{{ _('Contacts') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h2 class="page-heading">{{ _('Contacts') }}</h2>
+  {% if linking %}
+    <div class="error-explanation alert alert-danger">
+      <p>{{ _('The contact cannot be deleted while datasets link it. Choose another contact for these datasets first:') }}</p>
+      <ul>
+        {% for dataset in linking %}
+          <li>
+            <a href="{{ h.url_for('dataset.read', id=dataset.name) }}">{{ dataset.title }}</a>
+            {% if dataset.deleted %}({{ _('deleted: {name} — a sysadmin can purge it from the trash').format(name=dataset.name) }}){% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    <p>{{ _('Delete the contact “{name}” ({email})?').format(name=contact.fn, email=contact.has_email) }}</p>
+  {% endif %}
+  <form method="post">
+    {{ h.csrf_input() }}
+    {% link_for _('Cancel'), named_route='organization_contacts.index', id=group_dict.name, class_='btn btn-secondary' %}
+    {% if not linking %}
+      <button class="btn btn-danger" type="submit" name="delete">{{ _('Delete') }}</button>
+    {% endif %}
+  </form>
+{% endblock %}

@@ -1,0 +1,31 @@
+{#- Offers only the contacts of the dataset's organisation; the organization-contact-select
+    module loads those of another organisation chosen in owner_org. -#}
+{% from "macros/form/input_block.html" import input_block %}
+
+{%- set selected = data[field.field_name] or '' -%}
+{%- set picker = h.organization_contact_choices(data.owner_org or data.group_id) -%}
+
+{%- set extra_html -%}
+  <p class="organization-contact-none{% if picker.contacts or not picker.organization_id %} d-none{% endif %}" data-organization-contact-none>
+    {{ _('This organisation has no contacts yet. Ask an organisation admin to add one.') }}
+    {%- set contacts_url = picker.contacts_urls.get(picker.organization_id) %}
+    <a class="{% if not contacts_url %}d-none{% endif %}" data-organization-contact-manage href="{{ contacts_url or '#' }}" target="_blank" rel="noopener">
+      {{- _('Manage the organisation\'s contacts') }} <span class="visually-hidden">{{ _('(opens in a new tab)') }}</span></a>
+  </p>
+  {%- snippet 'scheming/form_snippets/help_text.html', field=field -%}
+{%- endset -%}
+
+{% call input_block('field-' ~ field.field_name, h.scheming_language_text(field.label), errors[field.field_name],
+                    ['control-medium', 'control-select'], extra_html=extra_html,
+                    is_required=h.scheming_field_required(field), necessity=field.get('necessity')) %}
+  <select id="field-{{ field.field_name }}" name="{{ field.field_name }}" class="form-control form-select"
+          data-module="organization-contact-select"
+          data-organization-id="{{ picker.organization_id }}"
+          data-contacts-urls='{{ picker.contacts_urls | tojson }}'
+          data-contacts-api="{{ h.url_for('api.action', ver=3, logic_function='organization_contact_list') }}">
+    <option value="">{{ _('Choose a contact') }}</option>
+    {% for contact in picker.contacts %}
+      <option value="{{ contact.id }}"{% if contact.id == selected %} selected{% endif %}>{{ contact.label }}</option>
+    {% endfor %}
+  </select>
+{% endcall %}

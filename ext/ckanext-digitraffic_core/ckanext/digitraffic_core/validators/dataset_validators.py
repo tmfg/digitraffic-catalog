@@ -30,7 +30,14 @@ from ckanext.digitraffic_core.model.schema_choice_vocabulary import (
 from ckanext.digitraffic_core.model.spatial_reference import SpatialReference
 from ckanext.digitraffic_core.model.theme import Theme
 from ckanext.digitraffic_core.model.transport_mode import TransportMode
-from ckanext.scheming.helpers import scheming_field_by_name, scheming_get_dataset_schema
+from ckanext.digitraffic_core.organization_contacts.contact_point_links import ContactPointLinks
+from ckanext.digitraffic_core.organization_contacts.exceptions import (
+    RepeatedContactPointLink,
+    UnknownOrganizationContact,
+)
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+    OrganizationContactRepository,
+)
 from sqlalchemy import exists
 
 logger = logging.getLogger(__name__)
@@ -85,21 +92,26 @@ def vocabulary_validator(value: Any, _class: type):
         if issubclass(_class, SchemaChoiceVocabulary) and iris_are_valid(value, _class):
             return value
         else:
-            schema = scheming_get_dataset_schema("dataset")
-            field = scheming_field_by_name(
-                schema["resource_fields"], "mobility_data_standard"
-            )
-            logger.info(
-                _("{value} of type {type} does not belong to {namespace}").format(
-                    value=value, type=type(value), namespace=_class.namespace
-                )
-            )
+            logger.info("%s of type %s does not belong to %s", value, type(value), _class.namespace)
             raise toolkit.Invalid(
                 _("Provided value does not belong to {namespace}").format(
-                    namespace=field["label"]["fi"], value=value, type=type(value)
+                    namespace=_field_label(_class)
                 )
             )
     return value
+
+
+def _field_label(_class: type) -> str:
+    """The vocabulary field's label in the user's language; English outside a request."""
+    labels = _class.field_labels()
+    if not isinstance(labels, dict):
+        # Some fields, such as language, have a single untranslated label.
+        return str(labels) if labels else str(_class.namespace)
+    try:
+        lang = toolkit.h.lang()
+    except RuntimeError:
+        lang = None
+    return labels.get(lang) or labels.get("en") or str(_class.namespace)
 
 
 def spatial_reference_validator(value: Any, context: Context):
@@ -253,12 +265,10 @@ def related_resource_validator(value: str, context: Context):
     It should be a valid id of a dataset that is referenced by the current dataset. The
     referenced dataset should already exist in the database.
     """
-    session = context.get("session")
-    if not session:
-        raise toolkit.Invalid(_("Session is required for related resource validation."))
+    session = context["session"]
     if not value:
         raise toolkit.Invalid(_("Related resource id cannot be empty."))
-    if not session.query(
+    if not isinstance(value, str) or not session.query(
         exists().select_from(Package).where(Package.id == value)
     ).scalar():
         raise toolkit.Invalid(
@@ -299,3 +309,58 @@ def contact_point_required_validator(key, data, errors, context):
         errors.setdefault(("contact_point",), []).append(
             _("At least one contact point is required")
         )
+
+
+def _owner_org_id(data, context) -> str | None:
+    value = data.get(("owner_org",))
+    if value is toolkit.missing or not value:
+        package = context.get("package")
+        value = package.owner_org if package is not None else None
+    organization = model.Group.get(value) if value else None
+    return organization.id if organization is not None else None
+
+
+def organization_contact_validator(key, data, errors, context):
+    """
+    A contact point links a contact of the dataset's own organisation, at most once.
+
+    Runs per entry; the entries before it are checked again so that a repeat is reported on the
+    later entry only, and an unknown earlier entry does not hide this one's problem.
+    """
+    value = data.get(key)
+    # scheming_required, which runs first, has already reported an empty entry.
+    if value is toolkit.missing or not value:
+        return
+    if not isinstance(value, str):
+        raise toolkit.Invalid(
+            _("This contact does not belong to the dataset's organisation or no longer exists.")
+        )
+    index = key[1]
+    linked = sorted(
+        (k[1], v)
+        for k, v in data.items()
+        if len(k) == 3
+        and k[0] == "contact_point"
+        and k[2] == "organization_contact"
+        and k[1] <= index
+        and isinstance(v, str)
+        and v
+    )
+    owner_org = _owner_org_id(data, context)
+    repository = OrganizationContactRepository(context["session"])
+    found = repository.contacts_to_link(contact_id for _, contact_id in linked)
+    accepted: list[str] = []
+    for entry_index, contact_id in linked:
+        try:
+            ContactPointLinks(accepted + [contact_id]).check_against(found, owner_org or "")
+        except UnknownOrganizationContact:
+            if entry_index == index:
+                raise toolkit.Invalid(
+                    _("This contact does not belong to the dataset's organisation or no longer exists.")
+                )
+            continue
+        except RepeatedContactPointLink:
+            if entry_index == index:
+                raise toolkit.Invalid(_("This contact is already selected."))
+            continue
+        accepted.append(contact_id)

@@ -1,0 +1,45 @@
+{% extends "organization/edit_base.html" %}
+
+{% block subtitle %}{{ _('Contacts') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h2 class="page-heading">{{ _('Contacts') }}</h2>
+  <p>{{ _('Datasets of the organisation link these contacts as their contact points. A contact is public only through the datasets that link it.') }}</p>
+  <p>{% link_for _('Add a contact'), named_route='organization_contacts.new', id=group_dict.name, class_='btn btn-primary', icon='plus' %}</p>
+  {% if contacts %}
+    {%- set contact_point = h.scheming_field_by_name(h.scheming_get_dataset_schema('dataset').dataset_fields, 'contact_point') -%}
+    {%- set columns = ['contact_point_type', 'fn', 'has_email', 'has_telephone', 'has_url'] -%}
+    <table class="table table-hover organization-contacts">
+      <thead>
+        <tr>
+          {%- for column in columns %}
+            <th scope="col">{{ h.scheming_language_text(h.scheming_field_by_name(contact_point.contact_fields, column).label) }}</th>
+          {%- endfor %}
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for contact in contacts %}
+          <tr class="organization-contact">
+            {%- for column in columns %}
+              {%- set column_field = h.scheming_field_by_name(contact_point.contact_fields, column) %}
+              <td data-field="{{ column }}">
+                {%- if column_field.choices and contact[column] -%}
+                  {{ h.scheming_choices_label(column_field.choices, contact[column]) }}
+                {%- else -%}
+                  {{ contact[column] or '' }}
+                {%- endif -%}
+              </td>
+            {%- endfor %}
+            <td class="text-end text-nowrap">
+              {% link_for _('Edit'), named_route='organization_contacts.edit', id=group_dict.name, contact_id=contact.id, class_='btn btn-secondary btn-sm' %}
+              {% link_for _('Delete'), named_route='organization_contacts.delete', id=group_dict.name, contact_id=contact.id, class_='btn btn-danger btn-sm' %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ _('No contacts yet. Datasets of this organisation need at least one.') }}</p>
+  {% endif %}
+{% endblock %}

@@ -7,8 +7,10 @@ import ckan.plugins.toolkit as toolkit
 import ckanext.digitraffic_core.actions.digitraffic_user_info as dui_actions
 import ckanext.digitraffic_core.actions.group as group_actions
 import ckanext.digitraffic_core.actions.organization as organization_actions
+import ckanext.digitraffic_core.actions.organization_contact as organization_contact_actions
 import ckanext.digitraffic_core.actions.package as package_actions
 import ckanext.digitraffic_core.actions.user as user_actions
+import ckanext.digitraffic_core.auth.organization_contact as organization_contact_auth
 import ckanext.digitraffic_core.auth.user as user_auth
 from ckan.lib.plugins import DefaultTranslation
 from ckanext.digitraffic_core.helpers.helpers import helpers
@@ -17,6 +19,7 @@ from ckanext.digitraffic_core.profiles.metadata_middleware import (
     add_url_validity_check_middleware,
 )
 from ckanext.digitraffic_core.search.search import before_dataset_index
+import ckanext.digitraffic_core.search.contact_point_publication as contact_point_publication
 from ckanext.digitraffic_core.vaco.cli import vaco
 from ckanext.digitraffic_core.validators.common_validators import (
     url_error_message_formatting,
@@ -35,6 +38,7 @@ from ckanext.digitraffic_core.validators.dataset_validators import (
     mobility_theme_sub_validator,
     mobility_theme_validator,
     network_coverage_validator,
+    organization_contact_validator,
     phone_number_validator,
     rights_holder_organization_validator,
     spatial_reference_validator,
@@ -62,6 +66,9 @@ from ckanext.digitraffic_core.validators.resource_validators import (
     standard_license_validator,
 )
 from ckanext.digitraffic_core.views.digitraffic_edit_view import DigitrafficEditView
+from ckanext.digitraffic_core.views.organization_contacts_view import (
+    organization_contacts as organization_contacts_blueprint,
+)
 from ckanext.digitraffic_core.views.removed_view import RemovedView
 from flask import Blueprint
 
@@ -100,6 +107,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "spatial_reference_validator": spatial_reference_validator,
             "dataset_reference_validator": dataset_reference_validator,
             "contact_point_required_validator": contact_point_required_validator,
+            "organization_contact_validator": organization_contact_validator,
             "keep_stored_extras_value": keep_stored_extras_value,
             "mobility_theme_validator": mobility_theme_validator,
             "is_referenced_by_validator": is_referenced_by_validator,
@@ -149,6 +157,12 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
     def before_dataset_index(self, data_dict):
         return before_dataset_index(data_dict)
 
+    def after_dataset_show(self, context, pkg_dict):
+        return contact_point_publication.publish_dataset(context, pkg_dict)
+
+    def after_dataset_search(self, search_results, search_params):
+        return contact_point_publication.publish_search_results(search_results)
+
     def get_actions(self):
         return {
             "user_show": dui_actions.user_show,
@@ -156,12 +170,17 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "package_create": package_actions.package_create,
             "package_update": package_actions.package_update,
             "package_patch": package_actions.package_patch,
+            "package_owner_org_update": package_actions.package_owner_org_update,
             "organization_create": organization_actions.organization_create,
             "organization_update": organization_actions.organization_update,
             "group_create": group_actions.group_create,
             "group_update": group_actions.group_update,
             "user_create": user_actions.user_create,
             "user_update": user_actions.user_update,
+            "organization_contact_list": organization_contact_actions.organization_contact_list,
+            "organization_contact_create": organization_contact_actions.organization_contact_create,
+            "organization_contact_update": organization_contact_actions.organization_contact_update,
+            "organization_contact_delete": organization_contact_actions.organization_contact_delete,
         }
 
     def get_auth_functions(self):
@@ -170,6 +189,10 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "user_update": user_auth.user_update,
             "user_list": user_auth.user_list,
             "member_list": user_auth.member_list,
+            "organization_contact_list": organization_contact_auth.organization_contact_list,
+            "organization_contact_create": organization_contact_auth.organization_contact_create,
+            "organization_contact_update": organization_contact_auth.organization_contact_update,
+            "organization_contact_delete": organization_contact_auth.organization_contact_delete,
         }
 
     def get_helpers(self):
@@ -233,4 +256,5 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             _password_routes_blueprint,
             _digitraffic_pages_blueprint,
             _digitraffic_overrides_blueprint,
+            organization_contacts_blueprint,
         ]

@@ -2,6 +2,7 @@ import json
 
 import ckan.tests.factories as factories
 import pytest
+from ckan import model
 from ckan.logic import ValidationError
 from ckan.tests import factories, helpers
 from ckan.tests.factories import Organization
@@ -12,51 +13,26 @@ from ckanext.digitraffic_core.model.intended_information_service import (
 )
 from ckanext.digitraffic_core.model.language import Language
 from ckanext.digitraffic_core.model.location import Location
-from ckanext.digitraffic_core.model.mobility_theme import MOBILITY_THEME_TREE
 from ckanext.digitraffic_core.model.network_coverage import NetworkCoverage
 from ckanext.digitraffic_core.model.transport_mode import TransportMode
+from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    contact_of,
+    dataset_fields,
+    inline_entry,
+    links,
+    organization_contact,
+)
+
+LINK_A_CONTACT = object()
 
 
-CONTACT_POINT = {
-    "contact_point_type": "http://www.w3.org/2006/vcard/ns#Organization",
-    "fn": "Foo Bar",
-    "has_email": "foo@example.com",
-}
-
-
-def create_dataset(org: Organization, contact_point=[CONTACT_POINT], **kwargs):
-    notes = {
-        "en": "English description",
-        "fi": "Suomenkielinen kuvaus",
-        "sv": "Svensk beskrivning",
-    }
-    titles = {
-        "en": "English title",
-        "fi": "Suomenkielinen nimi",
-        "sv": "Svensk titel",
-    }
-    dataset_frequency = list(Frequency.get_iris())[0]
-    dataset_mobility_theme = str(
-        [
-            main_theme
-            for main_theme, sub_themes in MOBILITY_THEME_TREE.items()
-            if len(sub_themes) > 0
-        ][0]
-    )
-    dataset_spatial = [list(Location.get_iris())[0]]
-
-    dataset = factories.Dataset(
-        owner_org=org["id"],
-        notes_translated=notes,
-        title_translated=titles,
-        frequency=dataset_frequency,
-        mobility_theme=dataset_mobility_theme,
-        spatial=dataset_spatial,
-        **({"contact_point": contact_point} if contact_point is not None else {}),
-        **kwargs,
-    )
-
-    return dataset
+def create_dataset(org: Organization, contact_point=LINK_A_CONTACT, **kwargs):
+    """
+    A dataset of `org`; by default it links one of the organisation's contacts.
+    """
+    if contact_point is LINK_A_CONTACT:
+        contact_point = links(contact_of(org))
+    return factories.Dataset(**dataset_fields(org, contact_point, **kwargs))
 
 
 @pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")
@@ -147,43 +123,6 @@ class TestDatasetValidators:
             invalid_value="trip planner",
             match_message="does not belong to",
         )
-
-    def test_phone_number_validation(self):
-        organization = factories.Organization()
-        dataset = create_dataset(organization)
-
-        dataset["contact_point"] = [{"has_telephone": "1234567"}]
-        with pytest.raises(
-            ValidationError, match="Phone number is not in a valid format"
-        ):
-            helpers.call_action("package_update", **dataset)
-
-    def test_country_validator(self):
-        organization = factories.Organization()
-        dataset = create_dataset(organization)
-
-        dataset["contact_point"] = [
-            {
-                "contact_point_type": "http://www.w3.org/2006/vcard/ns#Organization",
-                "has_email": "foo@example.com",
-                "fn": "Foo Bar",
-                "country_name": "http://publications.europa.eu/resource/authority/country/FIN",
-            }
-        ]
-        helpers.call_action("package_update", **dataset)
-
-        updated_dataset = helpers.call_action("package_show", id=dataset["id"])
-        assert updated_dataset["contact_point"][0] == {
-            "contact_point_type": "http://www.w3.org/2006/vcard/ns#Organization",
-            "country_name": "http://publications.europa.eu/resource/authority/country/FIN",
-            "has_email": "foo@example.com",
-            "fn": "Foo Bar",
-        }
-
-        dataset["contact_point"] = [{"country_name": "phrygia"}]
-
-        with pytest.raises(ValidationError, match="does not belong to"):
-            helpers.call_action("package_update", **dataset)
 
     def test_rights_holder_organization(self):
         user = factories.User()
@@ -394,6 +333,60 @@ class TestDatasetValidators:
         # dataset_3 should still have is_referenced_by
         assert dataset_1["id"] in updated_dataset_3.get("is_referenced_by", [])
 
+    def test_is_referenced_by_sent_by_a_client_is_not_stored(self):
+        organization = factories.Organization()
+        dataset_1 = create_dataset(organization)
+        dataset_2 = create_dataset(organization)
+        dataset_1["related_resource"] = [dataset_2["id"]]
+        helpers.call_action("package_update", **dataset_1)
+
+        created = create_dataset(organization, is_referenced_by=[dataset_1["id"]])
+        helpers.call_action("package_patch", id=dataset_2["id"], is_referenced_by=[created["id"]])
+
+        assert not helpers.call_action("package_show", id=created["id"]).get("is_referenced_by")
+        assert helpers.call_action("package_show", id=dataset_2["id"])["is_referenced_by"] == [dataset_1["id"]]
+
+    def test_another_organisations_claimed_reference_does_not_stop_a_save(self):
+        editor_a, editor_b = factories.User(), factories.User()
+        organization_a = factories.Organization(users=[{"name": editor_a["name"], "capacity": "editor"}])
+        organization_b = factories.Organization(users=[{"name": editor_b["name"], "capacity": "editor"}])
+        dataset_a = create_dataset(organization_a)
+        dataset_b = create_dataset(organization_b)
+
+        helpers.call_action(
+            "package_patch",
+            {"user": editor_a["name"], "ignore_auth": False},
+            id=dataset_a["id"],
+            is_referenced_by=[dataset_b["id"]],
+        )
+        helpers.call_action(
+            "package_patch",
+            {"user": editor_b["name"], "ignore_auth": False},
+            id=dataset_b["id"],
+            applicable_legislation="MMTIS",
+        )
+
+        assert helpers.call_action("package_show", id=dataset_b["id"])["applicable_legislation"] == "MMTIS"
+        assert not helpers.call_action("package_show", id=dataset_a["id"]).get("is_referenced_by")
+
+    @pytest.mark.parametrize("related_resource", [[123], [["nested"]]])
+    def test_related_resource_that_is_not_a_string_is_refused(self, related_resource):
+        organization = factories.Organization()
+        dataset = create_dataset(organization)
+
+        dataset["related_resource"] = related_resource
+        with pytest.raises(ValidationError, match="does not exist or is not a valid dataset"):
+            helpers.call_action("package_update", **dataset)
+
+    @pytest.mark.parametrize("link", [123, ["c-1"], {"id": "c-1"}])
+    def test_contact_point_link_that_is_not_a_string_is_refused(self, link):
+        organization = factories.Organization()
+        dataset = create_dataset(organization)
+
+        dataset["contact_point"] = [{"organization_contact": link}]
+        with pytest.raises(ValidationError, match="no longer exists"):
+            helpers.call_action("package_update", **dataset)
+
     def test_applicable_legislation_is_stored_and_shown(self):
         organization = factories.Organization()
         dataset = create_dataset(organization, applicable_legislation="MMTIS")
@@ -435,3 +428,128 @@ class TestDatasetValidators:
 
         shown = helpers.call_action("package_show", id=dataset["id"])
         assert "applicable_legislation" not in shown
+
+
+@pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")
+class TestContactPointLinks:
+    """
+    A dataset contact point is a link to a contact of the dataset's own organisation.
+    """
+
+    def test_dataset_linking_its_organisations_contact_shows_the_contact(self):
+        # given
+        organization = factories.Organization()
+        contact = organization_contact(organization, fn="Asiakaspalvelu", has_email="info@example.com")
+
+        # when
+        dataset = create_dataset(organization, contact_point=links(contact))
+
+        # then
+        assert helpers.call_action("package_show", id=dataset["id"])["contact_point"] == [
+            {
+                "organization_contact": contact["id"],
+                "contact_point_type": "http://www.w3.org/2006/vcard/ns#Organization",
+                "fn": "Asiakaspalvelu",
+                "has_email": "info@example.com",
+            }
+        ]
+
+    def test_contact_of_another_organisation_is_refused(self):
+        # given
+        organization, other = factories.Organization(), factories.Organization()
+        foreign = organization_contact(other)
+
+        # when / then
+        with pytest.raises(ValidationError, match="does not belong to the dataset's organisation"):
+            create_dataset(organization, contact_point=links(foreign))
+
+    def test_unknown_contact_is_refused(self):
+        # given
+        organization = factories.Organization()
+
+        # when / then
+        with pytest.raises(ValidationError, match="does not belong to the dataset's organisation"):
+            create_dataset(organization, contact_point=[{"organization_contact": "no-such-contact"}])
+
+    def test_same_contact_twice_is_refused(self):
+        # given
+        organization = factories.Organization()
+        contact = organization_contact(organization)
+
+        # when / then
+        with pytest.raises(ValidationError, match="already selected") as raised:
+            create_dataset(organization, contact_point=links(contact, contact))
+        assert len(raised.value.error_dict["contact_point"]) == 2
+
+    def test_moving_a_dataset_through_the_api_removes_the_old_organisations_contacts(self):
+        # given
+        organization, other = factories.Organization(), factories.Organization()
+        contact = organization_contact(organization)
+        dataset = create_dataset(organization, contact_point=links(contact))
+
+        # when: CKAN's own action, which does not validate the dataset
+        helpers.call_action("package_owner_org_update", id=dataset["id"], organization_id=other["id"])
+
+        # then: the link is gone, a contact of the new organisation must be picked, and the old
+        # organisation's contact no longer counts the dataset as linking it
+        shown = helpers.call_action("package_show", id=dataset["id"])
+        assert not shown.get("contact_point")
+        with pytest.raises(ValidationError, match="At least one contact point is required"):
+            helpers.call_action("package_update", **shown)
+        helpers.call_action("organization_contact_delete", id=contact["id"])
+
+    def test_changing_the_organisation_needs_a_new_pick(self):
+        # given
+        organization, other = factories.Organization(), factories.Organization()
+        dataset = create_dataset(organization)
+        organization_contact(other)
+
+        # when / then
+        with pytest.raises(ValidationError, match="does not belong to the dataset's organisation"):
+            helpers.call_action("package_update", **(dataset | {"owner_org": other["id"]}))
+
+    def test_hand_typed_contact_point_is_refused(self):
+        # given
+        organization = factories.Organization()
+
+        # when / then
+        with pytest.raises(ValidationError, match="Missing value"):
+            create_dataset(organization, contact_point=[inline_entry()])
+
+    def test_shown_dataset_saves_back_and_only_the_link_is_stored(self):
+        # given
+        editor = factories.User()
+        organization = factories.Organization(users=[{"name": editor["name"], "capacity": "editor"}])
+        dataset = create_dataset(organization)
+        context = {"user": editor["name"], "ignore_auth": False}
+        shown = helpers.call_action("package_show", context=dict(context), id=dataset["id"])
+
+        # when
+        helpers.call_action("package_update", context=dict(context), **shown)
+
+        # then: the stored extra holds the link only, no resolved vCard values
+        stored = json.loads(model.Package.get(dataset["id"]).extras["contact_point"])
+        assert stored == [{"organization_contact": shown["contact_point"][0]["organization_contact"]}]
+
+    def test_patching_another_field_keeps_the_links(self):
+        # given
+        organization = factories.Organization()
+        dataset = create_dataset(organization)
+        linked = helpers.call_action("package_show", id=dataset["id"])["contact_point"]
+
+        # when
+        helpers.call_action("package_patch", id=dataset["id"], version="2")
+
+        # then
+        assert helpers.call_action("package_show", id=dataset["id"])["contact_point"] == linked
+
+    def test_draft_dataset_links_a_contact(self):
+        # given
+        organization = factories.Organization()
+        contact = organization_contact(organization)
+
+        # when
+        dataset = create_dataset(organization, contact_point=links(contact), state="draft")
+
+        # then
+        assert helpers.call_action("package_show", id=dataset["id"])["contact_point"][0]["organization_contact"] == contact["id"]
