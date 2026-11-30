@@ -1238,7 +1238,7 @@ This restarts the CKAN application with the new schema.
 
 ## Related Documentation
 
-- [mobilityDCAT-AP v1.1.0 Specification](https://w3id.org/mobilitydcatap/mobilityDCAT-AP_v1.1.0.html)
+- [mobilityDCAT-AP v1.1.0 Specification](https://mobilitydcat-ap.github.io/mobilityDCAT-AP/releases/1.1.0/index.html)
 - [CKAN Schema Documentation](https://docs.ckan.org/en/ckan-2.9.0/maintaining/index.html)
 - [DCAT Schema Transpiler README](../dcat_schema_transpiler/README.md)
 - [Database Migration Guide](./DATABASE_MIGRATIONS.md)

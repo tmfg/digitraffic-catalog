@@ -164,13 +164,13 @@ The cardinality changes made in this catalog serve as a worked example:
 - Assessment results changed from multiple to single
 - Both examples are documented step-by-step in SCHEMA_CHANGES_CHECKLIST.md
 
-This work was completed Nov 2024 to align with mobilityDCAT-AP v1.1.0 spec.
+This work was completed Nov 2026 to align with mobilityDCAT-AP v1.1.0 spec.
 
 ---
 
 ## Related Documentation
 
-- **mobilityDCAT-AP Spec:** https://w3id.org/mobilitydcatap/mobilityDCAT-AP_v1.1.0.html
+- **mobilityDCAT-AP Spec:** https://mobilitydcat-ap.github.io/mobilityDCAT-AP/releases/1.1.0/index.html
 - **CKAN Schema:** https://docs.ckan.org/en/ckan-2.9.0/maintaining/index.html
 - **DCAT Schema Transpiler:** See `dcat_schema_transpiler/README.md`
 - **Database Migrations:** See migration files in `ext/.../migration/`

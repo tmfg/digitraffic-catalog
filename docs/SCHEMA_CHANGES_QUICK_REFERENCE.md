@@ -273,5 +273,5 @@ Before deploying:
 ## Related Files
 
 - Full checklist: [SCHEMA_CHANGES_CHECKLIST.md](./SCHEMA_CHANGES_CHECKLIST.md)
-- mobilityDCAT-AP spec: https://w3id.org/mobilitydcatap/mobilityDCAT-AP_v1.1.0.html
+- mobilityDCAT-AP spec: https://mobilitydcat-ap.github.io/mobilityDCAT-AP/releases/1.1.0/index.html
 - CKAN schema docs: https://docs.ckan.org/en/ckan-2.9.0/maintaining/index.html

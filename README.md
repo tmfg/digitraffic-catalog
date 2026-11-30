@@ -299,5 +299,5 @@ If not using an editor (such as poedit) that compiles automatically on save, you
 ## Additional Resources
 
 - **CKAN Documentation**: https://docs.ckan.org/en/latest/
-- **MobilityDCAT-AP Specification**: https://mobilitydcat-ap.github.io/mobilityDCAT-AP/releases/
+- **MobilityDCAT-AP Specification**: https://mobilitydcat-ap.github.io/mobilityDCAT-AP/releases/1.1.0/index.html
 - **Fintraffic Design System**: https://github.com/fintraffic-design
