@@ -281,15 +281,14 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
 
   async addGeoreferencingMethod(georeferencingMethod: string): Promise<void> {
     await this.georeferencingMethodField.click();
-    const georeferencingMethodOption = this.additionalInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${georeferencingMethod}$`) });
-    await georeferencingMethodOption.click();
+    // Several multiselects share option labels (e.g. "Muu"), so only look at the open dropdown
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(georeferencingMethod, { exact: true }).click();
     await this.georeferencingMethodField.click();
   }
 
   async addNetworkCoverage(networkCoverage: string): Promise<void> {
     await this.networkCoverageField.click();
-    const networkCoverageOption = this.additionalInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${networkCoverage}$`) });
-    await networkCoverageOption.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(networkCoverage, { exact: true }).click();
     await this.networkCoverageField.click();
   }
 

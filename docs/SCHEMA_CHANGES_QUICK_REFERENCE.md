@@ -129,10 +129,11 @@ if (methodText) {
 ```typescript
 async addGeoreferencingMethod(method: string): Promise<void> {
   await this.georeferencingMethodField.click();
-  const option = await this.additionalInformationGroup
-    .locator("span.label")
-    .filter({ hasText: new RegExp(`^${method}$`) });
-  await option.click();
+  // Scope to the open dropdown; group-scoped `span.label` breaks on shared labels like "Muu"
+  await this.page
+    .getByRole('listbox', { name: 'options' })
+    .getByText(method, { exact: true })
+    .click();
   await this.georeferencingMethodField.click();  // Close field
 }
 

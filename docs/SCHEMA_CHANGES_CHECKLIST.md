@@ -873,10 +873,11 @@ import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-me
 // 2. Create add method (mimics pattern of addTransportMode)
 async addGeoreferencingMethod(method: string): Promise<void> {
   await this.georeferencingMethodField.click();
-  const methodOption = await this.additionalInformationGroup
-    .locator("span.label")
-    .filter({ hasText: new RegExp(`^${method}$`) });
-  await methodOption.click();
+  // Scope to the open dropdown, NOT to the field group (see warning below)
+  await this.page
+    .getByRole('listbox', { name: 'options' })
+    .getByText(method, { exact: true })
+    .click();
   await this.georeferencingMethodField.click();  // Close field
 }
 
@@ -887,6 +888,10 @@ if (datasetInfo.optionalValues?.georeferencingMethod) {
   }
 }
 ```
+
+**⚠️ Do not locate options with `<group>.locator("span.label")`:**
+
+Several multi-select fields share option labels, most notably `Muu` (`OTHER`) in `georeferencingMethod`, `networkCoverage` and others. A group-scoped `span.label` locator also matches selected/hidden labels of sibling multi-selects in the same field group, so Playwright fails with `strict mode violation ... resolved to 2 elements`. This typically appears when a *single-select* field is converted to a multi-select (single selects render no `span.label`, so the collision was invisible before). Always scope to the open dropdown (`page.getByRole('listbox', { name: 'options' })`) and use `exact: true`. If you convert a field, check whether its option labels collide with another multi-select field.
 
 **Why these changes:**
 
