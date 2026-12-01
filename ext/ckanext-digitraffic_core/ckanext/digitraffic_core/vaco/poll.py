@@ -183,6 +183,15 @@ def _publish_conversion(
                 extra=log_fields("not_added", entry.resource_id, entry.package_id),
             )
             return PublishedConversion()
+        if _newer_conversion_published(entry):
+            log.info(
+                "Resource converted from resource %s: not added, VACO entry %s finished after "
+                "a later request whose conversion is already published",
+                entry.resource_id,
+                entry.entry_public_id,
+                extra=log_fields("not_added", entry.resource_id, entry.package_id),
+            )
+            return PublishedConversion()
         errors = dataset_errors(entry.resource_id)
         if errors:
             log.warning(
@@ -238,6 +247,22 @@ def _publish_conversion(
         )
         return PublishedConversion(error=str(e))
     return PublishedConversion(checksum=file_checksum, resource_id=resource_id)
+
+
+def _newer_conversion_published(entry: VacoEntry) -> bool:
+    """Whether a request sent after this one for the same resource has already published its
+    conversion. This request's file is then older than the one served, and must not replace it.
+    """
+    return (
+        model.Session.query(VacoEntry.id)
+        .filter(
+            VacoEntry.resource_id == entry.resource_id,
+            VacoEntry.submitted_at > entry.submitted_at,
+            VacoEntry.converted_file_checksum.isnot(None),
+        )
+        .first()
+        is not None
+    )
 
 
 def _previous_checksum(entry: VacoEntry) -> Optional[str]:

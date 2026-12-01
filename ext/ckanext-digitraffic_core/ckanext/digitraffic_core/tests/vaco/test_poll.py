@@ -243,6 +243,40 @@ class TestPoll:
         assert (second["metadata_modified"] != first["metadata_modified"]) == updated
 
     @pytest.mark.usefixtures("clean_index")
+    def test_an_older_request_finishing_late_keeps_the_newer_conversion(self):
+        source = gtfs_resource()
+        now = datetime.now(timezone.utc)
+        older_id = sent("entry-1", now - timedelta(hours=2), resource_id=source["id"])
+        sent("entry-2", now - timedelta(hours=1), resource_id=source["id"])
+        # The older request is still being converted when the newer one is published
+        newer_href = "https://vaco.example/packages/entry-2/gtfs2netex.fintraffic/result"
+        poll_all(
+            FakeVacoClient(
+                entries={
+                    "entry-1": entry("processing", {"gtfs2netex.fintraffic": "processing"}),
+                    "entry-2": entry("success", CONVERTED_TASKS),
+                },
+                links={"entry-2": {"gtfs2netex.fintraffic": {"result": {"href": newer_href}}}},
+                results={newer_href: b"newer netex zip"},
+            ),
+            FakeConvertedFiles(),
+        )
+        [published] = converted_resources(source["package_id"])
+        late_bucket = FakeConvertedFiles()
+
+        result = poll_all(converted_by_vaco("entry-1", b"older netex zip"), late_bucket)
+
+        assert (result.finished, result.failed) == (1, 0)
+        assert late_bucket.stored == []
+        [converted] = converted_resources(source["package_id"])
+        assert converted["url"] == published["url"]
+        assert converted["last_modified"] == published["last_modified"]
+        older = row(older_id)
+        assert older.complete
+        assert older.validation_status == "success"
+        assert older.converted_file_checksum is None
+
+    @pytest.mark.usefixtures("clean_index")
     def test_a_change_in_the_originals_terms_of_use_reaches_the_conversion(self):
         source = gtfs_resource()
         sent("entry-1", resource_id=source["id"])
