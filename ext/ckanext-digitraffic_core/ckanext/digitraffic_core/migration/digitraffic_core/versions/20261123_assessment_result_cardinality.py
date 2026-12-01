@@ -112,13 +112,15 @@ def upgrade():
     # 
     # NOTE: Operator precedence: - (delete) > || (concatenate)
     # So we must use (extras - 'assessment') to remove the key BEFORE concatenating
+    # CKAN's check constraint package_flat_extras allows only string values in extras, so a
+    # field the assessment does not have is left out rather than stored as null
     transform_query = text("""
         UPDATE package
         SET extras = (
-            (extras - 'assessment') || jsonb_build_object(
+            (extras - 'assessment') || jsonb_strip_nulls(jsonb_build_object(
                 'assessment_date', (((extras->>'assessment')::jsonb)->0->>'assessment_date'),
                 'assessment_result', (((extras->>'assessment')::jsonb)->0->>'assessment_result')
-            )
+            ))
         )
         WHERE extras->>'assessment' IS NOT NULL
         AND jsonb_array_length(((extras->>'assessment')::jsonb)) > 0;
