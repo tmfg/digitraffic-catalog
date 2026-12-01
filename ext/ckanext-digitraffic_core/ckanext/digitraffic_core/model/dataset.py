@@ -50,7 +50,7 @@ class DatasetInput(TypedDict):
     transport_mode: NotRequired[TransportMode]
     # Optional properties
     assessment: NotRequired[Assessment]
-    intended_information_service: NotRequired[IntendedInformationService]
+    intended_information_service: NotRequired[List[IntendedInformationService]]
     quality_annotation: QualityAnnotation
     language: NotRequired[URIRef]
     related_resource: NotRequired[List[URIRef]]
@@ -174,13 +174,13 @@ class Dataset(ClassInstance):
                 if self.assessment
                 else None
             ),
-            (
-                (
-                    MOBILITYDCATAP.intendedInformationService,
-                    self.intended_information_service,
-                )
+            *(
+                [
+                    (MOBILITYDCATAP.intendedInformationService, service)
+                    for service in self.intended_information_service
+                ]
                 if self.intended_information_service
-                else None
+                else []
             ),
             (
                 (DQV.hasQualityAnnotation, self.quality_annotation)

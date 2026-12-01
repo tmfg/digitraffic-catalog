@@ -481,9 +481,10 @@ class MobilityData:
                 **rights_holder,
                 **(
                     {
-                        "intended_information_service": IntendedInformationService(
-                            dataset_dict["intended_information_service"]
-                        )
+                        "intended_information_service": [
+                            IntendedInformationService(entry)
+                            for entry in dataset_dict["intended_information_service"]
+                        ]
                     }
                     if dataset_dict.get("intended_information_service")
                     else {}

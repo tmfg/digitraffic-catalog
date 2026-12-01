@@ -2,7 +2,7 @@ import { TZDate } from "@date-fns/tz";
 import type { Locator, Page } from "@playwright/test";
 import { labelToFrequency } from "../../src/ts/model/frequency";
 import { type GeoreferencingMethod, georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
-import { labelToIntendedInformationService } from "../../src/ts/model/intended-information-service";
+import { type IntendedInformationService, intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
 import { labelToLanguage } from "../../src/ts/model/language";
 import {
     labelToMobilityTheme,
@@ -225,7 +225,20 @@ export class DatasetPage extends BasePage {
         .filter(({ position }) => position >= 0)
         .sort((a, b) => a.position - b.position)
         .map(({ coverage }) => coverage);
-      const intendedInformationServiceValue = labelToIntendedInformationService(await getTextContent(this.intendedInformationService, 'intendedInformationService'));
+      let intendedInformationServiceText = (await getTextContent(this.intendedInformationService, 'intendedInformationService')) ?? '';
+      // Match longest labels first and blank them out, so a label that is a substring of a longer one is not matched twice
+      const intendedInformationServiceValue = (Object.entries(intendedInformationServiceLabels) as [IntendedInformationService, string][])
+        .sort(([, a], [, b]) => b.length - a.length)
+        .flatMap(([service, label]) => {
+          const position = intendedInformationServiceText.indexOf(label);
+          if (position < 0) {
+            return [];
+          }
+          intendedInformationServiceText = intendedInformationServiceText.replace(label, ' '.repeat(label.length));
+          return [{ service, position }];
+        })
+        .sort((a, b) => a.position - b.position)
+        .map(({ service }) => service);
       const urlToQualityDescriptionValue = await getTextContent(this.urlToQualityDescription, 'urlToQualityDescription');
       const spatialReferenceSystemValue = await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem');
       let intSpatialReferenceSystemValue: number | undefined = undefined;

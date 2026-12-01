@@ -4,6 +4,9 @@ from ckanext.dcat.processors import RDFSerializer
 from ckanext.digitraffic_core.model.format import Format
 from ckanext.digitraffic_core.model.frequency import Frequency
 from ckanext.digitraffic_core.model.georeferencing_method import GeoreferencingMethod
+from ckanext.digitraffic_core.model.intended_information_service import (
+    IntendedInformationService,
+)
 from ckanext.digitraffic_core.model.location import Location
 from ckanext.digitraffic_core.model.network_coverage import NetworkCoverage
 from ckanext.digitraffic_core.model.mobility_data_standard import MobilityDataStandard
@@ -380,3 +383,21 @@ class TestProfile:
                 dataset_ref, MOBILITYDCATAP.networkCoverage
             )
         } == set(coverages)
+
+    def test_intended_information_service_multiple_values(self):
+        """Intended information service is repeating (0..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        services = sorted(IntendedInformationService.get_iris())[:2]
+        dataset_dict["intended_information_service"] = services
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o)
+            for o in serializer.g.objects(
+                dataset_ref, MOBILITYDCATAP.intendedInformationService
+            )
+        } == set(services)

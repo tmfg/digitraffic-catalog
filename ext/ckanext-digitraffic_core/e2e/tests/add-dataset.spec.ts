@@ -102,7 +102,7 @@ test.describe.serial('Add new dataset', () => {
         // The dataset page lists the values in sorted order, not in the order they were selected
         networkCoverage: [NetworkCoverage.AIR_NETWORK, NetworkCoverage.MOTORWAYS],
         spatialReferenceSystem: 4326,
-        intendedInformationService: IntendedInformationService.LOCATION_SEARCH,
+        intendedInformationService: [IntendedInformationService.OTHER, IntendedInformationService.TRIP_PLANS],
         urlToQualityDescription: 'https://example.com/quality-description',
         relatedDatasets: [firstDatasetName],
         isReferencedBy: [],

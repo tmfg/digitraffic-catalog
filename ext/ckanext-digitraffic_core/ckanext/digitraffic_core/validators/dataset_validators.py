@@ -210,7 +210,10 @@ def network_coverage_validator(value: Any, context: Context):
 
 
 def intended_information_service_validator(value: Any, context: Context):
-    return vocabulary_validator(value, IntendedInformationService)
+    def validator(val, *args):
+        return vocabulary_validator(val, IntendedInformationService)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def country_validator(value: Any, context: Context):

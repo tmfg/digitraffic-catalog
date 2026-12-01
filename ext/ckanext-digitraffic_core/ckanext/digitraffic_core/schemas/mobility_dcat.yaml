@@ -3408,7 +3408,7 @@ dataset_fields:
     fi: Tietopalvelu, jonka tueksi tietoaineisto on tarkoitettu.
     sv: En informationstjänst som datainnehållet är avsett att stödja.
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -3457,7 +3457,8 @@ dataset_fields:
       en: Trip plans, auxiliary information, availability check
       fi: Reittisuunnitelmat, lisätiedot, saatavuuden tarkistus
       sv: Resplaner, hjälpinformation, kontroll av tillgänglighet
-  validators: scheming_required intended_information_service_validator
+  validators: scheming_required value_to_list intended_information_service_validator
+  output_validators: intended_information_service_validator
   necessity: optional
 - field_name: quality_description
   necessity: optional

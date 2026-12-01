@@ -119,7 +119,7 @@ class TestDatasetValidators:
     def test_intended_information_service_validator(self):
         self.vocabulary_test(
             field_name="intended_information_service",
-            valid_value=list(IntendedInformationService.get_iris())[0],
+            valid_value=sorted(IntendedInformationService.get_iris())[:2],
             invalid_value="trip planner",
             match_message="does not belong to",
         )

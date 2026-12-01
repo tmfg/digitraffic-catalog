@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
 import { networkCoverageLabels } from "../../src/ts/model/network-coverage";
+import { intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
 import { transportModeLabels } from "../../src/ts/model/transport-mode";
 import {
@@ -87,7 +88,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.georeferencingMethodField = page.locator('#field-georeferencing_method').getByRole('combobox');
     this.networkCoverageField = page.locator('#field-network_coverage').getByRole('combobox');
     this.spatialReferenceSystemField = page.getByLabel('Paikkaviittausjärjestelmä');
-    this.intendedInformationServiceField = page.getByLabel('Hyödyntävä tietopalvelu');
+    this.intendedInformationServiceField = page.locator('#field-intended_information_service').getByRole('combobox');
     this.urlToQualityDescriptionField = page.getByLabel('Julkaisijan kuvaus laadusta');
     this.relatedDatasetField = page.locator('#field-related_resource').getByRole('combobox');
     this.rightsHolderGroup = page.locator(
@@ -194,7 +195,9 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       await this.spatialReferenceSystemField.fill(datasetInfo.optionalValues.spatialReferenceSystem.toString());
     }
     if (datasetInfo.optionalValues?.intendedInformationService) {
-      await this.intendedInformationServiceField.selectOption(datasetInfo.optionalValues.intendedInformationService);
+      for (const intendedInformationService of datasetInfo.optionalValues.intendedInformationService) {
+        await this.addIntendedInformationService(intendedInformationServiceLabels[intendedInformationService]);
+      }
     }
     if (datasetInfo.optionalValues?.urlToQualityDescription) {
       await this.urlToQualityDescriptionField.fill(datasetInfo.optionalValues.urlToQualityDescription);
@@ -283,6 +286,12 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     await this.networkCoverageField.click();
     await this.page.getByRole('listbox', { name: 'options' }).getByText(networkCoverage, { exact: true }).click();
     await this.networkCoverageField.click();
+  }
+
+  async addIntendedInformationService(intendedInformationService: string): Promise<void> {
+    await this.intendedInformationServiceField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(intendedInformationService, { exact: true }).click();
+    await this.intendedInformationServiceField.click();
   }
 
   async addRegionalCoverage(location: string): Promise<void> {
