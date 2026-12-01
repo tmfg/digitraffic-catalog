@@ -893,6 +893,10 @@ if (datasetInfo.optionalValues?.georeferencingMethod) {
 
 Several multi-select fields share option labels, most notably `Muu` (`OTHER`) in `georeferencingMethod`, `networkCoverage` and others. A group-scoped `span.label` locator also matches selected/hidden labels of sibling multi-selects in the same field group, so Playwright fails with `strict mode violation ... resolved to 2 elements`. This typically appears when a *single-select* field is converted to a multi-select (single selects render no `span.label`, so the collision was invisible before). Always scope to the open dropdown (`page.getByRole('listbox', { name: 'options' })`) and use `exact: true`. If you convert a field, check whether its option labels collide with another multi-select field.
 
+**⚠️ Fixture order must match the displayed order:**
+
+The readback parser returns values in the order the dataset page shows them, which is sorted (`sorted_choices: true`), not the order they were selected in the form. `toStrictEqual` compares arrays in order, so list fixture values in the same sorted order (e.g. `[NetworkCoverage.AIR_NETWORK, NetworkCoverage.MOTORWAYS]`, not the reverse).
+
 **Why these changes:**
 
 1. **Fixture update:** Type system enforces arrays; scalar values fail type checks
