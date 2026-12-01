@@ -12,6 +12,7 @@ from ckanext.digitraffic_core.model.mobility_theme import (
     MobilityThemeSub,
 )
 from ckanext.digitraffic_core.model.rights_type import RightsType
+from ckanext.digitraffic_core.rdf.dqv import DQV
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
 from ckanext.digitraffic_core.rdf.oa import OA
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
@@ -321,6 +322,27 @@ class TestProfile:
         assert len(results) == 1
         assert isinstance(results[0], URIRef)
         assert str(results[0]) == assessment_result
+
+    def test_quality_annotation_target_uses_oa_has_target(self):
+        owner_org, dataset_dict = self._create_base_dataset()
+        quality_description = "https://example.com/quality/description"
+        dataset_dict["quality_description"] = quality_description
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+
+        annotation_refs = list(g.objects(dataset_ref, DQV.hasQualityAnnotation))
+        assert len(annotation_refs) == 1
+        annotation_ref = annotation_refs[0]
+
+        assert list(g.objects(annotation_ref, OA.hasTarget)) == [dataset_ref]
+        assert list(g.objects(annotation_ref, OA.hasBody)) == [
+            URIRef(quality_description)
+        ]
+        assert (annotation_ref, DCAT.Dataset, None) not in g
 
     def test_georeferencing_method_multiple_values(self):
         """Georeferencing method is repeating (0..n) in mobilityDCAT-AP."""
