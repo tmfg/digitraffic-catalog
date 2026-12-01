@@ -42,7 +42,7 @@ class DatasetInput(TypedDict):
     # Recommended properties
     georeferencing_methods: NotRequired[List[GeoreferencingMethod]]
     contact_points: NotRequired[List[ContactPoint]]
-    network_coverage: NotRequired[NetworkCoverage]
+    network_coverage: NotRequired[List[NetworkCoverage]]
     conforms_to: NotRequired[SpatialReference]
     rights_holders: NotRequired[List[Agent]]
     temporal: NotRequired[PeriodOfTime]
@@ -133,10 +133,13 @@ class Dataset(ClassInstance):
                 if self.contact_points
                 else []
             ),
-            (
-                (MOBILITYDCATAP.networkCoverage, self.network_coverage)
+            *(
+                [
+                    (MOBILITYDCATAP.networkCoverage, coverage)
+                    for coverage in self.network_coverage
+                ]
                 if self.network_coverage
-                else None
+                else []
             ),
             (
                 (DCTERMS.conformsTo, self.conforms_to)

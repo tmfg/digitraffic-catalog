@@ -443,9 +443,10 @@ class MobilityData:
                 ),
                 **(
                     {
-                        "network_coverage": NetworkCoverage(
-                            dataset_dict["network_coverage"]
-                        )
+                        "network_coverage": [
+                            NetworkCoverage(entry)
+                            for entry in dataset_dict["network_coverage"]
+                        ]
                     }
                     if dataset_dict.get("network_coverage")
                     else {}

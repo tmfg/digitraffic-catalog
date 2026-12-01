@@ -99,7 +99,8 @@ test.describe.serial('Add new dataset', () => {
         },
         language: Language.ENG,
         georeferencingMethod: [GeoreferencingMethod.GEOCOORDINATES, GeoreferencingMethod.OTHER],
-        networkCoverage: NetworkCoverage.MOTORWAYS,
+        // The dataset page lists the values in sorted order, not in the order they were selected
+        networkCoverage: [NetworkCoverage.AIR_NETWORK, NetworkCoverage.MOTORWAYS],
         spatialReferenceSystem: 4326,
         intendedInformationService: IntendedInformationService.LOCATION_SEARCH,
         urlToQualityDescription: 'https://example.com/quality-description',

@@ -62,6 +62,8 @@ See: [SCHEMA_CHANGES_CHECKLIST.md § CRITICAL: Scheming stores repeating fields 
 | 9 | **DB Migration** | `migration/.../versions/<revision>_<slug>.py` (generate with `ckan generate migration -p digitraffic_core -m '...'`) | ✏️ **EDIT**: Transform existing data between formats (SQL data changes). **Never DDL on CKAN tables** |
 | 10 | **Tests** | Test files | ✏️ **EDIT**: Update assertions |
 
+> **Layer 9 (DB migration):** create the file with `ckan generate migration -p digitraffic_core -m '...'` first. Never create it by hand or copy an existing migration, and keep the generated `revision`/`down_revision`. See [DATABASE_MIGRATIONS.md](./DATABASE_MIGRATIONS.md).
+
 **Key:** ✏️ = Manual edits required | 🔄 = Auto-generated (don't edit directly)
 
 ---
@@ -127,10 +129,11 @@ if (methodText) {
 ```typescript
 async addGeoreferencingMethod(method: string): Promise<void> {
   await this.georeferencingMethodField.click();
-  const option = await this.additionalInformationGroup
-    .locator("span.label")
-    .filter({ hasText: new RegExp(`^${method}$`) });
-  await option.click();
+  // Scope to the open dropdown; group-scoped `span.label` breaks on shared labels like "Muu"
+  await this.page
+    .getByRole('listbox', { name: 'options' })
+    .getByText(method, { exact: true })
+    .click();
   await this.georeferencingMethodField.click();  // Close field
 }
 
@@ -271,5 +274,5 @@ Before deploying:
 ## Related Files
 
 - Full checklist: [SCHEMA_CHANGES_CHECKLIST.md](./SCHEMA_CHANGES_CHECKLIST.md)
-- mobilityDCAT-AP spec: https://w3id.org/mobilitydcatap/mobilityDCAT-AP_v1.1.0.html
+- mobilityDCAT-AP spec: https://mobilitydcat-ap.github.io/mobilityDCAT-AP/releases/1.1.0/index.html
 - CKAN schema docs: https://docs.ckan.org/en/ckan-2.9.0/maintaining/index.html

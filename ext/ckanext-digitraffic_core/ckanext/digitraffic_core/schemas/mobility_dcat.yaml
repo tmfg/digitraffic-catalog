@@ -3312,7 +3312,7 @@ dataset_fields:
     fi: Liikenneverkon osa, jonka tietoaineisto kattaa.
     sv: Den del av transportnätet som omfattas av det levererade innehållet.
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -3376,7 +3376,8 @@ dataset_fields:
       en: Waterways
       fi: Vesiväylät
       sv: Vattenvägar
-  validators: scheming_required network_coverage_validator
+  validators: scheming_required value_to_list network_coverage_validator
+  output_validators: network_coverage_validator
   necessity: recommended
 - field_name: conforms_to
   label:

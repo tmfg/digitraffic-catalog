@@ -203,7 +203,10 @@ def georeferencing_method_validator(value: Any, context: Context):
 
 
 def network_coverage_validator(value: Any, context: Context):
-    return vocabulary_validator(value, NetworkCoverage)
+    def validator(val, *args):
+        return vocabulary_validator(val, NetworkCoverage)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def intended_information_service_validator(value: Any, context: Context):

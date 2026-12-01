@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
+import { networkCoverageLabels } from "../../src/ts/model/network-coverage";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
 import { transportModeLabels } from "../../src/ts/model/transport-mode";
 import {
@@ -84,7 +85,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.assessmentResultField = page.getByLabel('Arvion tulos');
     this.languageField = page.getByLabel('Kieli');
     this.georeferencingMethodField = page.locator('#field-georeferencing_method').getByRole('combobox');
-    this.networkCoverageField = page.getByLabel('Liikenneverkko');
+    this.networkCoverageField = page.locator('#field-network_coverage').getByRole('combobox');
     this.spatialReferenceSystemField = page.getByLabel('Paikkaviittausjärjestelmä');
     this.intendedInformationServiceField = page.getByLabel('Hyödyntävä tietopalvelu');
     this.urlToQualityDescriptionField = page.getByLabel('Julkaisijan kuvaus laadusta');
@@ -185,7 +186,9 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       }
     }
     if (datasetInfo.optionalValues?.networkCoverage) {
-      await this.networkCoverageField.selectOption(datasetInfo.optionalValues.networkCoverage);
+      for (const networkCoverage of datasetInfo.optionalValues.networkCoverage) {
+        await this.addNetworkCoverage(networkCoverageLabels[networkCoverage]);
+      }
     }
     if (datasetInfo.optionalValues?.spatialReferenceSystem) {
       await this.spatialReferenceSystemField.fill(datasetInfo.optionalValues.spatialReferenceSystem.toString());
@@ -271,9 +274,15 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
 
   async addGeoreferencingMethod(georeferencingMethod: string): Promise<void> {
     await this.georeferencingMethodField.click();
-    const georeferencingMethodOption = this.additionalInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${georeferencingMethod}$`) });
-    await georeferencingMethodOption.click();
+    // Several multiselects share option labels (e.g. "Muu"), so only look at the open dropdown
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(georeferencingMethod, { exact: true }).click();
     await this.georeferencingMethodField.click();
+  }
+
+  async addNetworkCoverage(networkCoverage: string): Promise<void> {
+    await this.networkCoverageField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(networkCoverage, { exact: true }).click();
+    await this.networkCoverageField.click();
   }
 
   async addRegionalCoverage(location: string): Promise<void> {
