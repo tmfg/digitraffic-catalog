@@ -4,6 +4,7 @@ from ckan.tests import factories
 from ckanext.digitraffic_core.model.rights_type import RightsType
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    INDIVIDUAL_TYPE,
     links,
     organization_contact,
 )
@@ -66,6 +67,7 @@ class TestSubmit:
         metadata = {
             "caller": "FINAP",
             "operator-name": organization["title"],
+            "contact-email": "info@example.com",
         }
         assert client.payloads == [
             {
@@ -130,6 +132,26 @@ class TestSubmit:
             "first@example.com",
             "second@example.com",
         ]
+
+    def test_sends_the_organisations_first_contact_by_name_as_contact_email(self):
+        organization = factories.Organization(ytunnus="9000001-1")
+        linked = organization_contact(organization, fn="Liikennedata", has_email="data@example.com")
+        organization_contact(
+            organization,
+            fn="avoin data",
+            has_email="person@example.com",
+            contact_point_type=INDIVIDUAL_TYPE,
+        )
+        create_dataset(
+            organization,
+            contact_point=links(linked),
+            resources=[resource("https://feed.example/gtfs.zip", "gtfs", "GTFS")],
+        )
+        client = FakeVacoClient()
+
+        submit_all(client)
+
+        assert client.payloads[0]["metadata"]["contact-email"] == "person@example.com"
 
     def test_leaves_out_private_datasets(self):
         organization = factories.Organization(ytunnus="9000001-1")

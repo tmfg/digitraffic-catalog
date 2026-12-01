@@ -8,6 +8,9 @@ import requests
 from ckan import model
 from ckan.plugins import toolkit
 from ckanext.digitraffic_core.identifiers.ytunnus import Ytunnus
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+    OrganizationContactRepository,
+)
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.resources import (
@@ -57,6 +60,7 @@ def build_payload(
     format: str,
     business_id: str,
     operator_name: str,
+    contact_email: Optional[str] = None,
 ) -> dict[str, Any]:
     dataset_label = _id_with_name(package["id"], package.get("title_translated"))
     resource_label = _id_with_name(resource["id"], resource.get("name_translated"))
@@ -69,11 +73,12 @@ def build_payload(
         "validations": [{"name": VALIDATION_RULES[format]}],
         "context": resource["id"],
         # VACO adds a company it does not know yet only when the caller is FINAP.
-        # No contact-email: VACO stores it as the company's address, and the catalog has
-        # no organisation-level email yet.
         "metadata": {"caller": "FINAP", "operator-name": operator_name},
         "notifications": _contact_emails(package),
     }
+    # VACO keeps this as the company's contact address only if the company has none yet
+    if contact_email:
+        payload["metadata"]["contact-email"] = contact_email
     # A distribution made by converting is validated, but not converted back again
     if format in CONVERSIONS and not resource.get("converted_from"):
         payload["conversions"] = [CONVERSIONS[format]]
@@ -162,10 +167,24 @@ def submit_resource(
             package["owner_org"],
         )
         return SubmitOutcome.NO_YTUNNUS
-    payload = build_payload(package, resource, format, business_id, organization.title)
+    payload = build_payload(
+        package,
+        resource,
+        format,
+        business_id,
+        organization.title,
+        _organization_email(organization.id),
+    )
     if _submit(client, package, resource, payload):
         return SubmitOutcome.SENT
     return SubmitOutcome.FAILED
+
+
+def _organization_email(organization_id: str) -> Optional[str]:
+    """The email of the organisation's first contact, in the order its Contacts page lists them,
+    or None when it has no contacts."""
+    contacts = OrganizationContactRepository(model.Session).contacts_of(organization_id)
+    return contacts[0].email if contacts else None
 
 
 def _site_context() -> dict[str, Any]:
