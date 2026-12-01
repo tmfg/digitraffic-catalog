@@ -1,11 +1,12 @@
+import logging
+import uuid
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Optional
+
+import ckan.plugins.toolkit as toolkit
 from ckan import authz, model
 from ckan.lib import search
 from ckan.types import ActionResult, Context, DataDict, Schema
-import ckan.plugins.toolkit as toolkit
-import uuid
-import logging
 from ckanext.digitraffic_core.actions.dataset import (
     handle_related_resource_upsert,
     keep_stored_is_referenced_by,
@@ -13,8 +14,12 @@ from ckanext.digitraffic_core.actions.dataset import (
     stored_package,
 )
 from ckanext.digitraffic_core.actions.package_transaction import PackageTransaction
-from ckanext.digitraffic_core.organization_contacts.contact_point_entries import ContactPointEntries
-from ckanext.digitraffic_core.orm_model.dataset_contact_point_dao import DatasetContactPointDao
+from ckanext.digitraffic_core.organization_contacts.contact_point_entries import (
+    ContactPointEntries,
+)
+from ckanext.digitraffic_core.orm_model.dataset_contact_point_dao import (
+    DatasetContactPointDao,
+)
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
@@ -22,8 +27,6 @@ from ckanext.digitraffic_core.vaco.converted_resources import (
     conversion_standard,
     log_fields,
 )
-
-
 
 log = logging.getLogger(__name__)
 
@@ -49,38 +52,49 @@ def _contact_points_as_links(data_dict: DataDict) -> None:
         ]
 
 
-def _with_converted_resources(context: Context, data_dict: DataDict) -> list:
+def _keep_stored_conversions(
+    context: Context, package_id: Optional[str], submitted_resources: list
+) -> list:
     """
-    The resources to store in a dataset save, with the VACO-converted resources protected.
+    The resources to save for a dataset: `submitted_resources`, the list sent in this save, with
+    every distribution the VACO poll job converted put back as it is stored.
 
-    A dataset save (package_update, and package_revise which calls it) replaces the dataset's
-    whole list of resources, and CKAN checks only that the user may update the dataset, not the
-    per-resource permissions. An editor could otherwise delete a converted resource by leaving it
-    out of the list, or change it by sending a changed copy. So unless the save is made by a
-    sysadmin or the VACO poll job, each converted resource is stored as it already is: its stored
-    version replaces the one in the list, or is added if the list leaves it out.
+    Saving a dataset (package_update, and package_revise which calls it) replaces its whole list
+    of resources, and CKAN checks only that the user may edit the dataset, not each resource. An
+    editor could otherwise delete a converted distribution by leaving it out of the list, or
+    change it by sending an edited copy. A sysadmin or the poll job (ignore_auth) may change
+    them, so their list is saved as sent. So is the list of a dataset not stored yet, which has
+    no converted distributions.
     """
-    resources = data_dict["resources"]
     if context.get("ignore_auth") or authz.is_sysadmin(context.get("user")):
-        return resources
-    package_id = data_dict.get("id")
+        return submitted_resources
     if not package_id:
-        return resources
+        return submitted_resources
     try:
-        stored = toolkit.get_action("package_show")(
+        stored_dataset = toolkit.get_action("package_show")(
             {"ignore_auth": True, "use_cache": False}, {"id": package_id}
         )
     except toolkit.ObjectNotFound:
-        return resources
-    converted = {
+        return submitted_resources
+    stored_conversions = {
         resource["id"]: resource
-        for resource in stored.get("resources", [])
+        for resource in stored_dataset.get("resources", [])
         if resource.get("converted_from")
     }
-    if not converted:
-        return resources
-    kept = [converted.pop(resource.get("id"), resource) for resource in resources or []]
-    return kept + list(converted.values())
+    if not stored_conversions:
+        return submitted_resources
+    # Every copy of a converted distribution in the submitted list is replaced with its stored
+    # version, not only the first; those the list left out are added back at the end
+    resources_to_save = [
+        stored_conversions.get(resource.get("id"), resource)
+        for resource in submitted_resources or []
+    ]
+    submitted_ids = {resource.get("id") for resource in resources_to_save}
+    return resources_to_save + [
+        conversion
+        for conversion_id, conversion in stored_conversions.items()
+        if conversion_id not in submitted_ids
+    ]
 
 
 @dataclass(frozen=True)
@@ -91,29 +105,29 @@ class _DroppedConversion:
 
 
 def _drop_outdated_conversions(
-    package_id: str, resources: list
+    package_id: Optional[str], resources_to_save: list
 ) -> tuple[list, list[_DroppedConversion]]:
     """
-    Removes from `resources`, the dataset's new list of resources about to be saved, every
-    conversion the VACO poll job made whose original is no longer in that list, or is no longer
-    converted to the conversion's standard: its format changed to one that is not converted, or
-    between GTFS and NeTEx. Returns the remaining list and the conversions removed.
+    Removes from `resources_to_save`, the dataset's new list of resources, every conversion the
+    VACO poll job made whose original is no longer in that list, or is no longer converted to
+    the conversion's standard: its format changed to one that is not converted, or between GTFS
+    and NeTEx. Returns the remaining list and the conversions removed.
 
     CKAN deletes or edits a resource by saving its dataset with the changed list, so this deletes
     the conversions in the same save. After a switch between GTFS and NeTEx, the next conversion
     adds a new one.
     """
-    package = model.Package.get(package_id) if package_id else None
-    if package is None:
-        return resources, []
-    new_list_by_id = {resource.get("id"): resource for resource in resources}
+    stored_package_model = model.Package.get(package_id) if package_id else None
+    if stored_package_model is None:
+        return resources_to_save, []
+    to_save_by_id = {resource.get("id"): resource for resource in resources_to_save}
 
     dropped = []
-    for stored_resource in package.resources:
+    for stored_resource in stored_package_model.resources:
         original_id = stored_resource.extras.get("converted_from")
         if not original_id:
             continue
-        original = new_list_by_id.get(original_id)
+        original = to_save_by_id.get(original_id)
         converted_standard = stored_resource.extras.get("mobility_data_standard")
         if original is None:
             reason = "its original was deleted"
@@ -125,11 +139,15 @@ def _drop_outdated_conversions(
 
     dropped_ids = {conversion.conversion_id for conversion in dropped}
     return [
-        resource for resource in resources if resource.get("id") not in dropped_ids
+        resource
+        for resource in resources_to_save
+        if resource.get("id") not in dropped_ids
     ], dropped
 
 
-def _log_deleted_conversions(package_id: str, dropped: list[_DroppedConversion]) -> None:
+def _log_deleted_conversions(
+    package_id: str, dropped: list[_DroppedConversion]
+) -> None:
     for conversion in dropped:
         log.info(
             "Resource %s converted from resource %s in dataset %s: deleted, %s",
@@ -146,8 +164,7 @@ def package_update(
     original_action: Callable, context: Context, data_dict: DataDict
 ) -> ActionResult.PackageUpdate:
     # prevent user from updating 'name' (in practice the url) of package
-    if (context.get("create_in_process") != _CREATE_KEY_VALUE and
-        "name" in data_dict):
+    if context.get("create_in_process") != _CREATE_KEY_VALUE and "name" in data_dict:
         del data_dict["name"]
     _contact_points_as_links(data_dict)
     stored = stored_package(data_dict.get("id"))
@@ -159,18 +176,24 @@ def package_update(
         previous_related_resources = set(stored_ids(stored, "related_resource"))
     dropped: list[_DroppedConversion] = []
     if "resources" in data_dict:
-        resources = _with_converted_resources(context, data_dict)
+        resources_to_save = _keep_stored_conversions(
+            context, data_dict.get("id"), data_dict["resources"]
+        )
         data_dict["resources"], dropped = _drop_outdated_conversions(
-            data_dict.get("id"), resources
+            data_dict.get("id"), resources_to_save
         )
     transaction = PackageTransaction(context)
     try:
         package_id = transaction.call(original_action, data_dict)
         saved_data = toolkit.get_action("package_show")(
-            {"user": context.get("user"), "ignore_auth": True, "use_cache": False}, {"id": package_id}
+            {"user": context.get("user"), "ignore_auth": True, "use_cache": False},
+            {"id": package_id},
         )
         handle_related_resource_upsert(
-            package_id, saved_data.get("related_resource", []), previous_related_resources, context
+            package_id,
+            saved_data.get("related_resource", []),
+            previous_related_resources,
+            context,
         )
         result = transaction.complete(package_id)
     except Exception as e:
@@ -186,8 +209,7 @@ def package_patch(
     original_action: Callable, context: Context, data_dict: DataDict
 ) -> ActionResult.PackagePatch:
     # prevent user from updating 'name' (in practice the url) of package
-    if (context.get("create_in_process") != _CREATE_KEY_VALUE and
-        "name" in data_dict):
+    if context.get("create_in_process") != _CREATE_KEY_VALUE and "name" in data_dict:
         del data_dict["name"]
     transaction = PackageTransaction(context)
     try:
@@ -216,7 +238,11 @@ def package_owner_org_update(
         return result
     repository = OrganizationContactRepository(context["session"])
     entries = ContactPointEntries.from_extras(package.extras)
-    own = set(entries.links().belonging_to(repository.contacts_by_id(entries.contact_ids), package.owner_org))
+    own = set(
+        entries.links().belonging_to(
+            repository.contacts_by_id(entries.contact_ids), package.owner_org
+        )
+    )
     kept = entries.keeping(own)
     if kept == entries:
         return result
@@ -260,10 +286,9 @@ def package_create(
     try:
         package_id = transaction.call(original_action, data_dict)
         context[_CREATED_DATASET_KEY] = package_id
-        toolkit.get_action('package_patch')(context, {
-            "id": package_id,
-            "name": package_id
-        })
+        toolkit.get_action("package_patch")(
+            context, {"id": package_id, "name": package_id}
+        )
         return transaction.complete(package_id)
     except Exception as e:
         log.error("Error during package creation: %s", e)

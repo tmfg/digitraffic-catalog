@@ -74,6 +74,24 @@ class TestConvertedResource:
         shown = helpers.call_action("package_show", id=package_id)
         assert shown["notes_translated"]["en"] == "Changed"
 
+    def test_a_second_copy_in_a_dataset_save_cannot_change_it(self, editor_and_dataset):
+        editor, package_id, _, converted_id = editor_and_dataset
+        package = helpers.call_action("package_show", id=package_id)
+        converted = next(r for r in package["resources"] if r["id"] == converted_id)
+        edited_copy = {**converted, "url": "https://attacker.example/a.zip"}
+
+        as_user(
+            editor,
+            "package_update",
+            **{**package, "resources": package["resources"] + [edited_copy]},
+        )
+
+        assert all(
+            r["url"] == converted["url"]
+            for r in resources_of(package_id)
+            if r["id"] == converted_id
+        )
+
     def test_saving_the_dataset_edit_form_keeps_the_conversion(
         self, editor_and_dataset
     ):
