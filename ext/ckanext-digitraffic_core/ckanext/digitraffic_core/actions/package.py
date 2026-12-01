@@ -187,7 +187,8 @@ def package_update(
     else:
         previous_related_resources = set(stored_ids(stored, "related_resource"))
     dropped: list[_DroppedConversion] = []
-    # A save that leaves out `private` keeps the stored value
+    # When the saved data has no `private` field, CKAN keeps the dataset's stored visibility
+    # (its schema ignores a missing value), so read it from the stored dataset
     dataset_private = (
         toolkit.asbool(data_dict["private"])
         if "private" in data_dict
