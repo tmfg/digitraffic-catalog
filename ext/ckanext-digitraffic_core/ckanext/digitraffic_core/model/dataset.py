@@ -40,7 +40,7 @@ class DatasetInput(TypedDict):
     title: Literal
     publisher: Agent
     # Recommended properties
-    georeferencing_method: NotRequired[GeoreferencingMethod]
+    georeferencing_methods: NotRequired[List[GeoreferencingMethod]]
     contact_points: NotRequired[List[ContactPoint]]
     network_coverage: NotRequired[NetworkCoverage]
     conforms_to: NotRequired[SpatialReference]
@@ -49,7 +49,7 @@ class DatasetInput(TypedDict):
     theme: NotRequired[Theme]
     transport_mode: NotRequired[TransportMode]
     # Optional properties
-    assessments: List[Assessment]
+    assessment: NotRequired[Assessment]
     intended_information_service: NotRequired[IntendedInformationService]
     quality_annotation: QualityAnnotation
     language: NotRequired[URIRef]
@@ -75,7 +75,7 @@ class Dataset(ClassInstance):
         self.title = input["title"]
         self.publisher = input["publisher"]
         # Recommended properties
-        self.georeferencing_method = input.get("georeferencing_method")
+        self.georeferencing_methods = input.get("georeferencing_methods")
         self.contact_points = input.get("contact_points")
         self.network_coverage = input.get("network_coverage")
         self.conforms_to = input.get("conforms_to")
@@ -84,7 +84,7 @@ class Dataset(ClassInstance):
         self.theme = input.get("theme")
         self.transport_mode = input.get("transport_mode")
         # Optional properties
-        self.assessments = input.get("assessments")
+        self.assessment = input.get("assessment")
         self.intended_information_service = input.get("intended_information_service")
         self.quality_annotation = input.get("quality_annotation")
         self.language = input.get("language")
@@ -117,10 +117,13 @@ class Dataset(ClassInstance):
             (DCTERMS.title, self.title),
             (DCTERMS.publisher, self.publisher),
             *[(DCAT.distribution, dist) for dist in self.distribution],
-            (
-                (MOBILITYDCATAP.georeferencingMethod, self.georeferencing_method)
-                if self.georeferencing_method
-                else None
+            *(
+                [
+                    (MOBILITYDCATAP.georeferencingMethod, method)
+                    for method in self.georeferencing_methods
+                ]
+                if self.georeferencing_methods
+                else []
             ),
             *(
                 [
@@ -163,13 +166,10 @@ class Dataset(ClassInstance):
                 if self.rights_holders
                 else []
             ),
-            *(
-                [
-                    (MOBILITYDCATAP.assessmentResult, assessment)
-                    for assessment in self.assessments
-                ]
-                if self.assessments
-                else []
+            (
+                (MOBILITYDCATAP.assessmentResult, self.assessment)
+                if self.assessment
+                else None
             ),
             (
                 (

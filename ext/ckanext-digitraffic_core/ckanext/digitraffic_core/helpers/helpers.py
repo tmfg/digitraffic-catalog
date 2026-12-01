@@ -1,6 +1,6 @@
 import json
 import pprint
-from typing import Any, Union, cast
+from typing import Any, Optional, Union, cast
 
 import ckan.model as model
 from ckan.common import config, current_user
@@ -8,7 +8,11 @@ from ckan.lib.helpers import get_translated
 from ckan.logic import NotAuthorized, NotFound, check_access, get_action
 from ckan.plugins import toolkit
 from ckan.types import Context
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+    OrganizationContactRepository,
+)
 from ckanext.digitraffic_core.vaco.display import vaco_validation
+import sqlalchemy as sa
 
 
 def print_field_and_data(field_name: str, data: dict):
@@ -123,6 +127,46 @@ def get_site_title():
     return titles.get(lang, config.get("ckan.site_title", "CKAN"))
 
 
+def organization_contact_choices(owner_org: Optional[str]) -> dict[str, Any]:
+    """
+    The dataset form's contact picker: the contacts of the dataset's organisation and the
+    contacts page of every organisation the user manages.
+
+    Without an `owner_org` yet, the organisation is the one the form preselects: the first the
+    user may create datasets in.
+    """
+    organizations = toolkit.h.organizations_available("create_dataset")
+    available = {organization["id"]: organization["name"] for organization in organizations}
+    organization_id = owner_org or next(iter(available), None)
+    repository = OrganizationContactRepository(model.Session)
+    contacts = repository.contacts_of(organization_id) if organization_id in available else []
+    titles = repository.affiliation_titles(contacts)
+    return {
+        "organization_id": organization_id or "",
+        "contacts": [
+            {"id": contact.id, "label": contact.as_choice_label(titles.get(contact.affiliation_id or ""))}
+            for contact in contacts
+        ],
+        "contacts_urls": {
+            available_id: toolkit.url_for("organization_contacts.index", id=name)
+            for available_id, name in available.items()
+            if toolkit.h.check_access("organization_contact_create", {"organization_id": available_id})
+        },
+    }
+
+
+def affiliation_choices() -> list[dict[str, str]]:
+    """
+    The organisations a person contact's affiliation may be: every active organisation, by title.
+    """
+    organizations = (
+        model.Session.query(model.Group.id, model.Group.title, model.Group.name)
+        .filter(model.Group.is_organization.is_(True), model.Group.state == "active")
+        .order_by(sa.func.lower(model.Group.title), model.Group.name)
+    )
+    return [{"value": id, "label": title or name} for id, title, name in organizations]
+
+
 helpers = {
     "print_field_and_data": print_field_and_data,
     "get_datasets_as_form_choices": get_datasets_as_form_choices,
@@ -132,5 +176,7 @@ helpers = {
     "dataset_display_name": dataset_display_name,
     "get_organization_dataset_counts": get_organization_dataset_counts,
     "get_site_title": get_site_title,
+    "organization_contact_choices": organization_contact_choices,
+    "affiliation_choices": affiliation_choices,
     "vaco_validation": vaco_validation,
 }

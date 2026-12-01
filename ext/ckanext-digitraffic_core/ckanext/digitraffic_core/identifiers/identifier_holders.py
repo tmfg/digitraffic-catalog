@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import ClassVar, Optional
 
 from ckan import model
+from ckan.types import AlchemySession
 from sqlalchemy import or_, text
 
 from ckanext.digitraffic_core.identifiers.organization_identifiers import (
@@ -16,6 +17,9 @@ class IdentifierHolders:
     """The identifiers stored on active organisations, queried through CKAN's model."""
 
     LOCK_NAME: ClassVar[str] = "ckanext.digitraffic_core.organization_identifiers"
+
+    def __init__(self, session: AlchemySession):
+        self._session = session
 
     def find_other_holder(
         self, identifiers: OrganizationIdentifiers, excluding_group_id: Optional[str]
@@ -30,7 +34,7 @@ class IdentifierHolders:
         self._lock_until_transaction_ends()
         collisions = [model.Group.extras[key].astext == value for key, value in entity_keys]
         query = (
-            model.Session.query(model.Group.id)
+            self._session.query(model.Group.id)
             .filter(model.Group.is_organization.is_(True))
             .filter(model.Group.state == "active")
             .filter(or_(*collisions))
@@ -46,7 +50,7 @@ class IdentifierHolders:
         CKAN validates and saves an organisation in one transaction, so a concurrent write of the same
         identifier waits here until the first one has committed, then sees it. One lock for all identifiers
         keeps the lock order fixed, so two writes cannot deadlock; organisation writes are rare."""
-        model.Session.execute(
+        self._session.execute(
             text("SELECT pg_advisory_xact_lock(hashtextextended(:name, 0))"),
             {"name": self.LOCK_NAME},
         )

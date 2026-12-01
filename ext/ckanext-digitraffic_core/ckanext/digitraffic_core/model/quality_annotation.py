@@ -6,7 +6,7 @@ from ckanext.digitraffic_core.model.class_instance import ClassInstance
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
 from ckanext.digitraffic_core.rdf.oa import OA
 from ckanext.digitraffic_core.rdf.dqv import DQV
-from rdflib import DCAT, URIRef, Literal, RDF
+from rdflib import URIRef, RDF
 
 
 class QualityAnnotationInput(TypedDict):
@@ -27,5 +27,5 @@ class QualityAnnotation(ClassInstance):
         return [
             (RDF.type, self.type),
             (OA.hasBody, self.quality_annotation_resource),
-            (DCAT.Dataset, self.quality_annotation_target),
+            (OA.hasTarget, self.quality_annotation_target),
         ]

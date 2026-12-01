@@ -1,12 +1,23 @@
 from dataclasses import dataclass
 from typing import Callable
 from ckan import authz, model
+from ckan.lib import search
 from ckan.types import ActionResult, Context, DataDict, Schema
 import ckan.plugins.toolkit as toolkit
 import uuid
 import logging
-from ckanext.digitraffic_core.actions.dataset import handle_related_resource_upsert
+from ckanext.digitraffic_core.actions.dataset import (
+    handle_related_resource_upsert,
+    keep_stored_is_referenced_by,
+    stored_ids,
+    stored_package,
+)
 from ckanext.digitraffic_core.actions.package_transaction import PackageTransaction
+from ckanext.digitraffic_core.organization_contacts.contact_point_entries import ContactPointEntries
+from ckanext.digitraffic_core.orm_model.dataset_contact_point_dao import DatasetContactPointDao
+from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
+    OrganizationContactRepository,
+)
 from ckanext.digitraffic_core.vaco.converted_resources import (
     conversion_standard,
     log_fields,
@@ -17,6 +28,25 @@ from ckanext.digitraffic_core.vaco.converted_resources import (
 log = logging.getLogger(__name__)
 
 _CREATE_KEY_VALUE = str(uuid.uuid4())
+# The id of the dataset package_create has just inserted, while it renames it.
+_CREATED_DATASET_KEY = "digitraffic_core_created_dataset"
+
+
+def _contact_points_as_links(data_dict: DataDict) -> None:
+    """
+    Keep only the organisation-contact link of each contact point an API client sends.
+
+    `package_show` returns resolved vCard keys next to the link; a client posting that back must
+    not store them. An entry without a link, such as a hand-typed contact, becomes an empty link
+    so that it is reported as a missing value.
+    """
+    entries = data_dict.get("contact_point")
+    if isinstance(entries, list):
+        data_dict["contact_point"] = [
+            {"organization_contact": entry.get("organization_contact") or ""}
+            for entry in entries
+            if isinstance(entry, dict)
+        ]
 
 
 def _with_converted_resources(context: Context, data_dict: DataDict) -> list:
@@ -119,6 +149,14 @@ def package_update(
     if (context.get("create_in_process") != _CREATE_KEY_VALUE and
         "name" in data_dict):
         del data_dict["name"]
+    _contact_points_as_links(data_dict)
+    stored = stored_package(data_dict.get("id"))
+    keep_stored_is_referenced_by(context, data_dict, stored)
+    # A dataset being created had no references; its stored ones are those it is created with.
+    if stored is None or context.get(_CREATED_DATASET_KEY) == stored.id:
+        previous_related_resources = set()
+    else:
+        previous_related_resources = set(stored_ids(stored, "related_resource"))
     dropped: list[_DroppedConversion] = []
     if "resources" in data_dict:
         resources = _with_converted_resources(context, data_dict)
@@ -131,7 +169,9 @@ def package_update(
         saved_data = toolkit.get_action("package_show")(
             {"user": context.get("user"), "ignore_auth": True, "use_cache": False}, {"id": package_id}
         )
-        handle_related_resource_upsert(package_id, saved_data.get("related_resource", []), context)
+        handle_related_resource_upsert(
+            package_id, saved_data.get("related_resource", []), previous_related_resources, context
+        )
         result = transaction.complete(package_id)
     except Exception as e:
         log.error("Error during package update: %s", e)
@@ -160,6 +200,40 @@ def package_patch(
 
 
 @toolkit.chained_action
+def package_owner_org_update(
+    original_action: Callable, context: Context, data_dict: DataDict
+) -> ActionResult.PackageOwnerOrgUpdate:
+    """
+    Moving a dataset to another organisation removes its links to the old organisation's contacts:
+    the dataset's next save then requires a contact of its new organisation.
+
+    `package_update` calls this action after saving validated links (with `defer_commit`); on its
+    own (API) the action is not validated, so the links are cleaned here, committed and re-indexed.
+    """
+    result = original_action(context, data_dict)
+    package = model.Package.get(data_dict.get("id", ""))
+    if package is None:
+        return result
+    repository = OrganizationContactRepository(context["session"])
+    entries = ContactPointEntries.from_extras(package.extras)
+    own = set(entries.links().belonging_to(repository.contacts_by_id(entries.contact_ids), package.owner_org))
+    kept = entries.keeping(own)
+    if kept == entries:
+        return result
+    DatasetContactPointDao(context["session"]).rewrite_contact_point(package.id, kept)
+    log.info(
+        "Contact point links removed after the dataset moved: dataset_id=%s owner_org=%s removed_links=%s",
+        package.id,
+        package.owner_org,
+        len(entries) - len(kept),
+    )
+    if not context.get("defer_commit"):
+        model.repo.commit()
+        search.rebuild(package.id)
+    return result
+
+
+@toolkit.chained_action
 def package_create(
     original_action: Callable, context: Context, data_dict: DataDict
 ) -> ActionResult.PackageCreate:
@@ -179,10 +253,13 @@ def package_create(
     """
     tmp_name = str(uuid.uuid4())
     data_dict["name"] = tmp_name
+    _contact_points_as_links(data_dict)
+    keep_stored_is_referenced_by(context, data_dict, None)
     context["create_in_process"] = _CREATE_KEY_VALUE
     transaction = PackageTransaction(context)
     try:
         package_id = transaction.call(original_action, data_dict)
+        context[_CREATED_DATASET_KEY] = package_id
         toolkit.get_action('package_patch')(context, {
             "id": package_id,
             "name": package_id
@@ -194,3 +271,4 @@ def package_create(
         raise e
     finally:
         del context["create_in_process"]
+        context.pop(_CREATED_DATASET_KEY, None)

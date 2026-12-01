@@ -1,0 +1,8 @@
+{% ckan_extends %}
+
+{% block content_primary_nav %}
+  {{ super() }}
+  {% if group_dict and h.check_access('organization_contact_create', {'organization_id': group_dict.id}) %}
+    {{ h.build_nav_icon('organization_contacts.index', _('Contacts'), id=group_dict.name, icon='address-book') }}
+  {% endif %}
+{% endblock %}

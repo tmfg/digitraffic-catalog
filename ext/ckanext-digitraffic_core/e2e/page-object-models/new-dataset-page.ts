@@ -1,11 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
+import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
 import { transportModeLabels } from "../../src/ts/model/transport-mode";
 import {
     type Assessment,
     type ContactPoint,
+    contactPointLabel,
     type DatasetInfo,
-    isPersonContactPoint,
     type RightsHolder
 } from '../models/dataset-info';
 import { BasePage, type JSLoadedInterface } from './base';
@@ -36,7 +37,8 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
   readonly addContactPointButton: Locator
   readonly versionField: Locator
   readonly versionNotesField: Locator
-  readonly addAssessmentButton: Locator
+  readonly assessmentDateField: Locator
+  readonly assessmentResultField: Locator
   readonly languageField: Locator
   readonly georeferencingMethodField: Locator
   readonly networkCoverageField: Locator
@@ -46,7 +48,6 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
   readonly relatedDatasetField: Locator
   readonly addRightsHolderButton: Locator
   readonly contactPointGroup: Locator;
-  readonly assessmentGroup: Locator;
   readonly rightsHolderGroup: Locator;
 
   constructor(page: Page) {
@@ -79,13 +80,10 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.addContactPointButton = this.contactPointGroup.getByRole('link', { name: 'Lisää' });
     this.versionField = page.getByLabel('Tietoaineiston versio');
     this.versionNotesField = page.getByLabel('Version tiedot englanniksi');
-    this.assessmentGroup = page.locator(
-      '.field-group',
-      { has: page.getByRole('heading', { name: 'Arvio' }) })
-    this.addAssessmentButton = this.assessmentGroup
-      .getByRole('link', { name: 'Lisää' });
+    this.assessmentDateField = page.getByLabel('Arvion päivämäärä');
+    this.assessmentResultField = page.getByLabel('Arvion tulos');
     this.languageField = page.getByLabel('Kieli');
-    this.georeferencingMethodField = page.getByLabel('Georeferointitapa');
+    this.georeferencingMethodField = page.locator('#field-georeferencing_method').getByRole('combobox');
     this.networkCoverageField = page.getByLabel('Liikenneverkko');
     this.spatialReferenceSystemField = page.getByLabel('Paikkaviittausjärjestelmä');
     this.intendedInformationServiceField = page.getByLabel('Hyödyntävä tietopalvelu');
@@ -175,16 +173,16 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     if (datasetInfo.optionalValues?.versionNotes) {
       await this.versionNotesField.fill(datasetInfo.optionalValues.versionNotes);
     }
-    if (datasetInfo.optionalValues?.assessments) {
-      for (const assessment of datasetInfo.optionalValues.assessments) {
-        await this.addAssessment(assessment);
-      }
+    if (datasetInfo.optionalValues?.assessment) {
+      await this.fillAssessment(datasetInfo.optionalValues.assessment);
     }
     if (datasetInfo.optionalValues?.language) {
       await this.languageField.selectOption(datasetInfo.optionalValues.language);
     }
     if (datasetInfo.optionalValues?.georeferencingMethod) {
-      await this.georeferencingMethodField.selectOption(datasetInfo.optionalValues.georeferencingMethod);
+      for (const georeferencingMethod of datasetInfo.optionalValues.georeferencingMethod) {
+        await this.addGeoreferencingMethod(georeferencingMethodLabels[georeferencingMethod]);
+      }
     }
     if (datasetInfo.optionalValues?.networkCoverage) {
       await this.networkCoverageField.selectOption(datasetInfo.optionalValues.networkCoverage);
@@ -215,46 +213,37 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       await this.addContactPointButton.click();
     }
     const newContactPointIndex = await getNewestRepeatingFieldGroupIndex(this.contactPointGroup)
-    await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Yhteyspisteen tyyppi')).selectOption(contactPoint.type);
-    await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Koko nimi')).fill(contactPoint.fullName);
-    await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Sähköposti')).fill(contactPoint.email);
-    if (contactPoint.telephone) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Puhelinnumero')).fill(contactPoint.telephone);
-    }
-    if (contactPoint.url) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Verkkosivu')).fill(contactPoint.url);
-    }
-    if (contactPoint.streetAddress) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Katuosoite')).fill(contactPoint.streetAddress);
-    }
-    if (contactPoint.locality) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Kaupunki')).fill(contactPoint.locality);
-    }
-    if (contactPoint.postalCode) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Postinumero')).fill(contactPoint.postalCode);
-    }
-    if (contactPoint.region) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Alue')).fill(contactPoint.region);
-    }
-    if (contactPoint.countryName) {
-      await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Maa')).selectOption(contactPoint.countryName);
-    }
-    if (isPersonContactPoint(contactPoint)) {
-      if (contactPoint.organizationName) {
-        await (await getRepeatingFieldGropField(this.contactPointGroup, newContactPointIndex, 'Organisaation nimi')).fill(contactPoint.organizationName);
-      }
-    }
+    await (await this.contactPointPicker(newContactPointIndex)).selectOption({ label: contactPointLabel(contactPoint) });
   }
 
-  async addAssessment(assessment: Assessment): Promise<void> {
-    await this.addAssessmentButton.click();
-    const newAssessmentIndex = await getNewestRepeatingFieldGroupIndex(this.assessmentGroup);
+  async contactPointPicker(index: number): Promise<Locator> {
+    return await getRepeatingFieldGropField(this.contactPointGroup, index, 'Yhteystieto');
+  }
+
+  /**
+   * The labels of the contacts the picker currently offers (the selected organisation's).
+   */
+  async contactPointOptions(index: number): Promise<string[]> {
+    const picker = await this.contactPointPicker(index);
+    // Chromium reports options as zero-size, so no visibility filter.
+    return (await picker.locator('option:not([value=""])').allTextContents()).map(label => label.trim());
+  }
+
+  noContactsNotice(index: number): Locator {
+    return this.contactPointGroup.locator(`[data-group-index="${index}"]`).getByText('Organisaatiolla ei ole vielä yhteystietoja');
+  }
+
+  async selectOwnerOrganization(organizationName: string): Promise<void> {
+    await this.page.getByLabel('* Organisaatio').selectOption({ label: organizationName });
+  }
+
+  async fillAssessment(assessment: Assessment): Promise<void> {
     if (assessment.date) {
       const { date } = dateToDateAndTimeString(assessment.date);
-      await (await getRepeatingFieldGropField(this.assessmentGroup, newAssessmentIndex, 'Arvion päivämäärä')).fill(date);
+      await this.assessmentDateField.fill(date);
     }
     if (assessment.urlToResult) {
-      await (await getRepeatingFieldGropField(this.assessmentGroup, newAssessmentIndex, 'Arvion tulos')).fill(assessment.urlToResult);
+      await this.assessmentResultField.fill(assessment.urlToResult);
     }
   }
 
@@ -278,6 +267,13 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     const transportModeOption = await this.generallInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${transportMode}$`) })
     await transportModeOption.click();
     await this.transportModeField.click();
+  }
+
+  async addGeoreferencingMethod(georeferencingMethod: string): Promise<void> {
+    await this.georeferencingMethodField.click();
+    const georeferencingMethodOption = this.additionalInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${georeferencingMethod}$`) });
+    await georeferencingMethodOption.click();
+    await this.georeferencingMethodField.click();
   }
 
   async addRegionalCoverage(location: string): Promise<void> {

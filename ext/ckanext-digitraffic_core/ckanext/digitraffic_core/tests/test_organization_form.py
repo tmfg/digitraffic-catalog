@@ -9,6 +9,7 @@ from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.validators.organization_validators import (
     IDENTIFIER_REQUIRED_OPTION,
 )
+from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import organization_contact
 
 IDENTIFIER_INPUTS = ("field-ytunnus", "field-euid", "field-eudi")
 
@@ -72,6 +73,33 @@ class TestOrganizationForm:
 
         for input_id in IDENTIFIER_INPUTS:
             assert "readonly" not in page.find(input_id), input_id
+
+    @pytest.mark.ckan_config("WTF_CSRF_ENABLED", False)
+    def test_saving_the_organisation_form_keeps_its_contacts(self, app):
+        # given
+        sysadmin = factories.SysadminWithToken()
+        organization = factories.Organization(ytunnus="9000001-1")
+        contact = organization_contact(organization)
+
+        # when
+        app.post(
+            url_for("organization.edit", id=organization["name"]),
+            headers={"Authorization": sysadmin["token"]},
+            data={
+                "name": organization["name"],
+                "title": organization["title"],
+                "description": "Changed",
+                "ytunnus": "9000001-1",
+                "euid": "",
+                "eudi": "",
+                "save": "",
+            },
+            status=200,
+        )
+
+        # then
+        listed = helpers.call_action("organization_contact_list", organization_id=organization["id"])
+        assert [c["id"] for c in listed] == [contact["id"]]
 
     @pytest.mark.ckan_config("WTF_CSRF_ENABLED", False)
     def test_sysadmin_clearing_the_only_identifier_in_the_form_deletes_it(self, app):

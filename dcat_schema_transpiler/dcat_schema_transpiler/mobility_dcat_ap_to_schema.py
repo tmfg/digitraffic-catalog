@@ -13,8 +13,8 @@ from ckan_schema.mobility_dcat_ap_converter.classes.organization import Organiza
 from ckan_schema.mobility_dcat_ap_converter.classes.rights_statement import (
     RightsStatement,
 )
-from ckan_schema.mobility_dcat_ap_converter.i18n.translations import TRANSLATIONS
 from ckan_schema.mobility_dcat_ap_converter.range_value_converter import Necessity
+from ckan_schema.mobility_dcat_ap_converter.i18n.translations import TRANSLATIONS
 from mobility_dcat_ap.namespace import MOBILITYDCATAP
 from rdflib import Dataset
 from rdflib.namespace import DCAT, DCTERMS, FOAF, ORG, OWL, SKOS
@@ -23,8 +23,8 @@ from dcat_schema_transpiler.mobility_dcat_ap.dataset import CNT, OA
 from dcat_schema_transpiler.namespaces.ADMS import ADMS
 from dcat_schema_transpiler.namespaces.DQV import DQV
 from dcat_schema_transpiler.namespaces.LOCN import LOCN
-from dcat_schema_transpiler.namespaces.VCARD import VCARD
 from dcat_schema_transpiler.rdfs.rdfs_class import RDFSClass
+from dcat_schema_transpiler.namespaces.VCARD import VCARD
 
 
 def sort_by_field_name(order_list: List[str], field: Dict[str, Any]):
@@ -97,8 +97,8 @@ def modifications_to_dataset_spec(dataset_fields: List[Dict[str, Any]]):
     contact_point["required"] = True
     contact_point["error_snippet"] = "repeating_field_errors.html"
     contact_point["form_blanks"] = 1
-    contact_point["repeating_subfields"].insert(
-        0,
+    contact_point["display_snippet"] = "contact_points.html"
+    contact_point["contact_fields"] = [
         {
             "field_name": "contact_point_type",
             "label": TRANSLATIONS[VCARD.Kind]["contact_point_type"],
@@ -106,24 +106,35 @@ def modifications_to_dataset_spec(dataset_fields: List[Dict[str, Any]]):
             "necessity": Necessity.MANDATORY.value,
             "preset": "select",
             "form_include_blank_choice": False,
-            "sorted_choices": True,
-            "default": "http://www.w3.org/2006/vcard/ns#Organization",
+            "default": str(VCARD.Organization),
             "choices": [
-                {
-                    "value": "http://www.w3.org/2006/vcard/ns#Organization",
-                    "label": TRANSLATIONS[VCARD.Organization]["label"],
-                },
-                {
-                    "value": "http://www.w3.org/2006/vcard/ns#Individual",
-                    "label": TRANSLATIONS[VCARD.Individual]["label"],
-                },
+                {"value": str(VCARD.Organization), "label": TRANSLATIONS[VCARD.Organization]["label"]},
+                {"value": str(VCARD.Individual), "label": TRANSLATIONS[VCARD.Individual]["label"]},
             ],
         },
-    )
+        *contact_point["repeating_subfields"],
+    ]
+    for field in contact_point["contact_fields"]:
+        if field["field_name"] == "affiliation":
+            field["form_snippet"] = "affiliation_organization.html"
+    # Scheming expands presets only in its own field lists, so the Contacts form needs the snippet.
+    for field in contact_point["contact_fields"]:
+        if field.get("preset") == "select":
+            field["form_snippet"] = "select.html"
+    contact_point["repeating_subfields"] = [
+        {
+            "field_name": "organization_contact",
+            "label": TRANSLATIONS[VCARD.Kind]["label"],
+            "help_text": TRANSLATIONS[VCARD.Kind]["help_text"],
+            "required": True,
+            "necessity": Necessity.MANDATORY.value,
+            "form_snippet": "organization_contact.html",
+            "validators": "scheming_required organization_contact_validator",
+        },
+    ]
     rights_holder = list(
         filter(lambda x: x.get("field_name") == "rights_holder", dataset_fields)
     )[0]
-    # Contact details will come from the organisation itself once the catalogue collects them
     rights_holder["repeating_subfields"] = [
         {
             "field_name": "organization",
@@ -200,7 +211,7 @@ def sort_resource_fields(resource_fields: List[Dict[str, Any]]):
 def sort_contact_point_fields(contact_point_fields: List[Dict[str, Any]]):
     order = [
         "fn",
-        "organization_name",
+        "affiliation",
         "has_email",
         "has_telephone",
         "has_url",

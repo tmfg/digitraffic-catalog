@@ -33,11 +33,11 @@ class Ytunnus:
         text = raw.strip() if isinstance(raw, str) else ""
         match = cls._STORED_FORM.fullmatch(text)
         if match is None:
-            raise InvalidIdentifier(f"'{raw}' is not a Y-tunnus; expected the form 1234567-8.")
+            raise InvalidIdentifier(f"'{raw}' is not a Y-tunnus; expected the form 1234567-8.", "format")
         body, check = match.groups()
         if cls._check_digit(body) != int(check):
             raise InvalidIdentifier(
-                f"'{raw}' is not a valid Y-tunnus: the check digit does not match."
+                f"'{raw}' is not a valid Y-tunnus: the check digit does not match.", "check_digit"
             )
         return cls(text)
 

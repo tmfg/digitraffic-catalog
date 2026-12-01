@@ -18,8 +18,8 @@ $toolbar-padding: 10px;
         }
     }
     @media (min-width: map-get($grid-breakpoints, md)) {
-        // Tästä voi aiheutua jossain ongelmia?
-        position: static;
+        // The breadcrumb is placed within the toolbar, below any flash messages, and stretched to the viewport width.
+        position: relative;
 
         padding: $toolbar-padding 0;
         background-color: var(--fds-color-brand-white);
@@ -29,7 +29,7 @@ $toolbar-padding: 10px;
             padding: $toolbar-padding;
             padding-left: calc($toolbar-padding * 2);
             position: absolute;
-            left: 0px;
+            left: calc(50% - 50vw);
             top: 0px;
             background-color: var(--fds-color-brand-white);
             width: 100vw;

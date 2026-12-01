@@ -17,62 +17,17 @@ import { RightsType } from "../../src/ts/model/rights-type";
 import { Theme } from "../../src/ts/model/theme";
 import { TransportMode } from "../../src/ts/model/transport-mode";
 import { getKnownUserOrThrow, test } from '../fixtures/users';
-import { DatasetInfo, type PersonContactPoint } from "../models/dataset-info";
+import { DatasetInfo } from "../models/dataset-info";
 import { ResourceInfo } from "../models/resource-info";
-import { DatasetPage, NewResourcePage } from "../page-object-models";
+import { DatasetPage } from "../page-object-models";
 import * as rdf from "../rdf-helpers";
-import { organization } from "../testdata";
+import { organization, organizationContacts } from "../testdata";
+import { createDataset } from "./dataset-flows";
 import { OrganizationEditorView } from "../user-views/organization-editor-view";
 import { OrganizationMemberView } from "../user-views/organization-member-view";
 import { Identity } from '../users/identity-user';
 
 const identitiesToUse = [Identity.OrganizationEditor, Identity.OrganizationMember] as const
-
-export async function createDataset(
-  organizationEditor: any,
-  datasetInfo: DatasetInfo,
-  resourceInfo?: ResourceInfo
-) {
-  const organizationView = await OrganizationEditorView.of(organizationEditor);
-  let datasetId = "";
-  let datasetUrl = "";
-  let datasetView;
-
-  // Create dataset
-  await organizationView
-    .browseToNewDatasetPage()
-    .then(view => datasetView = view)
-    .then(view => view.fillNewDatasetInfo(datasetInfo))
-    .then(view => view.saveDataset())
-    .then(async resourceView => {
-      await test.expect(resourceView.getPOM()).toBeInstanceOf(NewResourcePage);
-      const id = resourceView.getPOM<NewResourcePage>().datasetId;
-      if (!id) throw new Error("Dataset ID is undefined");
-      datasetId = id;
-      if (resourceInfo) {
-        const resourceInfoWithDatasetId = resourceInfo.cloneWith({
-          datasetId: datasetId
-        });
-        return resourceView.fillNewResourceInfo(resourceInfoWithDatasetId)
-          .then(view => view.saveResource());
-      } else {
-        return resourceView;
-      }
-    })
-    .then(async view => {
-      datasetView = view;
-      datasetUrl = view.getPage().url();
-      await test.expect(view.getPOM()).toBeInstanceOf(DatasetPage);
-      await test.expect(datasetUrl).toMatch(/\/dataset\/[0-9a-fA-F-]+$/);
-    });
-
-  return {
-    datasetId,
-    datasetUrl,
-    datasetView,
-    datasetInfo
-  };
-}
 
 test.describe.serial('Add new dataset', () => {
   test.use({
@@ -94,13 +49,7 @@ test.describe.serial('Add new dataset', () => {
       'This is a test dataset description.',
       undefined,
       {
-        contactPoints: [
-          {
-            type: 'http://www.w3.org/2006/vcard/ns#Organization',
-            fullName: 'Test Organization',
-            email: 'org@example.com'
-          }
-        ]
+        contactPoints: [organizationContacts.minimal]
       }
     )
     const newResourceInfo = new ResourceInfo(
@@ -141,43 +90,15 @@ test.describe.serial('Add new dataset', () => {
         startTimestamp: new Date('2023-01-01T00:00:00+0200'),
         endTimestamp: new Date('2023-12-31T23:59:00+0200'),
         ianaTimezone: 'Europe/Helsinki',
-        contactPoints: [
-          {
-            type: 'http://www.w3.org/2006/vcard/ns#Organization',
-            fullName: 'Test Organization',
-            email: 'org@example.com',
-            telephone: '+358401234567',
-            url: 'https://org.example.com',
-            streetAddress: 'Testikatu 1',
-            locality: 'Helsinki',
-            postalCode: '00100',
-            region: 'Uusimaa',
-            countryName: 'Suomi'
-          },
-          {
-            type: 'http://www.w3.org/2006/vcard/ns#Individual',
-            fullName: 'Test Person',
-            email: 'person@example.com',
-            telephone: '+358402345678',
-            url: 'https://person.example.com',
-            streetAddress: 'Henkilökatu 2',
-            locality: 'Espoo',
-            postalCode: '02100',
-            region: 'Uusimaa',
-            countryName: 'Suomi',
-            organizationName: 'Test Organization'
-          } as PersonContactPoint
-        ],
+        contactPoints: [organizationContacts.full, organizationContacts.minimal],
         version: '1.0.0',
         versionNotes: 'Initial version.',
-        assessments: [
-          {
-            date: new Date('2023-06-01'),
-            urlToResult: 'https://example.com/assessment-result'
-          }
-        ],
+        assessment: {
+          date: new Date('2023-06-01'),
+          urlToResult: 'https://example.com/assessment-result'
+        },
         language: Language.ENG,
-        georeferencingMethod: GeoreferencingMethod.OTHER,
+        georeferencingMethod: [GeoreferencingMethod.GEOCOORDINATES, GeoreferencingMethod.OTHER],
         networkCoverage: NetworkCoverage.MOTORWAYS,
         spatialReferenceSystem: 4326,
         intendedInformationService: IntendedInformationService.LOCATION_SEARCH,

@@ -7,6 +7,7 @@ export enum URL {
   Organization = '/organization/{name}',
   EditOrganization = '/organization/edit/{name}',
   AddOrganizationMember = '/organization/member_new/{name}',
+  OrganizationContacts = '/organization/contacts/{name}',
   User = '/user/{name}',
   EditUser = '/user/edit/{name}',
   UsersList = '/user',
