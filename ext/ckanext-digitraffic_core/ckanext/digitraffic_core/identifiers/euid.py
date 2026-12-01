@@ -30,7 +30,8 @@ class Euid:
         if cls._SHAPE.fullmatch(text) is None:
             raise InvalidIdentifier(
                 f"'{raw}' is not an EUID; expected a country code, a register code, a dot "
-                "and a registration number, e.g. FIFPRO.1234567-8."
+                "and a registration number, e.g. FIFPRO.1234567-8.",
+                "format",
             )
         return cls(text)
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ckanext-digitraffic_core 0.0.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-10 13:51+0000\n"
+"POT-Creation-Date: 2026-11-26 12:52+0000\n"
 "PO-Revision-Date: 2026-11-09 12:51+0200\n"
 "Last-Translator: \n"
 "Language: fi\n"
@@ -35,38 +35,103 @@ msgstr "Ilmoitus"
 msgid "Reorder resource view"
 msgstr "Uudelleenjärjestä resurssin näkymät"
 
-#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:449
+#: ckanext/digitraffic_core/actions/organization_contact.py:68
+#, python-brace-format
+msgid "{name} (deleted — a sysadmin can purge it from the trash)"
+msgstr ""
+"{name} (poistettu – järjestelmän ylläpitäjä voi tyhjentää sen "
+"roskakorista)"
+
+#: ckanext/digitraffic_core/actions/organization_contact.py:73
+#, python-brace-format
+msgid "The contact cannot be deleted while datasets link it: {datasets}"
+msgstr ""
+"Yhteystietoa ei voi poistaa, koska tietoaineistot käyttävät sitä: "
+"{datasets}"
+
+#: ckanext/digitraffic_core/actions/organization_contact.py:110
+msgid "The e-mail address is not in a valid format"
+msgstr "Sähköpostiosoite ei ole oikeassa muodossa"
+
+#: ckanext/digitraffic_core/actions/organization_contact.py:113
+#: ckanext/digitraffic_core/validators/dataset_validators.py:80
+msgid ""
+"Phone number is not in a valid format. Make sure it starts with a valid "
+"country code. e.g. +358"
+msgstr ""
+"Puhelinnumero ei ole oikeassa muodossa. Varmista, että se alkaa "
+"maakoodilla, esim. +358"
+
+#: ckanext/digitraffic_core/actions/organization_contact.py:115
+#: ckanext/digitraffic_core/validators/common_validators.py:8
+msgid "Make sure the URL starts with http:// or https://"
+msgstr "Varmista, että URL alkaa http:// tai https://"
+
+#: ckanext/digitraffic_core/actions/organization_contact.py:141
+msgid "The organisation already has a contact with this name and e-mail"
+msgstr "Organisaatiolla on jo yhteystieto, jolla on sama nimi ja sähköposti"
+
+#: ckanext/digitraffic_core/actions/organization_contact.py:148
+msgid "Choose whether the contact is an organisation or a person"
+msgstr "Valitse, onko yhteystieto organisaatio vai henkilö"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/form.html:21
+msgid ""
+"A person's contact details are made public in every dataset that uses this "
+"contact."
+msgstr ""
+"Henkilön yhteystiedot julkaistaan jokaisessa tietoaineistossa, joka käyttää "
+"tätä yhteystietoa."
+
+#: ckanext/digitraffic_core/actions/organization_contact.py:153
+#: ckanext/digitraffic_core/actions/organization_contact.py:157
+#: ckanext/digitraffic_core/actions/organization_contact.py:236
+#: ckanext/digitraffic_core/views/organization_contacts_view.py:50
+msgid "Contact not found"
+msgstr "Yhteystietoa ei löytynyt"
+
+#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:13
 msgid "Upload"
 msgstr "Lataa"
 
-#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:449
+#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:13
 msgid "Please select the file to upload again"
 msgstr "Valitse ladattava tiedosto uudelleen"
 
-#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:449
+#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:13
 #: ckanext/digitraffic_core/templates/scheming/form_snippets/repeating_subfields.html:13
 msgid "Remove"
 msgstr "Poista"
 
 # | msgid "Manage"
-#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:449
+#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:13
 msgid "Image"
 msgstr "Kuva (PNG/JPG/GIF)"
 
-#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:449
+#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:13
 msgid "Upload a file on your computer"
 msgstr "Lataa kuva koneeltasi"
 
-#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:449
+#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:13
 #: ckanext/digitraffic_core/templates/package/snippets/resource_form.html:33
 msgid "URL"
 msgstr "URL"
 
 # | msgid "Profile"
-#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:449
+#: ckanext/digitraffic_core/assets/js/digitrafficMain.js:13
 #: ckanext/digitraffic_core/templates/package/snippets/resource_form.html:34
 msgid "File"
 msgstr "Tiedosto"
+
+#: ckanext/digitraffic_core/auth/organization_contact.py:34
+msgid "Not authorised to see the contacts of this organisation"
+msgstr "Sinulla ei ole oikeutta nähdä tämän organisaation yhteystietoja"
+
+#: ckanext/digitraffic_core/auth/organization_contact.py:46
+#: ckanext/digitraffic_core/auth/organization_contact.py:58
+#: ckanext/digitraffic_core/views/organization_contacts_view.py:39
+msgid "Not authorised to manage the contacts of this organisation"
+msgstr "Sinulla ei ole oikeutta hallinnoida tämän organisaation yhteystietoja"
 
 # | msgid "Finish"
 #: ckanext/digitraffic_core/templates/multilingual_field.html:4
@@ -504,9 +569,74 @@ msgstr ""
 "content=\"%(markdown_tooltip)s\" data-bs-html=\"true\">Markdown-"
 "formatointia</a>"
 
+#: ckanext/digitraffic_core/templates/organization/contacts/delete.html:3
+#: ckanext/digitraffic_core/templates/organization/contacts/delete.html:6
+#: ckanext/digitraffic_core/templates/organization/contacts/form.html:4
+#: ckanext/digitraffic_core/templates/organization/contacts/form.html:7
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:3
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:6
+#: ckanext/digitraffic_core/templates/organization/edit_base.html:6
+#: ckanext/digitraffic_core/templates/organization/read_base.html:11
+msgid "Contacts"
+msgstr "Yhteystiedot"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/delete.html:9
+msgid ""
+"The contact cannot be deleted while datasets link it. Choose another "
+"contact for these datasets first:"
+msgstr ""
+"Yhteystietoa ei voi poistaa, koska tietoaineistot käyttävät sitä. Valitse"
+" ensin näille tietoaineistoille toinen yhteystieto:"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/delete.html:14
+#, python-brace-format
+msgid "deleted: {name} — a sysadmin can purge it from the trash"
+msgstr "poistettu: {name} – järjestelmän ylläpitäjä voi tyhjentää sen roskakorista"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/delete.html:20
+#, python-brace-format
+msgid "Delete the contact “{name}” ({email})?"
+msgstr "Poistetaanko yhteystieto ”{name}” ({email})?"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/delete.html:26
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:29
+#: ckanext/digitraffic_core/templates/package/snippets/package_form.html:51
+#: ckanext/digitraffic_core/templates/package/snippets/resource_form.html:78
+msgid "Delete"
+msgstr "Poista"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/form.html:8
+msgid "Edit contact"
+msgstr "Muokkaa yhteystietoa"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/form.html:8
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:8
+msgid "Add a contact"
+msgstr "Lisää yhteystieto"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:7
+msgid ""
+"Datasets of the organisation link these contacts as their contact points."
+" A contact is public only through the datasets that link it."
+msgstr ""
+"Organisaation tietoaineistot käyttävät näitä yhteystietoja "
+"yhteyspisteinään. Yhteystieto on julkinen vain niiden tietoaineistojen "
+"kautta, jotka käyttävät sitä."
+
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:28
 #: ckanext/digitraffic_core/templates/package/edit_base.html:11
 msgid "Edit"
 msgstr "Muokkaa"
+
+#: ckanext/digitraffic_core/templates/organization/contacts/index.html:36
+msgid "No contacts yet. Datasets of this organisation need at least one."
+msgstr ""
+"Ei vielä yhteystietoja. Organisaation tietoaineistot tarvitsevat "
+"vähintään yhden."
+
+#: ckanext/digitraffic_core/templates/organization/snippets/info.html:8
+msgid "There is no description for this organization."
+msgstr "Organisaatiolle ei ole kuvausta."
 
 # | msgid "Search datasets..."
 #: ckanext/digitraffic_core/templates/package/edit_base.html:16
@@ -578,11 +708,6 @@ msgstr "Julkinen"
 #: ckanext/digitraffic_core/templates/package/snippets/package_form.html:50
 msgid "Are you sure you want to delete this dataset?"
 msgstr "Haluatko varmasti poistaa tämän tietoaineiston?"
-
-#: ckanext/digitraffic_core/templates/package/snippets/package_form.html:51
-#: ckanext/digitraffic_core/templates/package/snippets/resource_form.html:78
-msgid "Delete"
-msgstr "Poista"
 
 # | msgid "Search datasets..."
 #: ckanext/digitraffic_core/templates/package/snippets/package_form.html:60
@@ -727,15 +852,15 @@ msgstr "Resurssin laatutiedot"
 msgid "Validation result"
 msgstr "Validoinnin tulos"
 
-#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:10
+#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:9
 msgid "VACO validation status"
 msgstr "VACO-validoinnin tila"
 
-#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:13
+#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:11
 msgid "Data validation service"
 msgstr "Validointipalvelu"
 
-#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:16
+#: ckanext/digitraffic_core/templates/package/snippets/vaco_validation.html:14
 msgid "View in data validation service"
 msgstr "Tarkastele validointipalvelussa"
 
@@ -756,6 +881,26 @@ msgid ""
 "With no JavaScript enabled, you need to specify the full IRI for this "
 "field"
 msgstr "Kun JavaScript ei ole käytössä, täytyy tähän kenttään syöttää koko IRI"
+
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:10
+msgid ""
+"This organisation has no contacts yet. Ask an organisation admin to add "
+"one."
+msgstr ""
+"Organisaatiolla ei ole vielä yhteystietoja. Pyydä organisaation "
+"ylläpitäjää lisäämään yhteystieto."
+
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:13
+msgid "Manage the organisation's contacts"
+msgstr "Hallinnoi organisaation yhteystietoja"
+
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:13
+msgid "(opens in a new tab)"
+msgstr "(avautuu uuteen välilehteen)"
+
+#: ckanext/digitraffic_core/templates/scheming/form_snippets/organization_contact.html:26
+msgid "Choose a contact"
+msgstr "Valitse yhteystieto"
 
 #: ckanext/digitraffic_core/templates/scheming/package/read.html:25
 msgid "XML format"
@@ -844,10 +989,10 @@ msgstr "Yhteyspisteet"
 
 #: ckanext/digitraffic_core/templates/scheming/package/snippets/package_form.html:43
 msgid ""
-"Contact details for a person or organization. At least one contact point "
-"is required."
+"Contacts of the dataset's organisation. At least one contact point is "
+"required."
 msgstr ""
-"Henkilön tai organisaation yhteystiedot. Vähintään yksi yhteyspiste on "
+"Tietoaineiston organisaation yhteystiedot. Vähintään yksi yhteyspiste on "
 "pakollinen."
 
 #: ckanext/digitraffic_core/templates/scheming/package/snippets/package_form.html:49
@@ -1167,83 +1312,105 @@ msgstr "Käyttäjät"
 msgid "Manage"
 msgstr "Hallinnoi"
 
-#: ckanext/digitraffic_core/validators/common_validators.py:8
-msgid "Make sure the URL starts with http:// or https://"
-msgstr "Varmista, että URL alkaa http:// tai https://"
-
-#: ckanext/digitraffic_core/validators/dataset_validators.py:46
+#: ckanext/digitraffic_core/validators/dataset_validators.py:53
 msgid "Invalid value of mobility theme sub category"
-msgstr ""
+msgstr "Virheellinen alakategoria"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:55
+#: ckanext/digitraffic_core/validators/dataset_validators.py:62
 msgid "Invalid value of mobility theme category"
-msgstr ""
+msgstr "Virheellinen kategoria"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:73
-msgid ""
-"Phone number is not in a valid format. Make sure it starts with a valid "
-"country code. e.g. +358"
-msgstr ""
-"Puhelinnumero ei ole oikeassa muodossa. Varmista, että se alkaa "
-"maakoodilla, esim. +358"
-
-#: ckanext/digitraffic_core/validators/dataset_validators.py:93
-#, python-brace-format
-msgid "{value} of type {type} does not belong to {namespace}"
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/dataset_validators.py:98
+#: ckanext/digitraffic_core/validators/dataset_validators.py:97
 #, python-brace-format
 msgid "Provided value does not belong to {namespace}"
-msgstr ""
+msgstr "Annettu arvo ei ole sallittu kentässä {namespace}"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:112
+#: ckanext/digitraffic_core/validators/dataset_validators.py:124
 msgid "Provide a valid EPSG number between 2000 and 69036405"
 msgstr "Anna EPSG-numero väliltä 2000–69036405"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:136
-#: ckanext/digitraffic_core/validators/dataset_validators.py:137
+#: ckanext/digitraffic_core/validators/dataset_validators.py:148
+#: ckanext/digitraffic_core/validators/dataset_validators.py:149
 msgid "Value must be a JSON list"
-msgstr ""
+msgstr "Arvon on oltava JSON-lista"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:147
+#: ckanext/digitraffic_core/validators/dataset_validators.py:159
 msgid "Value must either be a JSON list (str) or a list"
-msgstr ""
+msgstr "Arvon on oltava JSON-lista (merkkijono) tai lista"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:207
+#: ckanext/digitraffic_core/validators/dataset_validators.py:219
 msgid "Organization does not exist"
 msgstr "Organisaatiota ei ole"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:224
+#: ckanext/digitraffic_core/validators/dataset_validators.py:236
 msgid "You cannot add this organization as a rights holder"
 msgstr "Et voi lisätä tätä organisaatiota oikeuksien haltijaksi"
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:255
-msgid "Session is required for related resource validation."
-msgstr ""
-
-#: ckanext/digitraffic_core/validators/dataset_validators.py:257
+#: ckanext/digitraffic_core/validators/dataset_validators.py:267
 msgid "Related resource id cannot be empty."
-msgstr ""
+msgstr "Liittyvän tietoaineiston tunniste ei voi olla tyhjä."
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:263
+#: ckanext/digitraffic_core/validators/dataset_validators.py:273
 #, python-brace-format
 msgid "Related resource with id {value} does not exist or is not a valid dataset."
 msgstr ""
+"Liittyvää tietoaineistoa tunnisteella {value} ei ole tai se ei ole "
+"kelvollinen tietoaineisto."
 
-#: ckanext/digitraffic_core/validators/dataset_validators.py:297
+#: ckanext/digitraffic_core/validators/dataset_validators.py:307
 msgid "At least one contact point is required"
 msgstr "Vähintään yksi yhteyspiste on pakollinen"
 
+#: ckanext/digitraffic_core/validators/dataset_validators.py:333
+#: ckanext/digitraffic_core/validators/dataset_validators.py:356
+msgid ""
+"This contact does not belong to the dataset's organisation or no longer "
+"exists."
+msgstr ""
+"Yhteystieto ei kuulu tietoaineiston organisaatiolle tai sitä ei ole enää "
+"olemassa."
+
+#: ckanext/digitraffic_core/validators/dataset_validators.py:361
+msgid "This contact is already selected."
+msgstr "Yhteystieto on jo valittu."
+
 #: ckanext/digitraffic_core/validators/organization_validators.py:46
+msgid "Not a valid Y-tunnus: the check digit does not match."
+msgstr "Y-tunnus ei ole kelvollinen: tarkistusmerkki ei täsmää."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:48
+msgid "Not a Y-tunnus; expected the form 1234567-8."
+msgstr "Arvo ei ole Y-tunnus; odotettu muoto on 1234567-8."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:51
+msgid ""
+"Not an EUID; expected a country code, a register code, a dot and a "
+"registration number, e.g. FIFPRO.1234567-8."
+msgstr ""
+"Arvo ei ole EUID; odotettu muoto on maakoodi, rekisterin koodi, piste ja "
+"rekisterinumero, esim. FIFPRO.1234567-8."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:54
+msgid "An EUDI must not be blank."
+msgstr "EUDI ei saa olla tyhjä."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:58
+msgid ""
+"Not a valid Finnish EUID: the registration number must be a valid "
+"Y-tunnus."
+msgstr ""
+"Suomalainen EUID ei ole kelvollinen: rekisterinumeron on oltava "
+"kelvollinen Y-tunnus."
+
+#: ckanext/digitraffic_core/validators/organization_validators.py:63
 msgid "The identifier must be text."
 msgstr "Tunnisteen on oltava tekstiä."
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:117
+#: ckanext/digitraffic_core/validators/organization_validators.py:134
 msgid "This identifier is already in use."
 msgstr "Tämä tunniste on jo käytössä."
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:139
+#: ckanext/digitraffic_core/validators/organization_validators.py:156
 msgid ""
 "The stored identifiers are invalid; ask a system administrator to correct"
 " them."
@@ -1251,7 +1418,7 @@ msgstr ""
 "Tallennetut tunnisteet ovat virheellisiä; pyydä järjestelmän pääkäyttäjää"
 " korjaamaan ne."
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:151
+#: ckanext/digitraffic_core/validators/organization_validators.py:168
 msgid "Only a system administrator can set or change this identifier."
 msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tai muuttaa tämän tunnisteen."
 
@@ -1261,60 +1428,21 @@ msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
 msgid "This resource is created automatically and cannot be edited."
 msgstr "Tämä jakelu on luotu automaattisesti, eikä sitä voi muokata."
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:179
+#: ckanext/digitraffic_core/validators/organization_validators.py:196
 msgid "The Finnish EUID does not match the Y-tunnus."
 msgstr "Suomalainen EUID ei vastaa Y-tunnusta."
 
-#: ckanext/digitraffic_core/validators/organization_validators.py:191
+#: ckanext/digitraffic_core/validators/organization_validators.py:208
 msgid "An organisation needs a Y-tunnus, an EUID or an EUDI."
 msgstr "Organisaatiolla on oltava Y-tunnus, EUID tai EUDI."
 
 #: ckanext/digitraffic_core/validators/resource_validators.py:69
 #, python-brace-format
 msgid "{value} is not a valid character encoding"
-msgstr ""
+msgstr "{value} ei ole kelvollinen merkistökoodaus"
 
 #: ckanext/digitraffic_core/validators/resource_validators.py:94
 #, python-brace-format
 msgid "Value does not belong to {namespace}"
-msgstr ""
-
-#~ msgid "Describe here the time period covered by the dataset, if applicable."
-#~ msgstr ""
-#~ "Tässä osiossa kuvaillaan tietoaineiston "
-#~ "ajallinen kattavuus, jos se on "
-#~ "määritettävissä."
-
-#~ msgid "Fill in versioning details where applicable."
-#~ msgstr "Tietoaineiston versiotiedot."
-
-#~ msgid "Fill in assessment details where applicable."
-#~ msgstr ""
-#~ "Tähän osioon kuvataan ulkopuolisen tahon "
-#~ "suorittaman arvioinnin päivämäärä ja tulos."
-#~ " EU:n delegoitujen asetusten mukaisten "
-#~ "tietoaineistojen arvioinnin suorittaa yleensä "
-#~ "kansallinen valvova viranomainen."
-
-#~ msgid ""
-#~ "The <i>data license</i> you select above"
-#~ " only applies to the contents of "
-#~ "any resource files that you add to"
-#~ " this dataset. By submitting this "
-#~ "form, you agree to release the "
-#~ "<i>metadata</i> values that you enter "
-#~ "into the form under the <a "
-#~ "href=\"http://opendatacommons.org/licenses/odbl/1-0/\">Open "
-#~ "Database License</a>."
-#~ msgstr ""
-#~ "Yllä valitsemasi <i>lisenssi</i> pätee vain"
-#~ " tähän tietoaineistoon lisäämiesi "
-#~ "resurssitiedostojen kohdalla. Lähettäessäsi tämän"
-#~ " lomakkeen hyväksyt, että lomakkeelle "
-#~ "syöttämäsi <i>metadata</i> julkaistaan <a "
-#~ "href=“http://opendatacommons.org/licenses/odbl/1-0/“>Open "
-#~ "Database License</a>:n alaisena."
-
-#~ msgid "Private"
-#~ msgstr "Yksityinen"
+msgstr "Arvo ei kuulu sanastoon {namespace}"
 

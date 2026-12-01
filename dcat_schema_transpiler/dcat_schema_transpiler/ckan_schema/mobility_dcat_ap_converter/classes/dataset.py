@@ -372,13 +372,14 @@ class DCATDataset(RangeValueConverter):
                     "field_name": self.ckan_field(p),
                     **super().get_property_label_with_help_text(p.iri),
                     "required": is_required,
-                    "preset": "select",
+                    "preset": "multi_select",
                     "sorted_choices": True,
                     "form_include_blank_choice": True,
                     "choices": RangeValueConverter.vocab_choices(graph=g),
                     "validators": super().get_validators(
-                        ["georeferencing_method_validator"]
+                        ["value_to_list", "georeferencing_method_validator"]
                     ),
+                    "output_validators": "georeferencing_method_validator",
                 }
             case MOBILITYDCATAP.networkCoverage:
                 g = ds.get_graph(URIRef(CVOCAB_NETWORK_COVERAGE))
@@ -449,9 +450,6 @@ class DCATDataset(RangeValueConverter):
             if field.get("field_name") == Kind.aggregate_field_name:
                 field |= {
                     "field_name": self.ckan_field_by_id(DCAT.contactPoint),
-                    "subfield_form_attrs": {
-                        "data-module": "digitraffic_core_contact_detail"
-                    },
                     "form_blanks": 0,
                 } | self.get_property_label_with_help_text(DCAT.contactPoint)
 

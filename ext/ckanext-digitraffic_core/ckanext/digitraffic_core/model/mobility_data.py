@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 from ckan import model
+from ckanext.dcat.profiles import VCARD
 from ckanext.dcat.utils import (
     catalog_uri,
     publisher_uri_organization_fallback,
@@ -89,8 +90,11 @@ class MobilityData:
                                     ),
                                 },
                             ),
+                            "kind": self._vcard_kind(
+                                contact_point.get("contact_point_type")
+                            ),
                             "affiliation": self._optional_literal(
-                                contact_point.get("organization_name")
+                                contact_point.get("affiliation_title")
                             ),
                             "telephone": (
                                 self._phonenumber_to_uri(
@@ -108,28 +112,7 @@ class MobilityData:
             else {}
         )
 
-        assessments = (
-            {
-                "assessments": [
-                    Assessment(
-                        None,
-                        {
-                            "assessment_date": self._optional_literal(
-                                assessment.get("assessment_date"), datatype=XSD.date
-                            ),
-                            "assessment_result": (
-                                URIRef(assessment.get("assessment_result"))
-                                if assessment.get("assessment_result")
-                                else None
-                            ),
-                        },
-                    )
-                    for assessment in dataset_dict["assessment"]
-                ]
-            }
-            if dataset_dict.get("assessment")
-            else {}
-        )
+        assessment = self._build_assessment(dataset_dict)
 
         quality_annotation = (
             {
@@ -452,9 +435,10 @@ class MobilityData:
                 ),
                 **(
                     {
-                        "georeferencing_method": GeoreferencingMethod(
-                            dataset_dict["georeferencing_method"]
-                        )
+                        "georeferencing_methods": [
+                            GeoreferencingMethod(entry)
+                            for entry in dataset_dict["georeferencing_method"]
+                        ]
                     }
                     if dataset_dict.get("georeferencing_method")
                     else {}
@@ -511,7 +495,7 @@ class MobilityData:
                     else {}
                 ),
                 **quality_annotation,
-                **assessments,
+                **assessment,
                 **related_resource,
                 **is_referenced_by,
                 **temporal,
@@ -533,6 +517,51 @@ class MobilityData:
 
     def _optional_literal(self, value: Any, datatype: str = None) -> Optional[Literal]:
         return Literal(value, datatype=datatype) if value else None
+
+    def _vcard_kind(self, contact_point_type: Any) -> Optional[URIRef]:
+        """
+        The contact point's vCard subclass; anything else leaves the contact a vcard:Kind.
+        """
+        kinds = (VCARD.Organization, VCARD.Individual)
+        return next((kind for kind in kinds if str(kind) == contact_point_type), None)
+
+    def _build_assessment(self, dataset_dict: dict[str, Any]) -> dict:
+        """
+        Build Assessment from flat extras format.
+        
+        Migration transforms assessment storage from nested list to flat extras:
+          Before: "assessment": [{"assessment_date": "2026-01-15", "assessment_result": "uri"}]
+          After:  "assessment_date": "2026-01-15"
+                  "assessment_result": "uri"
+        
+        The migration is guaranteed to complete successfully, so only the new
+        flat extras format is supported. No backward compatibility needed.
+        
+        Returns dict with 'assessment' key containing Assessment object, or empty dict.
+        """
+        assessment_date = dataset_dict.get("assessment_date")
+        assessment_result = dataset_dict.get("assessment_result")
+        
+        # Both fields are optional; return empty dict if neither present
+        if not assessment_date and not assessment_result:
+            return {}
+        
+        return {
+            "assessment": Assessment(
+                None,
+                {
+                    "assessment_date": self._optional_literal(
+                        assessment_date,
+                        datatype=XSD.date,
+                    ),
+                    "assessment_result": (
+                        URIRef(assessment_result)
+                        if assessment_result
+                        else None
+                    ),
+                },
+            )
+        }
 
     def _optional_resource(self, resource_constructor, values_dict: dict[str, Any]):
         is_values_given = any(values_dict.values())
@@ -558,4 +587,5 @@ class MobilityData:
     def _phonenumber_to_uri(self, phone: str) -> URIRef:
         if phone.startswith("tel:"):
             return URIRef(phone)
-        return URIRef(f"tel:{phone.replace(" ", "")}")
+        normalized_phone = phone.replace(" ", "")
+        return URIRef(f"tel:{normalized_phone}")

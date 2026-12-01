@@ -15,6 +15,7 @@ class ContactPointInput(TypedDict):
     full_name: Literal
     # Recommended properties
     website: NotRequired[URIRef]
+    kind: NotRequired[URIRef]
     # Optional properties
     address: NotRequired[VCARDAddress]
     affiliation: NotRequired[Literal]
@@ -24,7 +25,7 @@ class ContactPointInput(TypedDict):
 class ContactPoint(ClassInstance):
 
     def __init__(self, iri: str | None, input: ContactPointInput):
-        super().__init__(iri, VCARD.Kind)
+        super().__init__(iri, input.get("kind") or VCARD.Kind)
         self.validate(input)
         self.email = input["email"]
         self.full_name = input["full_name"]

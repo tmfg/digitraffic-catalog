@@ -1,8 +1,19 @@
-"""Rejections of organisation identifiers; each subclass names the rule that failed."""
+"""Rejections of organisation identifiers; each subclass names the rule that failed.
+
+The messages are for logs and developers; the adapters show the user a translated message chosen by
+the exception class and its `problem`."""
+
+from typing import Literal
+
+Problem = Literal["invalid", "format", "check_digit", "blank"]
 
 
 class InvalidIdentifier(ValueError):
-    """A value that is not a valid organisation identifier; the message is meant for the user."""
+    """A value that is not a valid organisation identifier."""
+
+    def __init__(self, message: str, problem: Problem = "invalid"):
+        super().__init__(message)
+        self.problem = problem
 
 
 class IdentifierMismatch(InvalidIdentifier):

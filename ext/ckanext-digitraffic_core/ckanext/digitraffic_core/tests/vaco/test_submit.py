@@ -3,11 +3,12 @@ from ckan import model
 from ckan.tests import factories
 from ckanext.digitraffic_core.model.rights_type import RightsType
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
-from ckanext.digitraffic_core.tests.vaco.conftest import FakeVacoClient
-from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
-    CONTACT_POINT,
-    create_dataset,
+from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    links,
+    organization_contact,
 )
+from ckanext.digitraffic_core.tests.vaco.conftest import FakeVacoClient
+from ckanext.digitraffic_core.tests.validators.test_dataset_validators import create_dataset
 from ckanext.digitraffic_core.vaco.submit import (
     SEND_FAILED,
     SubmitOutcome,
@@ -75,7 +76,7 @@ class TestSubmit:
                 "validations": [{"name": "gtfs.canonical"}],
                 "context": gtfs["id"],
                 "metadata": metadata,
-                "notifications": ["foo@example.com"],
+                "notifications": ["info@example.com"],
                 "conversions": [{"name": "gtfs2netex.fintraffic"}],
             },
             {
@@ -86,7 +87,7 @@ class TestSubmit:
                 "validations": [{"name": "netex.entur"}],
                 "context": netex["id"],
                 "metadata": metadata,
-                "notifications": ["foo@example.com"],
+                "notifications": ["info@example.com"],
                 "conversions": [
                     {"name": "netex2gtfs.entur", "config": {"codespace": "FTG"}}
                 ],
@@ -99,7 +100,7 @@ class TestSubmit:
                 "validations": [{"name": "gbfs.entur"}],
                 "context": gbfs["id"],
                 "metadata": metadata,
-                "notifications": ["foo@example.com"],
+                "notifications": ["info@example.com"],
             },
         ]
         [validation] = entries_of(gtfs["id"])
@@ -114,11 +115,11 @@ class TestSubmit:
         organization = factories.Organization(ytunnus="9000001-1")
         create_dataset(
             organization,
-            contact_point=[
-                {**CONTACT_POINT, "has_email": "first@example.com"},
-                {**CONTACT_POINT, "has_email": "second@example.com"},
-                {**CONTACT_POINT, "has_email": "first@example.com"},
-            ],
+            contact_point=links(
+                organization_contact(organization, fn="Asiakaspalvelu", has_email="first@example.com"),
+                organization_contact(organization, fn="Avoin data", has_email="second@example.com"),
+                organization_contact(organization, fn="Liikennedata", has_email="first@example.com"),
+            ),
             resources=[resource("https://feed.example/gtfs.zip", "gtfs", "GTFS")],
         )
         client = FakeVacoClient()

@@ -1,7 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import type { Locator, Page } from "@playwright/test";
 import { labelToFrequency } from "../../src/ts/model/frequency";
-import { labelToGeoreferencingMethod } from "../../src/ts/model/georeferencing-method";
+import { type GeoreferencingMethod, georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
 import { labelToIntendedInformationService } from "../../src/ts/model/intended-information-service";
 import { labelToLanguage } from "../../src/ts/model/language";
 import {
@@ -13,7 +13,7 @@ import { labelToNetworkCoverage } from "../../src/ts/model/network-coverage";
 import { labelToRegionalCoverage, RegionalCoverage } from "../../src/ts/model/regional-coverage";
 import { labelToTheme } from "../../src/ts/model/theme";
 import { labelToTransportMode } from "../../src/ts/model/transport-mode";
-import { DatasetInfo, type Assessment, type ContactPoint, type OptionalDatasetInfoValues, type RightsHolder, type Visibility } from "../models/dataset-info";
+import { DatasetInfo, ORGANIZATION_CONTACT, PERSON_CONTACT, type Assessment, type ContactPoint, type OptionalDatasetInfoValues, type RightsHolder, type Visibility } from "../models/dataset-info";
 import { isVisible } from "../util";
 import { BasePage } from "./base";
 import { setPom, URL } from "./pages-controller";
@@ -39,7 +39,7 @@ export class DatasetPage extends BasePage {
   readonly contactPoints: Locator
   readonly version: Locator
   readonly versionNotes: Locator
-  readonly assessments: Locator
+  readonly assessment: Locator
   readonly language: Locator
   readonly georeferencingMethod: Locator
   readonly networkCoverage: Locator
@@ -71,7 +71,7 @@ export class DatasetPage extends BasePage {
     this.contactPoints = this.getMetadataTableRowLocator('Yhteyspiste');
     this.version = this.getMetadataTableRowLocator('Tietoaineiston versio');
     this.versionNotes = this.getMetadataTableRowLocator('Version tiedot');
-    this.assessments = this.getMetadataTableRowLocator('Arvio');
+    this.assessment = this.getMetadataTableRowLocator('Arvio');
     this.language = this.getMetadataTableRowLocator('Kieli');
     this.georeferencingMethod = this.getMetadataTableRowLocator('Georeferointitapa');
     this.networkCoverage = this.getMetadataTableRowLocator('Liikenneverkko');
@@ -212,7 +212,13 @@ export class DatasetPage extends BasePage {
       const versionValue = await getTextContent(this.version, 'version');
       const versionNotesValue = await getTextContent(this.versionNotes, 'versionNotes');
       const languageValue = labelToLanguage(await getTextContent(this.language, 'language'));
-      const georeferencingMethodValue = labelToGeoreferencingMethod(await getTextContent(this.georeferencingMethod, 'georeferencingMethod'));
+      // The displayed labels are not separated, so look for each known label in the text and keep the displayed order
+      const georeferencingMethodText = (await getTextContent(this.georeferencingMethod, 'georeferencingMethod')) ?? '';
+      const georeferencingMethodValue = (Object.entries(georeferencingMethodLabels) as [GeoreferencingMethod, string][])
+        .map(([method, label]) => ({ method, position: georeferencingMethodText.indexOf(label) }))
+        .filter(({ position }) => position >= 0)
+        .sort((a, b) => a.position - b.position)
+        .map(({ method }) => method);
       const networkCoverageValue = labelToNetworkCoverage(await getTextContent(this.networkCoverage, 'networkCoverage'));
       const intendedInformationServiceValue = labelToIntendedInformationService(await getTextContent(this.intendedInformationService, 'intendedInformationService'));
       const urlToQualityDescriptionValue = await getTextContent(this.urlToQualityDescription, 'urlToQualityDescription');
@@ -283,7 +289,7 @@ export class DatasetPage extends BasePage {
 
       const finnishObjectToContactPoint = (finnishContactPoint: Record<string, any>): ContactPoint => {
         const telephone = finnishContactPoint["Puhelinnumero"]
-        return {
+        const contactPoint = {
           countryName: finnishContactPoint["Maa"],
           email: finnishContactPoint["Sähköposti"],
           fullName: finnishContactPoint["Koko nimi"],
@@ -292,12 +298,12 @@ export class DatasetPage extends BasePage {
           region: finnishContactPoint["Alue"],
           streetAddress: finnishContactPoint["Katuosoite"],
           telephone: telephone ? telephone.replace(/ /g, '') : undefined,
-          type: (finnishContactPoint["Yhteyspisteen tyyppi"] === "Organisaatio" ? 'http://www.w3.org/2006/vcard/ns#Organization' : 'http://www.w3.org/2006/vcard/ns#Individual'),
+          type: (finnishContactPoint["Yhteystiedon tyyppi"] === "Henkilö" ? PERSON_CONTACT : ORGANIZATION_CONTACT),
+          affiliation: finnishContactPoint["Taustaorganisaatio"],
           url: finnishContactPoint["Verkkosivu"],
-          ...(finnishContactPoint["Organisaation nimi"] ? {
-            organizationName: finnishContactPoint["Organisaation nimi"]
-          } : {})
         }
+        // The page shows only the fields a contact has; leave the others out as the test data does.
+        return Object.fromEntries(Object.entries(contactPoint).filter(([, value]) => value !== undefined)) as ContactPoint
       }
 
       const finnishObjectToAssessment = (finnishAssessment: Record<string, any>): Assessment => {
@@ -319,11 +325,14 @@ export class DatasetPage extends BasePage {
         'contactPoints'
       ).then(contactPoints => contactPoints.map(finnishObjectToContactPoint));
 
-      // Get assessments with improved typing
-      optionalValues.assessments = await getObjectsContent(
-        this.assessments,
-        'assessments'
-      ).then(assessments => assessments.map(finnishObjectToAssessment));
+      // Get assessment with improved typing (single assessment, not array)
+      const assessmentData = await getObjectsContent(
+        this.assessment,
+        'assessment'
+      );
+      if (assessmentData && assessmentData.length > 0) {
+        optionalValues.assessment = finnishObjectToAssessment(assessmentData[0]);
+      }
 
       // Get rights holders with improved typing
       optionalValues.rightsHolders = await getObjectsContent(
