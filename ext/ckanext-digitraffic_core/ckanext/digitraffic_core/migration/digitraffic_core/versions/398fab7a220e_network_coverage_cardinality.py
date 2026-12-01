@@ -17,7 +17,7 @@ context). Local environments seeing the old format in the API can run:
   ckan search-index rebuild
 
 Revision ID: 398fab7a220e
-Revises: 20261126_georef_method
+Revises: a0e6e1aa79ae
 Create Date: 2026-11-30 12:43:09.499524
 
 """
@@ -30,7 +30,7 @@ from sqlalchemy.exc import DatabaseError
 
 # revision identifiers, used by Alembic.
 revision = '398fab7a220e'
-down_revision = '20261126_georef_method'
+down_revision = 'a0e6e1aa79ae'
 branch_labels = None
 depends_on = None
 
