@@ -83,12 +83,13 @@ def _keep_stored_conversions(
     }
     if not stored_conversions:
         return submitted_resources
-    # Every copy of a converted distribution in the submitted list is replaced with its stored
-    # version, not only the first; those the list left out are added back at the end
+    # The user cannot change a converted distribution: each one in their list, even if listed
+    # twice, is saved as stored
     resources_to_save = [
         stored_conversions.get(resource.get("id"), resource)
         for resource in submitted_resources or []
     ]
+    # Nor delete one by leaving it out of their list: it is added back
     submitted_ids = {resource.get("id") for resource in resources_to_save}
     return resources_to_save + [
         conversion
@@ -197,8 +198,9 @@ def package_update(
         and dataset_private
         and _has_conversions(stored)
     ):
-        # The dataset's edit form sends no resources, and CKAN then keeps the stored list as it
-        # is. Send that list so the conversions can be removed from it.
+        # The dataset's edit form saves without a resource list, and CKAN then leaves the stored
+        # resources untouched. Put the stored list into this save, so that the conversions can be
+        # removed from it below.
         data_dict["resources"] = toolkit.get_action("package_show")(
             {"ignore_auth": True, "use_cache": False}, {"id": stored.id}
         )["resources"]

@@ -141,8 +141,10 @@ def _active_conversions(private: bool) -> list[model.Resource]:
 
 
 def _delete_conversions_in_private_datasets() -> None:
-    """Deletes the converted resources of private datasets. Saving a dataset as private deletes
-    them already; this catches any left, for example from a dataset made private before that."""
+    """Deletes the converted resources left in private datasets. A save that makes a dataset
+    private deletes its converted resources already; this catches those it misses, such as one
+    the poll job adds while the dataset is being made private, or any in a dataset made private
+    directly in the database."""
     site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
     for resource in _active_conversions(private=True):
         original_id = resource.extras["converted_from"]
