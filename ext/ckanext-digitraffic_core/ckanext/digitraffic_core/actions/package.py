@@ -105,17 +105,19 @@ class _DroppedConversion:
 
 
 def _drop_outdated_conversions(
-    package_id: Optional[str], resources_to_save: list
+    package_id: Optional[str], resources_to_save: list, dataset_private: bool
 ) -> tuple[list, list[_DroppedConversion]]:
     """
     Removes from `resources_to_save`, the dataset's new list of resources, every conversion the
     VACO poll job made whose original is no longer in that list, or is no longer converted to
     the conversion's standard: its format changed to one that is not converted, or between GTFS
-    and NeTEx. Returns the remaining list and the conversions removed.
+    and NeTEx. When the dataset is private after this save, every conversion is removed, because
+    the converted files are served publicly. Returns the remaining list and the conversions
+    removed.
 
     CKAN deletes or edits a resource by saving its dataset with the changed list, so this deletes
-    the conversions in the same save. After a switch between GTFS and NeTEx, the next conversion
-    adds a new one.
+    the conversions in the same save. After a switch between GTFS and NeTEx, or once the dataset
+    is public again, the next conversion adds a new one.
     """
     stored_package_model = model.Package.get(package_id) if package_id else None
     if stored_package_model is None:
@@ -129,7 +131,9 @@ def _drop_outdated_conversions(
             continue
         original = to_save_by_id.get(original_id)
         converted_standard = stored_resource.extras.get("mobility_data_standard")
-        if original is None:
+        if dataset_private:
+            reason = "its dataset is private"
+        elif original is None:
             reason = "its original was deleted"
         elif conversion_standard(original) != converted_standard:
             reason = "its original's format changed"
@@ -143,6 +147,13 @@ def _drop_outdated_conversions(
         for resource in resources_to_save
         if resource.get("id") not in dropped_ids
     ], dropped
+
+
+def _has_conversions(stored_package_model: Optional[model.Package]) -> bool:
+    return stored_package_model is not None and any(
+        (resource.extras or {}).get("converted_from")
+        for resource in stored_package_model.resources
+    )
 
 
 def _log_deleted_conversions(
@@ -175,12 +186,28 @@ def package_update(
     else:
         previous_related_resources = set(stored_ids(stored, "related_resource"))
     dropped: list[_DroppedConversion] = []
+    # A save that leaves out `private` keeps the stored value
+    dataset_private = (
+        toolkit.asbool(data_dict["private"])
+        if "private" in data_dict
+        else bool(stored and stored.private)
+    )
+    if (
+        "resources" not in data_dict
+        and dataset_private
+        and _has_conversions(stored)
+    ):
+        # The dataset's edit form sends no resources, and CKAN then keeps the stored list as it
+        # is. Send that list so the conversions can be removed from it.
+        data_dict["resources"] = toolkit.get_action("package_show")(
+            {"ignore_auth": True, "use_cache": False}, {"id": stored.id}
+        )["resources"]
     if "resources" in data_dict:
         resources_to_save = _keep_stored_conversions(
             context, data_dict.get("id"), data_dict["resources"]
         )
         data_dict["resources"], dropped = _drop_outdated_conversions(
-            data_dict.get("id"), resources_to_save
+            data_dict.get("id"), resources_to_save, dataset_private
         )
     transaction = PackageTransaction(context)
     try:

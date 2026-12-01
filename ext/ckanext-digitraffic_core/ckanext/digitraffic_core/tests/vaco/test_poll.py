@@ -332,10 +332,20 @@ class TestPoll:
         assert row(validation_id).error is None
 
     @pytest.mark.usefixtures("clean_index")
-    def test_a_deleted_resource_gets_no_converted_resource(self):
+    @pytest.mark.parametrize(
+        "hide",
+        [
+            lambda source: helpers.call_action("resource_delete", id=source["id"]),
+            lambda source: helpers.call_action(
+                "package_patch", id=source["package_id"], private=True
+            ),
+        ],
+        ids=["resource deleted", "dataset made private"],
+    )
+    def test_no_conversion_is_added_for_a_resource_no_longer_public(self, hide):
         source = gtfs_resource()
         validation_id = sent("entry-1", resource_id=source["id"])
-        helpers.call_action("resource_delete", id=source["id"])
+        hide(source)
         converted_files = FakeConvertedFiles()
 
         result = poll_all(converted_by_vaco("entry-1", b"netex zip"), converted_files)

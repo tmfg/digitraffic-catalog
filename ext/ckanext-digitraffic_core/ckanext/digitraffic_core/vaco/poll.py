@@ -167,10 +167,17 @@ def _publish_conversion(
 ) -> PublishedConversion:
     try:
         source = model.Resource.get(entry.resource_id)
-        if source is None or "deleted" in (source.state, source.package.state):
+        if (
+            source is None
+            or source.state != "active"
+            or source.package.state != "active"
+            or source.package.private
+        ):
+            # The bucket is served publicly, so a file must not be stored for a dataset that is
+            # private, deleted or a draft
             log.info(
-                "Resource converted from resource %s: not added, the resource or its dataset "
-                "has been deleted",
+                "Resource converted from resource %s: not added, the resource is not active or "
+                "its dataset is not active and public",
                 entry.resource_id,
                 extra=log_fields("not_added", entry.resource_id, entry.package_id),
             )

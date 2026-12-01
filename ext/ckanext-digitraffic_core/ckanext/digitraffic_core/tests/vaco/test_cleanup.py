@@ -117,6 +117,24 @@ class TestCleanup:
 
         assert bucket.files == {}
 
+    def test_the_conversion_and_files_left_in_a_private_dataset_are_deleted(self):
+        source = gtfs_resource()
+        current = key(source, "2026-01-09")
+        converted(source, current)
+        # Made private without a dataset save, so the conversion is still there and the search
+        # index still shows the dataset as public
+        model.Package.get(source["package_id"]).private = True
+        model.Session.commit()
+        bucket = FakeConvertedFiles()
+        bucket.files[current] = YESTERDAY
+
+        cleanup_all(bucket, now=NOW)
+
+        assert bucket.files == {}
+        assert converted_resources(source["package_id"]) == []
+        model.Session.expire_all()
+        assert model.Package.get(source["package_id"]).private
+
     def test_the_file_of_a_conversion_left_without_its_original_is_kept(self):
         source = gtfs_resource()
         current = key(source, "2026-01-09")

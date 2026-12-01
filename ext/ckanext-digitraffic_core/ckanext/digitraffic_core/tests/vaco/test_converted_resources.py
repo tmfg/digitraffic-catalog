@@ -130,6 +130,22 @@ class TestConvertedResource:
 
         assert converted_id not in [r["id"] for r in resources_of(package_id)]
 
+    @pytest.mark.parametrize("way", ["edit form", "organization bulk action"])
+    def test_making_the_dataset_private_deletes_it(self, editor_and_dataset, way):
+        editor, package_id, source_id, converted_id = editor_and_dataset
+        if way == "edit form":
+            package = helpers.call_action("package_show", id=package_id)
+            del package["resources"]
+            as_user(editor, "package_update", **{**package, "private": True})
+        else:
+            helpers.call_action(
+                "bulk_update_private",
+                datasets=[package_id],
+                org_id=helpers.call_action("package_show", id=package_id)["owner_org"],
+            )
+
+        assert [r["id"] for r in resources_of(package_id)] == [source_id]
+
     def test_it_is_deleted_with_its_original(self, editor_and_dataset):
         editor, package_id, source_id, converted_id = editor_and_dataset
 

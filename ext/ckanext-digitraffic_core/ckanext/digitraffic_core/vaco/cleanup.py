@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from ckan import model
+from ckan.plugins import toolkit
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.converted_files import (
     ConvertedFiles,
@@ -11,7 +12,7 @@ from ckanext.digitraffic_core.vaco.converted_files import (
     ResourceInDataset,
     read_file_key,
 )
-from ckanext.digitraffic_core.vaco.converted_resources import file_url
+from ckanext.digitraffic_core.vaco.converted_resources import file_url, log_fields
 
 log = logging.getLogger(__name__)
 
@@ -32,17 +33,19 @@ def cleanup_all(
 
     Both are kept for 7 days. After that, an entry is deleted unless the catalog still reads it,
     and a file is deleted unless a conversion's address points to it. A file is also deleted at
-    once when the resource it was converted from has been deleted. Files are left alone when
+    once when the resource it was converted from has been deleted, or its dataset is private:
+    the bucket is served publicly. Converted resources left in private datasets are deleted
+    first, so their addresses no longer point to the files. Files are left alone when
     `converted_files` is not given.
     """
     oldest_kept = (now or datetime.now(timezone.utc)) - MAX_AGE
-    active_resources = _active_resources()
-    entries_deleted = _delete_old_entries(active_resources, oldest_kept)
+    entries_deleted = _delete_old_entries(_active_resources(), oldest_kept)
     if converted_files is None:
         return CleanupResult(entries_deleted, 0, 0)
+    _delete_conversions_in_private_datasets()
     to_delete, kept = _files_to_delete(
         converted_files.list_files(),
-        active_resources,
+        _active_resources(public_only=True),
         _addresses_in_use(),
         oldest_kept,
     )
@@ -92,33 +95,72 @@ def _latest_entry_ids(column: Any) -> set[int]:
     }
 
 
-def _active_resources() -> set[ResourceInDataset]:
-    """Every active resource in an active dataset. Resources and datasets in any other state, such
-    as deleted or draft, are left out."""
-    return {
-        ResourceInDataset(dataset_id, resource_id)
-        for resource_id, dataset_id in model.Session.query(
-            model.Resource.id, model.Resource.package_id
-        )
+def _active_resources(public_only: bool = False) -> set[ResourceInDataset]:
+    """Every active resource in an active dataset, or only in an active public one. Resources and
+    datasets in any other state, such as deleted or draft, are left out."""
+    query = (
+        model.Session.query(model.Resource.id, model.Resource.package_id)
         .join(model.Package, model.Package.id == model.Resource.package_id)
         .filter(model.Resource.state == "active", model.Package.state == "active")
-        .all()
+    )
+    if public_only:
+        query = query.filter(model.Package.private.isnot(True))
+    return {
+        ResourceInDataset(dataset_id, resource_id)
+        for resource_id, dataset_id in query.all()
     }
 
 
 def _addresses_in_use() -> set[str]:
-    """The addresses of every active conversion in an active dataset."""
+    """The addresses of every active conversion in an active public dataset."""
+    return {
+        resource.url
+        for resource in _active_conversions(private=False)
+    }
+
+
+def _active_conversions(private: bool) -> list[model.Resource]:
+    """The active converted resources in active datasets that are private, or public."""
     resources = (
         model.Session.query(model.Resource)
         .join(model.Package, model.Package.id == model.Resource.package_id)
-        .filter(model.Resource.state == "active", model.Package.state == "active")
+        .filter(
+            model.Resource.state == "active",
+            model.Package.state == "active",
+            model.Package.private.is_(True)
+            if private
+            else model.Package.private.isnot(True),
+        )
         .all()
     )
-    return {
-        resource.url
+    return [
+        resource
         for resource in resources
         if (resource.extras or {}).get("converted_from")
-    }
+    ]
+
+
+def _delete_conversions_in_private_datasets() -> None:
+    """Deletes the converted resources of private datasets. Saving a dataset as private deletes
+    them already; this catches any left, for example from a dataset made private before that."""
+    site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
+    for resource in _active_conversions(private=True):
+        original_id = resource.extras["converted_from"]
+        dataset_id = resource.package_id
+        # Read the dataset from the database, not the search index: a dataset still public in
+        # an out-of-date index would be saved back as public
+        toolkit.get_action("resource_delete")(
+            {"user": site_user["name"], "ignore_auth": True, "use_cache": False},
+            {"id": resource.id},
+        )
+        log.info(
+            "Resource %s converted from resource %s in dataset %s: deleted, its dataset is "
+            "private",
+            resource.id,
+            original_id,
+            dataset_id,
+            extra=log_fields("deleted", original_id, dataset_id),
+        )
 
 
 def _files_to_delete(
