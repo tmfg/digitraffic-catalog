@@ -12,7 +12,6 @@ from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES
 log = logging.getLogger(__name__)
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
-# What each VACO conversion produces. Both are zip files; mobility_data_standard tells which kind
 CONVERTED = {
     "gtfs2netex.fintraffic": {
         "name": "NeTEx",
@@ -49,7 +48,9 @@ def is_still_converted_by(source_resource_id: str, conversion: str) -> bool:
     source = toolkit.get_action("resource_show")(
         _site_context(), {"id": source_resource_id}
     )
-    return conversion_standard(source) == CONVERTED[conversion]["mobility_data_standard"]
+    return (
+        conversion_standard(source) == CONVERTED[conversion]["mobility_data_standard"]
+    )
 
 
 def upsert_converted_resource(
