@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { labelToFrequency } from "../../src/ts/model/frequency";
 import { type GeoreferencingMethod, georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
 import { type IntendedInformationService, intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
-import { labelToLanguage } from "../../src/ts/model/language";
+import { type Language, languageLabels } from "../../src/ts/model/language";
 import {
     labelToMobilityTheme,
     type SUB_MOBILITY_THEMES_T,
@@ -211,7 +211,12 @@ export class DatasetPage extends BasePage {
 
       const versionValue = await getTextContent(this.version, 'version');
       const versionNotesValue = await getTextContent(this.versionNotes, 'versionNotes');
-      const languageValue = labelToLanguage(await getTextContent(this.language, 'language'));
+      const languageText = (await getTextContent(this.language, 'language')) ?? '';
+      const languageValue = (Object.entries(languageLabels) as [Language, string][])
+        .map(([language, label]) => ({ language, position: languageText.indexOf(label) }))
+        .filter(({ position }) => position >= 0)
+        .sort((a, b) => a.position - b.position)
+        .map(({ language }) => language);
       // The displayed labels are not separated, so look for each known label in the text and keep the displayed order
       const georeferencingMethodText = (await getTextContent(this.georeferencingMethod, 'georeferencingMethod')) ?? '';
       const georeferencingMethodValue = (Object.entries(georeferencingMethodLabels) as [GeoreferencingMethod, string][])

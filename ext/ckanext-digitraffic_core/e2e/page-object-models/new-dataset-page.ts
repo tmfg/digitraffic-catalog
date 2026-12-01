@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
+import { languageLabels } from "../../src/ts/model/language";
 import { networkCoverageLabels } from "../../src/ts/model/network-coverage";
 import { intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
@@ -84,7 +85,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.versionNotesField = page.getByLabel('Version tiedot englanniksi');
     this.assessmentDateField = page.getByLabel('Arvion päivämäärä');
     this.assessmentResultField = page.getByLabel('Arvion tulos');
-    this.languageField = page.getByLabel('Kieli');
+    this.languageField = page.locator('#field-language').getByRole('combobox');
     this.georeferencingMethodField = page.locator('#field-georeferencing_method').getByRole('combobox');
     this.networkCoverageField = page.locator('#field-network_coverage').getByRole('combobox');
     this.spatialReferenceSystemField = page.getByLabel('Paikkaviittausjärjestelmä');
@@ -179,7 +180,9 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       await this.fillAssessment(datasetInfo.optionalValues.assessment);
     }
     if (datasetInfo.optionalValues?.language) {
-      await this.languageField.selectOption(datasetInfo.optionalValues.language);
+      for (const language of datasetInfo.optionalValues.language) {
+        await this.addLanguage(languageLabels[language]);
+      }
     }
     if (datasetInfo.optionalValues?.georeferencingMethod) {
       for (const georeferencingMethod of datasetInfo.optionalValues.georeferencingMethod) {
@@ -280,6 +283,12 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     // Several multiselects share option labels (e.g. "Muu"), so only look at the open dropdown
     await this.page.getByRole('listbox', { name: 'options' }).getByText(georeferencingMethod, { exact: true }).click();
     await this.georeferencingMethodField.click();
+  }
+
+  async addLanguage(language: string): Promise<void> {
+    await this.languageField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(language, { exact: true }).click();
+    await this.languageField.click();
   }
 
   async addNetworkCoverage(networkCoverage: string): Promise<void> {

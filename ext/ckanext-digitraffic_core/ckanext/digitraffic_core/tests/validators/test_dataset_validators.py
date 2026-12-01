@@ -95,7 +95,7 @@ class TestDatasetValidators:
     def test_language_validator(self):
         self.vocabulary_test(
             field_name="language",
-            valid_value=list(Language.get_iris())[0],
+            valid_value=sorted(Language.get_iris())[:2],
             invalid_value="gothic",
             match_message="does not belong to",
         )

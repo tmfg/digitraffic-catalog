@@ -52,7 +52,7 @@ class DatasetInput(TypedDict):
     assessment: NotRequired[Assessment]
     intended_information_service: NotRequired[List[IntendedInformationService]]
     quality_annotation: QualityAnnotation
-    language: NotRequired[URIRef]
+    language: NotRequired[List[URIRef]]
     related_resource: NotRequired[List[URIRef]]
     is_referenced_by: NotRequired[List[URIRef]]
     version_info: NotRequired[Literal]
@@ -187,7 +187,11 @@ class Dataset(ClassInstance):
                 if self.quality_annotation
                 else None
             ),
-            (DCTERMS.language, self.language) if self.language else None,
+            *(
+                [(DCTERMS.language, language) for language in self.language]
+                if self.language
+                else []
+            ),
             *(
                 [
                     (DCTERMS.relation, dataset_url)

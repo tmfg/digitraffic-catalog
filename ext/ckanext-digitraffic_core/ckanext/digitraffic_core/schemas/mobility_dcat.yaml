@@ -2897,7 +2897,7 @@ dataset_fields:
 - field_name: language
   label: Language
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   necessity: optional
   help_text:
@@ -2975,7 +2975,8 @@ dataset_fields:
       en: Swedish
       fi: ruotsi
       sv: svenska
-  validators: scheming_required language_validator
+  validators: scheming_required value_to_list language_validator
+  output_validators: language_validator
 - field_name: georeferencing_method
   label:
     en: Georeferencing method

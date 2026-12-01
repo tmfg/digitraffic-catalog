@@ -63,7 +63,7 @@ class LinguisticSystem(RangeValueConverter):
             "field_name": "language",
             "label": "Language",
             "required": is_required,
-            "preset": "select",
+            "preset": "multi_select",
             "sorted_choices": True,
             "necessity": Necessity.OPTIONAL.value,
             "help_text": {
@@ -74,7 +74,10 @@ class LinguisticSystem(RangeValueConverter):
             "choices": RangeValueConverter.vocab_choices(
                 g, lambda s: is_supported_language(s)
             ),
-            "validators": super().get_validators(["language_validator"]),
+            "validators": super().get_validators(
+                ["value_to_list", "language_validator"]
+            ),
+            "output_validators": "language_validator",
         }
 
     def is_property_required(self, property: RDFSProperty) -> bool:

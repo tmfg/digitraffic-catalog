@@ -7,6 +7,7 @@ from ckanext.digitraffic_core.model.georeferencing_method import GeoreferencingM
 from ckanext.digitraffic_core.model.intended_information_service import (
     IntendedInformationService,
 )
+from ckanext.digitraffic_core.model.language import Language
 from ckanext.digitraffic_core.model.location import Location
 from ckanext.digitraffic_core.model.network_coverage import NetworkCoverage
 from ckanext.digitraffic_core.model.mobility_data_standard import MobilityDataStandard
@@ -401,3 +402,18 @@ class TestProfile:
                 dataset_ref, MOBILITYDCATAP.intendedInformationService
             )
         } == set(services)
+
+    def test_language_multiple_values(self):
+        """Dataset language is repeating (0..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        languages = sorted(Language.get_iris())[:2]
+        dataset_dict["language"] = languages
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o) for o in serializer.g.objects(dataset_ref, DCTERMS.language)
+        } == set(languages)

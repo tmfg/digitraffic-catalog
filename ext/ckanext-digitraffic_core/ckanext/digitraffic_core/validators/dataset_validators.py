@@ -192,7 +192,10 @@ def location_validator(value: Any, context: Context):
 
 
 def language_validator(value: Any, context: Context):
-    return vocabulary_validator(value, Language)
+    def validator(val, *args):
+        return vocabulary_validator(val, Language)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def georeferencing_method_validator(value: Any, context: Context):

@@ -490,7 +490,7 @@ class MobilityData:
                     else {}
                 ),
                 **(
-                    {"language": URIRef(dataset_dict["language"])}
+                    {"language": [URIRef(entry) for entry in dataset_dict["language"]]}
                     if dataset_dict.get("language")
                     else {}
                 ),

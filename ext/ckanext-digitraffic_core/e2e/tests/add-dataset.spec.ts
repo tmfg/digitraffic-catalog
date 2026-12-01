@@ -97,7 +97,7 @@ test.describe.serial('Add new dataset', () => {
           date: new Date('2023-06-01'),
           urlToResult: 'https://example.com/assessment-result'
         },
-        language: Language.ENG,
+        language: [Language.ENG, Language.FIN],
         georeferencingMethod: [GeoreferencingMethod.GEOCOORDINATES, GeoreferencingMethod.OTHER],
         // The dataset page lists the values in sorted order, not in the order they were selected
         networkCoverage: [NetworkCoverage.AIR_NETWORK, NetworkCoverage.MOTORWAYS],
