@@ -131,8 +131,10 @@ def upsert_converted_resource(
     if file_changed:
         changes["last_modified"] = now
     if changes:
-        toolkit.get_action("resource_patch")(
-            dict(context), {"id": existing["id"], **changes}
+        # Not resource_patch: it reads the dataset without the use_cache setting, so from a
+        # possibly out-of-date search index, and saves that copy over the database
+        toolkit.get_action("resource_update")(
+            dict(context), {**existing, **changes}
         )
     log.info(
         "Resource %s converted from resource %s in dataset %s: %s",
@@ -191,8 +193,11 @@ def _fields(source: dict[str, Any], conversion: str, url: str) -> dict[str, Any]
 
 
 def _site_context() -> dict[str, Any]:
+    """Reads datasets from the database, not the search index: resource_create and
+    resource_update save the dataset they read, so an out-of-date index copy would undo recent
+    changes, such as making the dataset private."""
     site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
-    return {"user": site_user["name"], "ignore_auth": True}
+    return {"user": site_user["name"], "ignore_auth": True, "use_cache": False}
 
 
 def dataset_errors(source_resource_id: str) -> dict[str, Any]:

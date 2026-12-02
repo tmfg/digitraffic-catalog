@@ -279,6 +279,34 @@ class TestPoll:
         assert older.converted_file_checksum is None
 
     @pytest.mark.usefixtures("clean_index")
+    @pytest.mark.parametrize("already_converted", [False, True], ids=["added", "updated"])
+    def test_a_conversion_does_not_save_an_out_of_date_search_index_copy(
+        self, already_converted
+    ):
+        source = gtfs_resource()
+        if already_converted:
+            sent(
+                "entry-0",
+                datetime.now(timezone.utc) - timedelta(hours=1),
+                resource_id=source["id"],
+            )
+            poll_all(converted_by_vaco("entry-0", b"netex zip"), FakeConvertedFiles())
+        # Changed in the database only, so the search index still has the old description
+        package = model.Package.get(source["package_id"])
+        changed = {"en": "Changed", "fi": "Muutettu", "sv": "Ändrad"}
+        package.extras = {**package.extras, "notes_translated": json.dumps(changed)}
+        model.Session.commit()
+        sent("entry-1", resource_id=source["id"])
+
+        poll_all(converted_by_vaco("entry-1", b"changed netex zip"), FakeConvertedFiles())
+
+        shown = helpers.call_action(
+            "package_show", context={"use_cache": False}, id=source["package_id"]
+        )
+        assert shown["notes_translated"] == changed
+        assert len([r for r in shown["resources"] if r.get("converted_from")]) == 1
+
+    @pytest.mark.usefixtures("clean_index")
     def test_a_change_in_the_originals_terms_of_use_reaches_the_conversion(self):
         source = gtfs_resource()
         sent("entry-1", resource_id=source["id"])
