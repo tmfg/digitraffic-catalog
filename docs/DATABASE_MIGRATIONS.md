@@ -118,8 +118,9 @@ Don't invent revision IDs or filenames by hand — a wrong `down_revision` break
 
 - **Never copy an existing migration file** as a starting point. Always generate a new one.
 - The `20261123_*` and `20261126_*` migrations have hand-written revision IDs and filenames. They are legacy; do not follow their naming.
-- In the local environment run the command in the CKAN container, which mounts `ext/` so the file appears on the host:
-  `docker exec datakatalogi-local-ckan-1 ckan generate migration -p digitraffic_core -m '<message>'`
+- In the local environment run the command in the CKAN container, which mounts `ext/` so the file appears on the host. Run it **as the `ckan` user** (`-u ckan`):
+  `docker exec -u ckan datakatalogi-local-ckan-1 ckan generate migration -p digitraffic_core -m '<message>'`
+  Without `-u ckan` the command runs as root and can leave root-owned files in `/var/lib/ckan/webassets` (webassets cache and built assets). The CKAN web process runs as `ckan` and then fails with `PermissionError: ... /var/lib/ckan/webassets/.webassets-cache/...`. The same applies to `pytest` and any other `ckan` command run through `docker exec`. To repair it: `docker exec datakatalogi-local-ckan-1 chown -R ckan:ckan /var/lib/ckan/webassets`.
 - After editing, verify there is a single head. If `down_revision` is not the previous head, regenerate instead of editing the ID.
 
 ### Template Migration

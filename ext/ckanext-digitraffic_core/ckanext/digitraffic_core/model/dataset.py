@@ -43,16 +43,16 @@ class DatasetInput(TypedDict):
     georeferencing_methods: NotRequired[List[GeoreferencingMethod]]
     contact_points: NotRequired[List[ContactPoint]]
     network_coverage: NotRequired[List[NetworkCoverage]]
-    conforms_to: NotRequired[SpatialReference]
+    conforms_to: NotRequired[List[SpatialReference]]
     rights_holders: NotRequired[List[Agent]]
     temporal: NotRequired[PeriodOfTime]
     theme: NotRequired[Theme]
     transport_mode: NotRequired[TransportMode]
     # Optional properties
     assessment: NotRequired[Assessment]
-    intended_information_service: NotRequired[IntendedInformationService]
+    intended_information_service: NotRequired[List[IntendedInformationService]]
     quality_annotation: QualityAnnotation
-    language: NotRequired[URIRef]
+    language: NotRequired[List[URIRef]]
     related_resource: NotRequired[List[URIRef]]
     is_referenced_by: NotRequired[List[URIRef]]
     version_info: NotRequired[Literal]
@@ -141,10 +141,10 @@ class Dataset(ClassInstance):
                 if self.network_coverage
                 else []
             ),
-            (
-                (DCTERMS.conformsTo, self.conforms_to)
+            *(
+                [(DCTERMS.conformsTo, reference) for reference in self.conforms_to]
                 if self.conforms_to
-                else None
+                else []
             ),
             *(
                 [
@@ -174,20 +174,24 @@ class Dataset(ClassInstance):
                 if self.assessment
                 else None
             ),
-            (
-                (
-                    MOBILITYDCATAP.intendedInformationService,
-                    self.intended_information_service,
-                )
+            *(
+                [
+                    (MOBILITYDCATAP.intendedInformationService, service)
+                    for service in self.intended_information_service
+                ]
                 if self.intended_information_service
-                else None
+                else []
             ),
             (
                 (DQV.hasQualityAnnotation, self.quality_annotation)
                 if self.quality_annotation
                 else None
             ),
-            (DCTERMS.language, self.language) if self.language else None,
+            *(
+                [(DCTERMS.language, language) for language in self.language]
+                if self.language
+                else []
+            ),
             *(
                 [
                     (DCTERMS.relation, dataset_url)

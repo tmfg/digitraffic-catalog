@@ -2,8 +2,8 @@ import { TZDate } from "@date-fns/tz";
 import type { Locator, Page } from "@playwright/test";
 import { labelToFrequency } from "../../src/ts/model/frequency";
 import { type GeoreferencingMethod, georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
-import { labelToIntendedInformationService } from "../../src/ts/model/intended-information-service";
-import { labelToLanguage } from "../../src/ts/model/language";
+import { type IntendedInformationService, intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
+import { type Language, languageLabels } from "../../src/ts/model/language";
 import {
     labelToMobilityTheme,
     type SUB_MOBILITY_THEMES_T,
@@ -211,7 +211,12 @@ export class DatasetPage extends BasePage {
 
       const versionValue = await getTextContent(this.version, 'version');
       const versionNotesValue = await getTextContent(this.versionNotes, 'versionNotes');
-      const languageValue = labelToLanguage(await getTextContent(this.language, 'language'));
+      const languageText = (await getTextContent(this.language, 'language')) ?? '';
+      const languageValue = (Object.entries(languageLabels) as [Language, string][])
+        .map(([language, label]) => ({ language, position: languageText.indexOf(label) }))
+        .filter(({ position }) => position >= 0)
+        .sort((a, b) => a.position - b.position)
+        .map(({ language }) => language);
       // The displayed labels are not separated, so look for each known label in the text and keep the displayed order
       const georeferencingMethodText = (await getTextContent(this.georeferencingMethod, 'georeferencingMethod')) ?? '';
       const georeferencingMethodValue = (Object.entries(georeferencingMethodLabels) as [GeoreferencingMethod, string][])
@@ -225,18 +230,24 @@ export class DatasetPage extends BasePage {
         .filter(({ position }) => position >= 0)
         .sort((a, b) => a.position - b.position)
         .map(({ coverage }) => coverage);
-      const intendedInformationServiceValue = labelToIntendedInformationService(await getTextContent(this.intendedInformationService, 'intendedInformationService'));
+      let intendedInformationServiceText = (await getTextContent(this.intendedInformationService, 'intendedInformationService')) ?? '';
+      // Match longest labels first and blank them out, so a label that is a substring of a longer one is not matched twice
+      const intendedInformationServiceValue = (Object.entries(intendedInformationServiceLabels) as [IntendedInformationService, string][])
+        .sort(([, a], [, b]) => b.length - a.length)
+        .flatMap(([service, label]) => {
+          const position = intendedInformationServiceText.indexOf(label);
+          if (position < 0) {
+            return [];
+          }
+          intendedInformationServiceText = intendedInformationServiceText.replace(label, ' '.repeat(label.length));
+          return [{ service, position }];
+        })
+        .sort((a, b) => a.position - b.position)
+        .map(({ service }) => service);
       const urlToQualityDescriptionValue = await getTextContent(this.urlToQualityDescription, 'urlToQualityDescription');
-      const spatialReferenceSystemValue = await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem');
-      let intSpatialReferenceSystemValue: number | undefined = undefined;
-
-      if (spatialReferenceSystemValue) {
-        const intMatch = spatialReferenceSystemValue.match(/^EPSG:(\d+)$/)
-
-        if (intMatch && intMatch[1]) {
-          intSpatialReferenceSystemValue = parseInt(intMatch[1]);
-        }
-      }
+      const spatialReferenceSystemText = (await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem')) ?? '';
+      const intSpatialReferenceSystemValue = [...spatialReferenceSystemText.matchAll(/EPSG:(\d+)/g)]
+        .map((match) => parseInt(match[1]!));
 
       // Extract values for optional fields
       const optionalValues: OptionalDatasetInfoValues = {

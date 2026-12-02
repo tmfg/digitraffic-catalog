@@ -288,6 +288,15 @@ See reference implementations:
 
 **Why:** This converts CKAN form submission (key-value pairs) into runtime data model objects.
 
+**⚠️ Special Note: Free-text repeating fields (no choices), e.g. `conforms_to`**
+
+A repeating field that is typed in rather than selected from choices (the spatial reference system, an EPSG number) cannot use `multi_select`. Use the `iri_fragment_multiple` preset (`iri_fragment_multiple_input.html`, repeating inputs with Add/Remove buttons) and handle the list in the validator:
+
+- YAML / schema generator: `preset: iri_fragment_multiple`, `validators: scheming_required value_to_list <field>_validator`, `output_validators: <field>_validator`. Do not use `remove_whitespace`; it does not accept a list.
+- The validator must accept a list or a JSON string through `multiple_values_converter` (as `transport_mode_validator` does), and drop blank entries (the form always posts at least one empty input) and strip whitespace itself. See `spatial_reference_validator`.
+- Display snippet: handle the value being a list (plain text for one value, `<ul>` for several), see `display_snippets/conforms_to.html`.
+- E2E: the form is a `fieldset[name="<field>"]` with several inputs and an Add link (`a.btn-link`); fill the last input after each click.
+
 ---
 
 ### 5. Form Templates (UI Field Groups)
@@ -839,7 +848,7 @@ georeferencingMethod: [GeoreferencingMethod.OTHER],
 
 **Update readback parser** (e.g., `dataset-page.ts`):
 
-Change from scalar parsing to array parsing with label split:
+Change from scalar parsing to array parsing. The displayed labels are not separated in the text content, so look for each known label in the text and keep the displayed order:
 
 ```typescript
 // Before (single value)
@@ -847,20 +856,18 @@ const georeferencingMethodValue = labelToGeoreferencingMethod(
   await getTextContent(this.georeferencingMethod, 'georeferencingMethod')
 );
 
-// After (multiple values split by capital letters)
-const georeferencingMethodText = await getTextContent(this.georeferencingMethod, 'georeferencingMethod');
-const georeferencingMethodValues: GeoreferencingMethod[] = [];
-if (georeferencingMethodText) {
-  const methods = georeferencingMethodText
-    .split(/(?=[A-Z])/)  // Split before capital letters (e.g., "MuuOther" → ["Muu", "Other"])
-    .map(item => item.trim())
-    .map(string => labelToGeoreferencingMethod(string));
-  georeferencingMethodValues.push(...methods);
-}
-
-// Update assignment in optionalValues
-'georeferencingMethod': georeferencingMethodValues,  // Was: georeferencingMethodValue
+// After (multiple values)
+const georeferencingMethodText = (await getTextContent(this.georeferencingMethod, 'georeferencingMethod')) ?? '';
+const georeferencingMethodValue = (Object.entries(georeferencingMethodLabels) as [GeoreferencingMethod, string][])
+  .map(([method, label]) => ({ method, position: georeferencingMethodText.indexOf(label) }))
+  .filter(({ position }) => position >= 0)
+  .sort((a, b) => a.position - b.position)
+  .map(({ method }) => method);
 ```
+
+If one label can be a substring of another (e.g. `Reittisuunnitelmat` in `Reittisuunnitelmat, lisätiedot, saatavuuden tarkistus` for `intendedInformationService`), match the longest labels first and blank out each match, otherwise the shorter label is matched inside the longer one (see `intendedInformationServiceValue` in `dataset-page.ts`).
+
+For free-text repeating fields without labels (e.g. `conforms_to`), extract the values with a global regex instead: `[...text.matchAll(/EPSG:(\d+)/g)].map(...)`.
 
 **Update form input handler** (e.g., `new-dataset-page.ts`):
 

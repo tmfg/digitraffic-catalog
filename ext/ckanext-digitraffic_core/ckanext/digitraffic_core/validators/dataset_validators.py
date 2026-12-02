@@ -115,15 +115,28 @@ def _field_label(_class: type) -> str:
 
 
 def spatial_reference_validator(value: Any, context: Context):
-    if value:
-        if not SpatialReference.is_known_iri(value):
-            value_with_prefix = str(SpatialReference.namespace[value])
-            if SpatialReference.is_known_iri(value_with_prefix):
-                return value_with_prefix
-            raise toolkit.Invalid(
-                _("Provide a valid EPSG number between 2000 and 69036405")
-            )
-    return value
+    def validator(val, *args):
+        if val:
+            if not SpatialReference.is_known_iri(val):
+                value_with_prefix = str(SpatialReference.namespace[val])
+                if SpatialReference.is_known_iri(value_with_prefix):
+                    return value_with_prefix
+                raise toolkit.Invalid(
+                    _("Provide a valid EPSG number between 2000 and 69036405")
+                )
+        return val
+
+    if isinstance(value, list):
+        # Blank inputs of the repeating form field are not values
+        value = [
+            item.strip() if isinstance(item, str) else item
+            for item in value
+            if item and (not isinstance(item, str) or item.strip())
+        ]
+        if not value:
+            return ""
+
+    return multiple_values_converter(validator, value, context)
 
 
 ValueType = TypeVar("ValueType")
@@ -192,7 +205,10 @@ def location_validator(value: Any, context: Context):
 
 
 def language_validator(value: Any, context: Context):
-    return vocabulary_validator(value, Language)
+    def validator(val, *args):
+        return vocabulary_validator(val, Language)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def georeferencing_method_validator(value: Any, context: Context):
@@ -210,7 +226,10 @@ def network_coverage_validator(value: Any, context: Context):
 
 
 def intended_information_service_validator(value: Any, context: Context):
-    return vocabulary_validator(value, IntendedInformationService)
+    def validator(val, *args):
+        return vocabulary_validator(val, IntendedInformationService)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def country_validator(value: Any, context: Context):

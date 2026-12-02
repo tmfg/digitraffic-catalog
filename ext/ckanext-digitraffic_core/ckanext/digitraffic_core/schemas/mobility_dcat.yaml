@@ -2897,7 +2897,7 @@ dataset_fields:
 - field_name: language
   label: Language
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   necessity: optional
   help_text:
@@ -2975,7 +2975,8 @@ dataset_fields:
       en: Swedish
       fi: ruotsi
       sv: svenska
-  validators: scheming_required language_validator
+  validators: scheming_required value_to_list language_validator
+  output_validators: language_validator
 - field_name: georeferencing_method
   label:
     en: Georeferencing method
@@ -3389,14 +3390,15 @@ dataset_fields:
     fi: Arvon tulee olla <a href='https://www.epsg.org' target='_blank'>EPSG</a>-tunniste.
     sv: Värdet måste vara ett <a href='https://www.epsg.org' target='_blank'>EPSG</a>-nummer.
   required: false
-  preset: iri_fragment
+  preset: iri_fragment_multiple
   input_type: number
   form_attrs:
     min: '2000'
     max: '69036405'
   display_snippet: display_snippets/conforms_to.html
   help_allow_html: true
-  validators: scheming_required remove_whitespace spatial_reference_validator
+  validators: scheming_required value_to_list spatial_reference_validator
+  output_validators: spatial_reference_validator
   necessity: recommended
 - field_name: intended_information_service
   label:
@@ -3408,7 +3410,7 @@ dataset_fields:
     fi: Tietopalvelu, jonka tueksi tietoaineisto on tarkoitettu.
     sv: En informationstjänst som datainnehållet är avsett att stödja.
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -3457,7 +3459,8 @@ dataset_fields:
       en: Trip plans, auxiliary information, availability check
       fi: Reittisuunnitelmat, lisätiedot, saatavuuden tarkistus
       sv: Resplaner, hjälpinformation, kontroll av tillgänglighet
-  validators: scheming_required intended_information_service_validator
+  validators: scheming_required value_to_list intended_information_service_validator
+  output_validators: intended_information_service_validator
   necessity: optional
 - field_name: quality_description
   necessity: optional

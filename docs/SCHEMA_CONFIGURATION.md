@@ -40,6 +40,8 @@ To know what form widget will actually appear, check in this order:
 - `text.html` - Plain text input (default)
 - `select.html` - Dropdown select
 - `multi_select.html` - Multiple selection dropdown
+- `iri_fragment_input.html` - Text input for the last part of an IRI (e.g. an EPSG number)
+- `iri_fragment_multiple_input.html` - Repeating version of `iri_fragment_input.html` (preset `iri_fragment_multiple`), for 0..n free-text values
 - `fluent_text.html` - Multi-language text input
 - `fluent_textarea.html` - Multi-language textarea
 - `repeating_subfields.html` - Complex field with repeating sub-fields

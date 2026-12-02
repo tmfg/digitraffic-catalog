@@ -452,7 +452,12 @@ class MobilityData:
                     else {}
                 ),
                 **(
-                    {"conforms_to": SpatialReference(dataset_dict["conforms_to"])}
+                    {
+                        "conforms_to": [
+                            SpatialReference(entry)
+                            for entry in dataset_dict["conforms_to"]
+                        ]
+                    }
                     if dataset_dict.get("conforms_to")
                     else {}
                 ),
@@ -481,15 +486,16 @@ class MobilityData:
                 **rights_holder,
                 **(
                     {
-                        "intended_information_service": IntendedInformationService(
-                            dataset_dict["intended_information_service"]
-                        )
+                        "intended_information_service": [
+                            IntendedInformationService(entry)
+                            for entry in dataset_dict["intended_information_service"]
+                        ]
                     }
                     if dataset_dict.get("intended_information_service")
                     else {}
                 ),
                 **(
-                    {"language": URIRef(dataset_dict["language"])}
+                    {"language": [URIRef(entry) for entry in dataset_dict["language"]]}
                     if dataset_dict.get("language")
                     else {}
                 ),
