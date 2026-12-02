@@ -19,10 +19,12 @@ from ckanext.digitraffic_core.vaco.converted_resources import (
     dataset_errors,
     file_url,
     is_still_converted_by,
+    lock_dataset,
     log_fields,
     upsert_converted_resource,
 )
 from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES, VALIDATION_RULES
+from sqlalchemy import text
 
 log = logging.getLogger(__name__)
 
@@ -173,14 +175,7 @@ def _publish_conversion(
             or source.package.state != "active"
             or source.package.private
         ):
-            # The bucket is served publicly, so a file must not be stored for a dataset that is
-            # private, deleted or a draft
-            log.info(
-                "Resource converted from resource %s: not added, the resource is not active or "
-                "its dataset is not active and public",
-                entry.resource_id,
-                extra=log_fields("not_added", entry.resource_id, entry.package_id),
-            )
+            _log_not_public(entry)
             return PublishedConversion()
         if not is_still_converted_by(entry.resource_id, outcome.conversion_rule):
             log.info(
@@ -209,10 +204,18 @@ def _publish_conversion(
                 extra=log_fields("not_added", entry.resource_id, entry.package_id),
             )
             return PublishedConversion()
+        # dataset_errors reads the dataset with for_update, which locks its row. Nothing has been
+        # written yet, so end the transaction: a dataset save need not wait for the download.
+        model.Session.rollback()
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "result.zip")
             client.download_result(outcome.conversion_result_href, path)
             file_checksum = checksum(path)
+            # The dataset may have been made private during the download. From here until the
+            # distribution is saved, a save that changes the dataset waits for this lock.
+            if not _lock_and_check_public(source.package_id, entry.resource_id):
+                _log_not_public(entry)
+                return PublishedConversion()
             current_url = converted_resource_url(entry.resource_id)
             file_changed = file_checksum != _previous_checksum(entry)
             # An unchanged file keeps its address, so harvesters don't see the dataset as changed
@@ -254,6 +257,27 @@ def _publish_conversion(
         )
         return PublishedConversion(error=str(e))
     return PublishedConversion(checksum=file_checksum, resource_id=resource_id)
+
+
+def _lock_and_check_public(dataset_id: str, resource_id: str) -> bool:
+    """Locks the dataset (see lock_dataset) and tells whether the resource and its dataset are
+    still active and the dataset public, as committed by now."""
+    dataset = lock_dataset(dataset_id)
+    resource_state = model.Session.execute(
+        text("SELECT state FROM resource WHERE id = :id"), {"id": resource_id}
+    ).scalar()
+    return dataset == ("active", False) and resource_state == "active"
+
+
+def _log_not_public(entry: VacoEntry) -> None:
+    # The bucket is served publicly, so no file is stored for a dataset that is private, deleted
+    # or a draft
+    log.info(
+        "Resource converted from resource %s: not added, the resource is not active or its "
+        "dataset is not active and public",
+        entry.resource_id,
+        extra=log_fields("not_added", entry.resource_id, entry.package_id),
+    )
 
 
 def _newer_conversion_published(entry: VacoEntry) -> bool:

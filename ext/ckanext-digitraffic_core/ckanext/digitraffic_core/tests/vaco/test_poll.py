@@ -18,6 +18,8 @@ from ckanext.digitraffic_core.tests.vaco.conftest import (
 from ckanext.digitraffic_core.tests.vaco.test_submit import STANDARD, resource
 from ckanext.digitraffic_core.vaco.client import VacoApiError
 from ckanext.digitraffic_core.vaco.poll import poll_all
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 
 def sent(public_id, submitted_at=None, complete=False, resource_id=None):
@@ -356,6 +358,66 @@ class TestPoll:
         validation = row(validation_id)
         assert validation.complete
         assert validation.error is None
+
+    @pytest.mark.usefixtures("clean_index")
+    def test_no_file_is_stored_when_the_dataset_is_made_private_during_the_download(self):
+        source = gtfs_resource()
+        validation_id = sent("entry-1", resource_id=source["id"])
+        client = converted_by_vaco("entry-1", b"netex zip")
+        download = client.download_result
+
+        def download_while_made_private(href, destination):
+            download(href, destination)
+            helpers.call_action("package_patch", id=source["package_id"], private=True)
+
+        client.download_result = download_while_made_private
+        converted_files = FakeConvertedFiles()
+
+        result = poll_all(client, converted_files)
+
+        assert result.finished == 1
+        assert converted_files.stored == []
+        assert converted_resources(source["package_id"]) == []
+        assert row(validation_id).validation_status == "success"
+
+    @pytest.mark.usefixtures("clean_index")
+    def test_the_dataset_is_locked_while_its_file_is_stored_but_not_while_downloaded(self):
+        source = gtfs_resource()
+        sent("entry-1", resource_id=source["id"])
+        client = converted_by_vaco("entry-1", b"netex zip")
+        converted_files = FakeConvertedFiles()
+        download, store = client.download_result, converted_files.store
+        locked = {}
+
+        def is_locked():
+            # Another database connection, as a dataset save in the web service would use
+            with model.Session.get_bind().connect() as other:
+                try:
+                    other.execute(
+                        text("SELECT 1 FROM package WHERE id = :id FOR UPDATE NOWAIT"),
+                        {"id": source["package_id"]},
+                    )
+                    return False
+                except OperationalError:
+                    return True
+                finally:
+                    other.rollback()
+
+        def download_and_check(href, destination):
+            locked["download"] = is_locked()
+            download(href, destination)
+
+        def store_and_check(key, path):
+            locked["store"] = is_locked()
+            return store(key, path)
+
+        client.download_result = download_and_check
+        converted_files.store = store_and_check
+
+        poll_all(client, converted_files)
+
+        assert locked == {"download": False, "store": True}
+        assert len(converted_resources(source["package_id"])) == 1
 
     @pytest.mark.usefixtures("clean_index")
     @pytest.mark.parametrize(

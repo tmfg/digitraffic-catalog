@@ -25,6 +25,7 @@ from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
 )
 from ckanext.digitraffic_core.vaco.converted_resources import (
     conversion_standard,
+    lock_dataset,
     log_fields,
 )
 
@@ -179,6 +180,9 @@ def package_update(
     if context.get("create_in_process") != _CREATE_KEY_VALUE and "name" in data_dict:
         del data_dict["name"]
     _contact_points_as_links(data_dict)
+    # Before reading the stored dataset: the VACO poll job holds this lock while it publishes a
+    # converted file, so a save that makes the dataset private sees, and removes, that conversion
+    lock_dataset(data_dict.get("id"))
     stored = stored_package(data_dict.get("id"))
     keep_stored_is_referenced_by(context, data_dict, stored)
     # A dataset being created had no references; its stored ones are those it is created with.

@@ -8,8 +8,29 @@ from ckan.plugins import toolkit
 from ckanext.digitraffic_core.vaco.converted_files import ResourceInDataset, file_key
 from ckanext.digitraffic_core.vaco.resources import vaco_format
 from ckanext.digitraffic_core.vaco.submit import CONVERSION_RULES
+from sqlalchemy import text
 
 log = logging.getLogger(__name__)
+
+
+def lock_dataset(dataset_ref: Any) -> Optional[tuple[str, bool]]:
+    """Locks the dataset's row until the current database transaction ends, and returns its
+    state and whether it is private, as committed by then. None when there is no such dataset.
+
+    The poll job holds this lock from its last check that a dataset is public until the converted
+    file is stored and its distribution saved, and package_update takes it before anything else.
+    So a save that makes the dataset private waits for the file to be published and then removes
+    it, or goes first and the poll job sees the dataset as private."""
+    if not isinstance(dataset_ref, str):
+        return None
+    # Plain SQL: SQLAlchemy could return the values of an object it had already loaded
+    row = model.Session.execute(
+        text(
+            "SELECT state, private FROM package WHERE id = :ref OR name = :ref FOR UPDATE"
+        ),
+        {"ref": dataset_ref},
+    ).first()
+    return (row.state, bool(row.private)) if row else None
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
 CONVERTED = {
