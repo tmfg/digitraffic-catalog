@@ -36,11 +36,9 @@ def cleanup_all(
     """Deletes the VACO entries and the converted files in the bucket that are no longer needed.
 
     Both are kept for 7 days. After that, an entry is deleted unless the catalog still reads it,
-    and a file is deleted unless a conversion's address points to it. A file is also deleted at
-    once when the resource it was converted from has been deleted, or its dataset is private:
-    the bucket is served publicly. Converted resources left in private datasets are deleted
-    first, so their addresses no longer point to the files. Files are left alone when
-    `converted_files` is not given.
+    and a file is deleted unless a public converted distribution links to it. A file is deleted
+    at once when its original is deleted or its dataset is private, because the bucket is
+    served publicly. Files are left alone when `converted_files` is not given.
     """
     oldest_kept = (now or datetime.now(timezone.utc)) - MAX_AGE
     entries_deleted = _delete_old_entries(_active_resources(), oldest_kept)
@@ -155,10 +153,9 @@ def _delete_conversions_in_private_datasets() -> None:
         for resource in _active_conversions(private=True)
     ]
     for resource_id, original_id, dataset_id in conversions:
-        # Deleting a resource saves its whole dataset, which fails if the dataset no longer
-        # passes validation. Its files are deleted from the bucket anyway, because the dataset
-        # is private. CKAN's resource_delete raises KeyError, not ValidationError, for an error
-        # outside the resources, so the dataset is checked first.
+        # Deleting a converted distribution saves its dataset, which fails if the dataset no
+        # longer passes validation; for errors outside the distributions, CKAN's resource_delete
+        # raises KeyError instead of ValidationError, so the dataset is checked first.
         errors = dataset_errors_by_id(dataset_id)
         if not errors:
             try:

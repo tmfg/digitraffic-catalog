@@ -17,12 +17,10 @@ def lock_dataset(dataset_ref: Any) -> Optional[tuple[str, bool]]:
     """Locks the dataset's row until the current database transaction ends, and returns its
     state and whether it is private, as committed by then. None when there is no such dataset.
 
-    Used to stop a converted file from being published for a dataset that has just been made
-    private. After downloading the file from VACO, the poll job takes this lock, checks that the
-    dataset is still public, uploads the file and saves the converted distribution, and only
-    then releases the lock. A dataset save (package_update) takes the same lock first, so it
-    either runs before the poll job's check, which then sees the dataset as private and
-    publishes nothing, or waits until the distribution is saved and then removes it."""
+    This keeps a converted file from being published for a dataset that has just been made
+    private. After downloading the file, the poll job takes this lock, checks that the dataset
+    is still public, and keeps the lock until the converted distribution is saved. A dataset
+    save takes the same lock first."""
     if not isinstance(dataset_ref, str):
         return None
     # Plain SQL: SQLAlchemy could return the values of an object it had already loaded

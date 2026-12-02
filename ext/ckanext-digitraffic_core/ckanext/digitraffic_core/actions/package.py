@@ -57,15 +57,13 @@ def _keep_stored_conversions(
     context: Context, package_id: Optional[str], submitted_resources: list
 ) -> list:
     """
-    The resources to save for a dataset: `submitted_resources`, the list sent in this save, with
-    every distribution the VACO poll job converted put back as it is stored.
+    The resources to save for a dataset: `submitted_resources` with each converted distribution
+    replaced by, or added back as, its stored version.
 
-    Saving a dataset (package_update, and package_revise which calls it) replaces its whole list
-    of resources, and CKAN checks only that the user may edit the dataset, not each resource. An
-    editor could otherwise delete a converted distribution by leaving it out of the list, or
-    change it by sending an edited copy. A sysadmin or the poll job (ignore_auth) may change
-    them, so their list is saved as sent. So is the list of a dataset not stored yet, which has
-    no converted distributions.
+    Saving a dataset replaces its whole list of distributions, and CKAN checks only that the
+    user may edit the dataset. Without this, an editor could delete or change a converted
+    distribution by leaving it out of the list or sending an edited copy. Sysadmins and the
+    VACO poll job may change them, so their list is saved as sent.
     """
     if context.get("ignore_auth") or authz.is_sysadmin(context.get("user")):
         return submitted_resources
@@ -84,13 +82,10 @@ def _keep_stored_conversions(
     }
     if not stored_conversions:
         return submitted_resources
-    # The user cannot change a converted distribution: each one in their list, even if listed
-    # twice, is saved as stored
     resources_to_save = [
         stored_conversions.get(resource.get("id"), resource)
         for resource in submitted_resources or []
     ]
-    # Nor delete one by leaving it out of their list: it is added back
     submitted_ids = {resource.get("id") for resource in resources_to_save}
     return resources_to_save + [
         conversion
@@ -110,16 +105,12 @@ def _drop_outdated_conversions(
     package_id: Optional[str], resources_to_save: list, dataset_private: bool
 ) -> tuple[list, list[_DroppedConversion]]:
     """
-    Removes from `resources_to_save`, the dataset's new list of resources, every conversion the
-    VACO poll job made whose original is no longer in that list, or is no longer converted to
-    the conversion's standard: its format changed to one that is not converted, or between GTFS
-    and NeTEx. When the dataset is private after this save, every conversion is removed, because
-    the converted files are served publicly. Returns the remaining list and the conversions
-    removed.
+    Removes from `resources_to_save` the converted distributions that must go: every one when
+    the dataset is private after this save, since converted files are served publicly, and
+    otherwise those whose original is gone or no longer has a format that is converted to them.
+    Returns the remaining list and the removed ones.
 
-    CKAN deletes or edits a resource by saving its dataset with the changed list, so this deletes
-    the conversions in the same save. After a switch between GTFS and NeTEx, or once the dataset
-    is public again, the next conversion adds a new one.
+    CKAN deletes and edits a distribution by saving its dataset, so this runs in that save.
     """
     stored_package_model = model.Package.get(package_id) if package_id else None
     if stored_package_model is None:
@@ -203,9 +194,8 @@ def package_update(
         and dataset_private
         and _has_conversions(stored)
     ):
-        # The dataset's edit form saves without a resource list, and CKAN then leaves the stored
-        # resources untouched. Put the stored list into this save, so that the conversions can be
-        # removed from it below.
+        # The edit form sends no resource list, and CKAN then keeps the stored one. Put that
+        # list in this save, so the converted distributions can be removed from it below.
         data_dict["resources"] = toolkit.get_action("package_show")(
             {"ignore_auth": True, "use_cache": False}, {"id": stored.id}
         )["resources"]
