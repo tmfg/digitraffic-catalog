@@ -178,12 +178,7 @@ def _publish_conversion(
             _log_not_public(entry)
             return PublishedConversion()
         if not is_still_converted_by(entry.resource_id, outcome.conversion_rule):
-            log.info(
-                "Resource converted from resource %s: not added, the resource's format has "
-                "changed since it was sent to VACO",
-                entry.resource_id,
-                extra=log_fields("not_added", entry.resource_id, entry.package_id),
-            )
+            _log_format_changed(entry)
             return PublishedConversion()
         if _newer_conversion_published(entry):
             log.info(
@@ -211,10 +206,14 @@ def _publish_conversion(
             path = os.path.join(directory, "result.zip")
             client.download_result(outcome.conversion_result_href, path)
             file_checksum = checksum(path)
-            # The dataset may have been made private during the download. From here until the
-            # distribution is saved, a save that changes the dataset waits for this lock.
+            # The dataset may have been made private, or the resource's format changed, during
+            # the download. From here until the distribution is saved, a save that changes the
+            # dataset waits for this lock.
             if not _lock_and_check_public(source.package_id, entry.resource_id):
                 _log_not_public(entry)
+                return PublishedConversion()
+            if not is_still_converted_by(entry.resource_id, outcome.conversion_rule):
+                _log_format_changed(entry)
                 return PublishedConversion()
             current_url = converted_resource_url(entry.resource_id)
             file_changed = file_checksum != _previous_checksum(entry)
@@ -275,6 +274,15 @@ def _log_not_public(entry: VacoEntry) -> None:
     log.info(
         "Resource converted from resource %s: not added, the resource is not active or its "
         "dataset is not active and public",
+        entry.resource_id,
+        extra=log_fields("not_added", entry.resource_id, entry.package_id),
+    )
+
+
+def _log_format_changed(entry: VacoEntry) -> None:
+    log.info(
+        "Resource converted from resource %s: not added, the resource's format has changed "
+        "since it was sent to VACO",
         entry.resource_id,
         extra=log_fields("not_added", entry.resource_id, entry.package_id),
     )

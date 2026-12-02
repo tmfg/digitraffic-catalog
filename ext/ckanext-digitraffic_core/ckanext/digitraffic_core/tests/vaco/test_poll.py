@@ -388,17 +388,31 @@ class TestPoll:
         assert validation.error is None
 
     @pytest.mark.usefixtures("clean_index")
-    def test_no_file_is_stored_when_the_dataset_is_made_private_during_the_download(self):
+    @pytest.mark.parametrize(
+        "change",
+        [
+            lambda source: helpers.call_action(
+                "package_patch", id=source["package_id"], private=True
+            ),
+            lambda source: helpers.call_action(
+                "resource_patch",
+                id=source["id"],
+                mobility_data_standard=STANDARD + "gbfs",
+            ),
+        ],
+        ids=["dataset made private", "format changed to GBFS"],
+    )
+    def test_no_file_is_stored_when_the_resource_changes_during_the_download(self, change):
         source = gtfs_resource()
         validation_id = sent("entry-1", resource_id=source["id"])
         client = converted_by_vaco("entry-1", b"netex zip")
         download = client.download_result
 
-        def download_while_made_private(href, destination):
+        def download_while_changed(href, destination):
             download(href, destination)
-            helpers.call_action("package_patch", id=source["package_id"], private=True)
+            change(source)
 
-        client.download_result = download_while_made_private
+        client.download_result = download_while_changed
         converted_files = FakeConvertedFiles()
 
         result = poll_all(client, converted_files)
