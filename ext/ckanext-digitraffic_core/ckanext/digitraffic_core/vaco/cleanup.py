@@ -12,7 +12,11 @@ from ckanext.digitraffic_core.vaco.converted_files import (
     ResourceInDataset,
     read_file_key,
 )
-from ckanext.digitraffic_core.vaco.converted_resources import file_url, log_fields
+from ckanext.digitraffic_core.vaco.converted_resources import (
+    dataset_errors_by_id,
+    file_url,
+    log_fields,
+)
 
 log = logging.getLogger(__name__)
 
@@ -146,19 +150,42 @@ def _delete_conversions_in_private_datasets() -> None:
     the poll job adds while the dataset is being made private, or any in a dataset made private
     directly in the database."""
     site_user = toolkit.get_action("get_site_user")({"ignore_auth": True}, {})
-    for resource in _active_conversions(private=True):
-        original_id = resource.extras["converted_from"]
-        dataset_id = resource.package_id
-        # Read the dataset from the database, not the search index: a dataset still public in
-        # an out-of-date index would be saved back as public
-        toolkit.get_action("resource_delete")(
-            {"user": site_user["name"], "ignore_auth": True, "use_cache": False},
-            {"id": resource.id},
-        )
+    conversions = [
+        (resource.id, resource.extras["converted_from"], resource.package_id)
+        for resource in _active_conversions(private=True)
+    ]
+    for resource_id, original_id, dataset_id in conversions:
+        # Deleting a resource saves its whole dataset, which fails if the dataset no longer
+        # passes validation. Its files are deleted from the bucket anyway, because the dataset
+        # is private. CKAN's resource_delete raises KeyError, not ValidationError, for an error
+        # outside the resources, so the dataset is checked first.
+        errors = dataset_errors_by_id(dataset_id)
+        if not errors:
+            try:
+                # Read the dataset from the database, not the search index: a dataset still
+                # public in an out-of-date index would be saved back as public
+                toolkit.get_action("resource_delete")(
+                    {"user": site_user["name"], "ignore_auth": True, "use_cache": False},
+                    {"id": resource_id},
+                )
+            except toolkit.ValidationError as e:
+                errors = e.error_dict
+        if errors:
+            model.Session.rollback()
+            log.warning(
+                "Resource %s converted from resource %s in dataset %s: not deleted, its "
+                "dataset does not pass validation: %s",
+                resource_id,
+                original_id,
+                dataset_id,
+                errors,
+                extra=log_fields("failed", original_id, dataset_id),
+            )
+            continue
         log.info(
             "Resource %s converted from resource %s in dataset %s: deleted, its dataset is "
             "private",
-            resource.id,
+            resource_id,
             original_id,
             dataset_id,
             extra=log_fields("deleted", original_id, dataset_id),

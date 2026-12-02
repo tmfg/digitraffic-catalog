@@ -17,10 +17,12 @@ def lock_dataset(dataset_ref: Any) -> Optional[tuple[str, bool]]:
     """Locks the dataset's row until the current database transaction ends, and returns its
     state and whether it is private, as committed by then. None when there is no such dataset.
 
-    The poll job holds this lock from its last check that a dataset is public until the converted
-    file is stored and its distribution saved, and package_update takes it before anything else.
-    So a save that makes the dataset private waits for the file to be published and then removes
-    it, or goes first and the poll job sees the dataset as private."""
+    Used to stop a converted file from being published for a dataset that has just been made
+    private. After downloading the file from VACO, the poll job takes this lock, checks that the
+    dataset is still public, uploads the file and saves the converted distribution, and only
+    then releases the lock. A dataset save (package_update) takes the same lock first, so it
+    either runs before the poll job's check, which then sees the dataset as private and
+    publishes nothing, or waits until the distribution is saved and then removes it."""
     if not isinstance(dataset_ref, str):
         return None
     # Plain SQL: SQLAlchemy could return the values of an object it had already loaded
@@ -207,12 +209,17 @@ def dataset_errors(source_resource_id: str) -> dict[str, Any]:
 
     Nothing is saved: package_update is not called. The stored dataset is only run through the
     same validation package_update runs, and the errors are returned."""
-    context = _site_context()
     source = toolkit.get_action("resource_show")(
-        dict(context), {"id": source_resource_id}
+        _site_context(), {"id": source_resource_id}
     )
+    return dataset_errors_by_id(source["package_id"])
+
+
+def dataset_errors_by_id(dataset_id: str) -> dict[str, Any]:
+    """Like dataset_errors, for the dataset with the id `dataset_id`."""
+    context = _site_context()
     package = toolkit.get_action("package_show")(
-        dict(context, for_update=True, use_cache=False), {"id": source["package_id"]}
+        dict(context, for_update=True), {"id": dataset_id}
     )
     package_model = model.Package.get(package["id"])
     package_plugin = lib_plugins.lookup_package_plugin(package_model.type)

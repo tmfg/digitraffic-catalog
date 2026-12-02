@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
@@ -134,6 +135,27 @@ class TestCleanup:
         assert converted_resources(source["package_id"]) == []
         model.Session.expire_all()
         assert model.Package.get(source["package_id"]).private
+
+    def test_a_private_dataset_that_fails_validation_still_loses_its_files(self):
+        invalid, valid = gtfs_resource(), gtfs_resource()
+        for source in (invalid, valid):
+            converted(source, key(source, "2026-01-09"))
+            model.Package.get(source["package_id"]).private = True
+        # Without an English title, saving the dataset fails validation
+        package = model.Package.get(invalid["package_id"])
+        package.extras = {
+            **package.extras,
+            "title_translated": json.dumps({"fi": "Nimi", "sv": "Titel"}),
+        }
+        model.Session.commit()
+        bucket = FakeConvertedFiles()
+        for source in (invalid, valid):
+            bucket.files[key(source, "2026-01-09")] = YESTERDAY
+
+        cleanup_all(bucket, now=NOW)
+
+        assert bucket.files == {}
+        assert converted_resources(valid["package_id"]) == []
 
     def test_the_file_of_a_conversion_left_without_its_original_is_kept(self):
         source = gtfs_resource()
