@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 import requests
+from boto3.exceptions import S3UploadFailedError
 from ckan import model
 from ckan.plugins import toolkit
 from ckan.tests import factories, helpers
@@ -17,9 +18,19 @@ from ckanext.digitraffic_core.tests.vaco.conftest import (
 )
 from ckanext.digitraffic_core.tests.vaco.test_submit import STANDARD, resource
 from ckanext.digitraffic_core.vaco.client import VacoApiError
+from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
 from ckanext.digitraffic_core.vaco.poll import poll_all
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
+
+
+class RefusingS3:
+    """An S3 client whose uploads S3 refuses. boto3 reports a refused upload this way."""
+
+    def upload_file(self, path, bucket, key, ExtraArgs=None):
+        raise S3UploadFailedError(
+            f"Failed to upload {path} to {bucket}/{key}: An error occurred (AccessDenied)"
+        )
 
 
 def sent(public_id, submitted_at=None, complete=False, resource_id=None):
@@ -463,14 +474,16 @@ class TestPoll:
 
     @pytest.mark.usefixtures("clean_index")
     @pytest.mark.parametrize(
-        "download, store_error",
+        "download, bucket",
         [
-            (VacoApiError("GET returned 404"), None),
-            (b"netex zip", OSError("bucket not reachable")),
+            (VacoApiError("GET returned 404"), FakeConvertedFiles()),
+            # The real ConvertedFiles, with S3 refusing the upload the way boto3 reports it
+            (b"netex zip", ConvertedFiles("bucket", s3=RefusingS3())),
         ],
+        ids=["download failed", "upload refused"],
     )
     def test_a_conversion_that_could_not_be_stored_is_tried_again(
-        self, download, store_error
+        self, download, bucket
     ):
         source = gtfs_resource()
         validation_id = sent("entry-1", resource_id=source["id"])
@@ -481,7 +494,7 @@ class TestPoll:
             results={result_href: download},
         )
 
-        result = poll_all(client, FakeConvertedFiles(error=store_error))
+        result = poll_all(client, bucket)
 
         assert result.failed == 1
         validation = row(validation_id)

@@ -6,6 +6,7 @@ from datetime import date, datetime
 from typing import Any, Optional
 
 import boto3
+from boto3.exceptions import S3UploadFailedError
 
 log = logging.getLogger(__name__)
 
@@ -67,9 +68,14 @@ class ConvertedFiles:
         address and the earlier file stays in the bucket.
         """
         # CloudFront serves the bucket under the same path on the catalog's own address
-        self._s3.upload_file(
-            path, self._bucket, key, ExtraArgs={"ContentType": "application/zip"}
-        )
+        try:
+            self._s3.upload_file(
+                path, self._bucket, key, ExtraArgs={"ContentType": "application/zip"}
+            )
+        except S3UploadFailedError as e:
+            # boto3 raises this instead of the ClientError S3 answered with, and it is neither a
+            # ClientError nor an OSError
+            raise OSError(str(e)) from e
         log.info("Uploaded s3://%s/%s", self._bucket, key)
         return StoredFile(key, checksum(path))
 

@@ -67,15 +67,12 @@ class FakeVacoClient:
 class FakeConvertedFiles:
     """Keeps the files that would be in the bucket in memory, without S3."""
 
-    def __init__(self, error: Optional[Exception] = None):
+    def __init__(self):
         self.stored: list[tuple[str, bytes]] = []
         # Key -> when the file was last stored
         self.files: dict[str, datetime] = {}
-        self._error = error
 
     def store(self, key: str, path: str) -> StoredFile:
-        if self._error:
-            raise self._error
         with open(path, "rb") as file:
             content = file.read()
         self.stored.append((key, content))
