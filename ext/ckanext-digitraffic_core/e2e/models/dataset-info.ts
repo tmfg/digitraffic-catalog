@@ -48,7 +48,7 @@ export type Assessment = {
 
 export type OptionalDatasetInfoValues = {
   dataContentSubCategory?: SUB_MOBILITY_THEMES_T,
-  theme?: Theme,
+  theme?: Theme[],
   transportMode?: TransportMode[],
   startTimestamp?: Date,
   endTimestamp?: Date,

@@ -381,7 +381,9 @@ class MobilityData:
             else {}
         )
         theme = (
-            {"theme": Theme(dataset_dict["theme"])} if dataset_dict.get("theme") else {}
+            {"theme": [Theme(entry) for entry in dataset_dict["theme"]]}
+            if dataset_dict.get("theme")
+            else {}
         )
         transport_mode = (
             {

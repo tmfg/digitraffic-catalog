@@ -901,7 +901,7 @@ dataset_fields:
     fi: Aihe
     sv: Tema
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -975,7 +975,8 @@ dataset_fields:
       en: Transport
       fi: Liikenne
       sv: Transport
-  validators: scheming_required theme_validator
+  validators: scheming_required value_to_list theme_validator
+  output_validators: theme_validator
   necessity: recommended
 - field_name: start_timestamp
   necessity: recommended

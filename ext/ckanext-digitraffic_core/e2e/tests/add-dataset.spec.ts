@@ -85,7 +85,7 @@ test.describe.serial('Add new dataset', () => {
       undefined,
       {
         dataContentSubCategory: MOBILITY_THEME_TREE[topMobilityTheme][0],
-        theme: Theme.TRAN,
+        theme: [Theme.TRAN, Theme.TECH],
         transportMode: [TransportMode.CAR, TransportMode.BIKE_HIRE],
         startTimestamp: new Date('2023-01-01T00:00:00+0200'),
         endTimestamp: new Date('2023-12-31T23:59:00+0200'),

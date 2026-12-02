@@ -46,7 +46,7 @@ class DatasetInput(TypedDict):
     conforms_to: NotRequired[List[SpatialReference]]
     rights_holders: NotRequired[List[Agent]]
     temporal: NotRequired[PeriodOfTime]
-    theme: NotRequired[Theme]
+    theme: NotRequired[List[Theme]]
     transport_mode: NotRequired[TransportMode]
     # Optional properties
     assessment: NotRequired[Assessment]
@@ -155,7 +155,11 @@ class Dataset(ClassInstance):
                 else []
             ),
             (DCTERMS.temporal, self.temporal) if self.temporal else None,
-            (DCAT.theme, self.theme) if self.theme else None,
+            *(
+                [(DCAT.theme, theme) for theme in self.theme]
+                if self.theme
+                else []
+            ),
             (
                 (MOBILITYDCATAP.transportMode, self.transport_mode)
                 if self.transport_mode

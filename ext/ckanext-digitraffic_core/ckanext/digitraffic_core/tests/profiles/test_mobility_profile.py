@@ -17,6 +17,7 @@ from ckanext.digitraffic_core.model.mobility_theme import (
     MobilityThemeSub,
 )
 from ckanext.digitraffic_core.model.rights_type import RightsType
+from ckanext.digitraffic_core.model.theme import Theme
 from ckanext.digitraffic_core.rdf.dqv import DQV
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
 from ckanext.digitraffic_core.rdf.oa import OA
@@ -417,6 +418,21 @@ class TestProfile:
         assert {
             str(o) for o in serializer.g.objects(dataset_ref, DCTERMS.language)
         } == set(languages)
+
+    def test_theme_multiple_values(self):
+        """Dataset theme is repeating (0..n) in DCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        themes = sorted(Theme.get_iris())[:2]
+        dataset_dict["theme"] = themes
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o) for o in serializer.g.objects(dataset_ref, DCAT.theme)
+        } == set(themes)
 
     def test_conforms_to_multiple_values(self):
         """Spatial reference system is repeating (0..n) in mobilityDCAT-AP."""

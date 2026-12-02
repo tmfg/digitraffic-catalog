@@ -14,6 +14,7 @@ from ckanext.digitraffic_core.model.intended_information_service import (
 from ckanext.digitraffic_core.model.language import Language
 from ckanext.digitraffic_core.model.location import Location
 from ckanext.digitraffic_core.model.network_coverage import NetworkCoverage
+from ckanext.digitraffic_core.model.theme import Theme
 from ckanext.digitraffic_core.model.transport_mode import TransportMode
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
     contact_of,
@@ -103,6 +104,14 @@ class TestDatasetValidators:
             field_name="transport_mode",
             valid_value=[list(TransportMode.get_iris())[0]],
             invalid_value="car",
+            match_message="does not belong to",
+        )
+
+    def test_theme_validator(self):
+        self.vocabulary_test(
+            field_name="theme",
+            valid_value=sorted(Theme.get_iris())[:2],
+            invalid_value="transport",
             match_message="does not belong to",
         )
 

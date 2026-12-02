@@ -194,7 +194,10 @@ def transport_mode_validator(value: Any, context: Context):
 
 
 def theme_validator(value: Any, context: Context):
-    return vocabulary_validator(value, Theme)
+    def validator(val, *args):
+        return vocabulary_validator(val, Theme)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def location_validator(value: Any, context: Context):

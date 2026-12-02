@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
 import { languageLabels } from "../../src/ts/model/language";
+import { themeLabels } from "../../src/ts/model/theme";
 import { networkCoverageLabels } from "../../src/ts/model/network-coverage";
 import { intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
@@ -65,7 +66,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.descriptionField = page.getByLabel('Kuvaus englanniksi');
     this.saveButton = page.getByRole('button', { name: 'Seuraava: Lisää dataa' });
     this.dataContentSubCategoryField = page.getByLabel('Alakategoria');
-    this.themeField = page.getByLabel('Aihe');
+    this.themeField = page.locator('#field-theme').getByRole('combobox');
     this.transportModeField = page.locator('#field-transport_mode').getByRole('combobox');
     this.startDateField = page.getByLabel('Alkamisaika');
     this.startTimeField = page.locator('.datetime-row', { has: this.startDateField }).getByLabel('Kellonaika');
@@ -144,7 +145,9 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       await this.dataContentSubCategoryField.selectOption(datasetInfo.optionalValues.dataContentSubCategory);
     }
     if (datasetInfo.optionalValues?.theme) {
-      await this.themeField.selectOption(datasetInfo.optionalValues.theme);
+      for (const theme of datasetInfo.optionalValues.theme) {
+        await this.addTheme(themeLabels[theme]);
+      }
     }
     if (datasetInfo.optionalValues?.transportMode) {
       for (const transportMode of datasetInfo.optionalValues.transportMode) {
@@ -288,6 +291,12 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     // Several multiselects share option labels (e.g. "Muu"), so only look at the open dropdown
     await this.page.getByRole('listbox', { name: 'options' }).getByText(georeferencingMethod, { exact: true }).click();
     await this.georeferencingMethodField.click();
+  }
+
+  async addTheme(theme: string): Promise<void> {
+    await this.themeField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(theme, { exact: true }).click();
+    await this.themeField.click();
   }
 
   async addLanguage(language: string): Promise<void> {
