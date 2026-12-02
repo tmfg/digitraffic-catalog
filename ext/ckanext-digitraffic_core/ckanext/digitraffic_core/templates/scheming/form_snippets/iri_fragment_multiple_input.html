@@ -1,0 +1,49 @@
+{# Repeating version of iri_fragment_input.html, based on the multiple_text snippet
+of the scheming extension. Changed:
+- Pass down necessity argument
+- Render the help text with the help_text snippet, which allows HTML #}
+{% include 'scheming/snippets/multiple_text_asset.html' %}
+
+{% import 'macros/form.html' as form %}
+
+{% macro iri_fragment_input(element) %}
+  <li class="multiple-text-field control-full">
+    <input
+      type="text"
+      name="{{ field.field_name }}"
+      value="{{ element }}"
+      class="form-control"
+      {{ form.attributes(field.form_attrs if 'form_attrs' in field else {}) }} />
+    <a class="btn btn-default btn-multiple-remove" name="multiple-remove" href="javascript:;">{{ _('Remove') }}</a>
+  </li>
+{% endmacro %}
+
+{%- set values = data.get(field.field_name, []) or [''] -%}
+{%- if values is string -%}
+  {%- set values = [values] -%}
+{%- endif -%}
+
+{% call form.input_block(
+  'field-' + field.field_name,
+  h.scheming_language_text(field.label) or field.field_name,
+  error=errors[field.field_name],
+  classes=field.classes if 'classes' in field else ['control-medium'],
+  is_required=h.scheming_field_required(field),
+  necessity=field.get('necessity', None)) %}
+  <fieldset name="{{ field.field_name }}" class="scheming-fieldset" data-module="scheming-multiple-text">
+    <ol class="multiple-text-group">
+      {%- for element in values -%}
+        {{ iri_fragment_input(element) }}
+      {%- endfor -%}
+    </ol>
+
+    {%- snippet 'scheming/form_snippets/help_text.html', field=field -%}
+
+    <div class="control-medium">
+      <a href="javascript:MultipleText.multiple_add('{{ field.field_name }}');" class="btn btn-link"
+        ><i class="fa fa-plus" aria-hidden="true"></i> {{ _('Add') }}</a>
+    </div>
+    <noscript>{% trans %}With no JavaScript enabled, you need to specify the full IRI for this
+        field{% endtrans %}</noscript>
+  </fieldset>
+{% endcall %}

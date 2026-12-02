@@ -245,16 +245,9 @@ export class DatasetPage extends BasePage {
         .sort((a, b) => a.position - b.position)
         .map(({ service }) => service);
       const urlToQualityDescriptionValue = await getTextContent(this.urlToQualityDescription, 'urlToQualityDescription');
-      const spatialReferenceSystemValue = await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem');
-      let intSpatialReferenceSystemValue: number | undefined = undefined;
-
-      if (spatialReferenceSystemValue) {
-        const intMatch = spatialReferenceSystemValue.match(/^EPSG:(\d+)$/)
-
-        if (intMatch && intMatch[1]) {
-          intSpatialReferenceSystemValue = parseInt(intMatch[1]);
-        }
-      }
+      const spatialReferenceSystemText = (await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem')) ?? '';
+      const intSpatialReferenceSystemValue = [...spatialReferenceSystemText.matchAll(/EPSG:(\d+)/g)]
+        .map((match) => parseInt(match[1]!));
 
       // Extract values for optional fields
       const optionalValues: OptionalDatasetInfoValues = {

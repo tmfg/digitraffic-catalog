@@ -181,17 +181,18 @@ class DCATDataset(RangeValueConverter):
                 "field_name": self.ckan_field(clazz_p),
                 **super().get_property_label_with_help_text(clazz_p.iri),
                 "required": is_required,
-                "preset": "iri_fragment",
+                "preset": "iri_fragment_multiple",
                 "input_type": "number",
                 "form_attrs": {"min": "2000", "max": "69036405"},
                 "display_snippet": "display_snippets/conforms_to.html",
                 "help_allow_html": True,
                 "validators": super().get_validators(
                     [
-                        "remove_whitespace",
+                        "value_to_list",
                         "spatial_reference_validator",
                     ]
                 ),
+                "output_validators": "spatial_reference_validator",
             }
         elif clazz_p.is_iri(DCTERMS.relation):
             schema = {

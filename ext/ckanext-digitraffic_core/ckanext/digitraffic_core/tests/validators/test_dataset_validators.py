@@ -71,10 +71,24 @@ class TestDatasetValidators:
     def test_spatial_reference_validator(self):
         self.vocabulary_test(
             field_name="conforms_to",
-            valid_value="https://www.opengis.net/def/crs/EPSG/0/4326",
+            valid_value=[
+                "https://www.opengis.net/def/crs/EPSG/0/4326",
+                "https://www.opengis.net/def/crs/EPSG/0/3067",
+            ],
             invalid_value="gps",
             match_message="Provide a valid EPSG number between 2000 and 69036405",
         )
+
+    def test_spatial_reference_validator_accepts_epsg_numbers(self):
+        dataset = create_dataset(factories.Organization())
+        dataset["conforms_to"] = ["4326", " 3067 ", ""]
+
+        helpers.call_action("package_update", **dataset)
+
+        assert helpers.call_action("package_show", id=dataset["id"])["conforms_to"] == [
+            "https://www.opengis.net/def/crs/EPSG/0/4326",
+            "https://www.opengis.net/def/crs/EPSG/0/3067",
+        ]
 
     def test_location_validator(self):
         self.vocabulary_test(

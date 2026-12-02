@@ -3390,14 +3390,15 @@ dataset_fields:
     fi: Arvon tulee olla <a href='https://www.epsg.org' target='_blank'>EPSG</a>-tunniste.
     sv: Värdet måste vara ett <a href='https://www.epsg.org' target='_blank'>EPSG</a>-nummer.
   required: false
-  preset: iri_fragment
+  preset: iri_fragment_multiple
   input_type: number
   form_attrs:
     min: '2000'
     max: '69036405'
   display_snippet: display_snippets/conforms_to.html
   help_allow_html: true
-  validators: scheming_required remove_whitespace spatial_reference_validator
+  validators: scheming_required value_to_list spatial_reference_validator
+  output_validators: spatial_reference_validator
   necessity: recommended
 - field_name: intended_information_service
   label:

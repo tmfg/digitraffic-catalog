@@ -88,7 +88,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.languageField = page.locator('#field-language').getByRole('combobox');
     this.georeferencingMethodField = page.locator('#field-georeferencing_method').getByRole('combobox');
     this.networkCoverageField = page.locator('#field-network_coverage').getByRole('combobox');
-    this.spatialReferenceSystemField = page.getByLabel('Paikkaviittausjärjestelmä');
+    this.spatialReferenceSystemField = page.locator('fieldset[name="conforms_to"]');
     this.intendedInformationServiceField = page.locator('#field-intended_information_service').getByRole('combobox');
     this.urlToQualityDescriptionField = page.getByLabel('Julkaisijan kuvaus laadusta');
     this.relatedDatasetField = page.locator('#field-related_resource').getByRole('combobox');
@@ -195,7 +195,12 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       }
     }
     if (datasetInfo.optionalValues?.spatialReferenceSystem) {
-      await this.spatialReferenceSystemField.fill(datasetInfo.optionalValues.spatialReferenceSystem.toString());
+      for (const [index, spatialReferenceSystem] of datasetInfo.optionalValues.spatialReferenceSystem.entries()) {
+        if (index > 0) {
+          await this.spatialReferenceSystemField.locator('a.btn-link').click();
+        }
+        await this.spatialReferenceSystemField.locator('input').last().fill(spatialReferenceSystem.toString());
+      }
     }
     if (datasetInfo.optionalValues?.intendedInformationService) {
       for (const intendedInformationService of datasetInfo.optionalValues.intendedInformationService) {

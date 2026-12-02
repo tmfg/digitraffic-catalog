@@ -417,3 +417,21 @@ class TestProfile:
         assert {
             str(o) for o in serializer.g.objects(dataset_ref, DCTERMS.language)
         } == set(languages)
+
+    def test_conforms_to_multiple_values(self):
+        """Spatial reference system is repeating (0..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        references = [
+            "https://www.opengis.net/def/crs/EPSG/0/3067",
+            "https://www.opengis.net/def/crs/EPSG/0/4326",
+        ]
+        dataset_dict["conforms_to"] = references
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o) for o in serializer.g.objects(dataset_ref, DCTERMS.conformsTo)
+        } == set(references)

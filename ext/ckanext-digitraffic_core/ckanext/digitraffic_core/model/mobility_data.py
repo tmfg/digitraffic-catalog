@@ -452,7 +452,12 @@ class MobilityData:
                     else {}
                 ),
                 **(
-                    {"conforms_to": SpatialReference(dataset_dict["conforms_to"])}
+                    {
+                        "conforms_to": [
+                            SpatialReference(entry)
+                            for entry in dataset_dict["conforms_to"]
+                        ]
+                    }
                     if dataset_dict.get("conforms_to")
                     else {}
                 ),

@@ -60,7 +60,7 @@ export type OptionalDatasetInfoValues = {
   language?: Language[],
   georeferencingMethod?: GeoreferencingMethod[],
   networkCoverage?: NetworkCoverage[],
-  spatialReferenceSystem?: number,
+  spatialReferenceSystem?: number[],
   intendedInformationService?: IntendedInformationService[],
   urlToQualityDescription?: string,
   relatedDatasets?: string[],

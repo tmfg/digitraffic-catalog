@@ -115,15 +115,28 @@ def _field_label(_class: type) -> str:
 
 
 def spatial_reference_validator(value: Any, context: Context):
-    if value:
-        if not SpatialReference.is_known_iri(value):
-            value_with_prefix = str(SpatialReference.namespace[value])
-            if SpatialReference.is_known_iri(value_with_prefix):
-                return value_with_prefix
-            raise toolkit.Invalid(
-                _("Provide a valid EPSG number between 2000 and 69036405")
-            )
-    return value
+    def validator(val, *args):
+        if val:
+            if not SpatialReference.is_known_iri(val):
+                value_with_prefix = str(SpatialReference.namespace[val])
+                if SpatialReference.is_known_iri(value_with_prefix):
+                    return value_with_prefix
+                raise toolkit.Invalid(
+                    _("Provide a valid EPSG number between 2000 and 69036405")
+                )
+        return val
+
+    if isinstance(value, list):
+        # Blank inputs of the repeating form field are not values
+        value = [
+            item.strip() if isinstance(item, str) else item
+            for item in value
+            if item and (not isinstance(item, str) or item.strip())
+        ]
+        if not value:
+            return ""
+
+    return multiple_values_converter(validator, value, context)
 
 
 ValueType = TypeVar("ValueType")
