@@ -172,6 +172,24 @@ class TestConvertedResource:
 
         assert (converted_id in [r["id"] for r in resources_of(package_id)]) == kept
 
+    def test_it_is_deleted_when_its_originals_format_changes_from_gtfs(self):
+        # Recognised as GTFS only by its format, not its mobility data standard
+        dataset = create_dataset(
+            factories.Organization(),
+            resources=[resource("https://feed.example/gtfs.zip", "other", "GTFS")],
+        )
+        source = dataset["resources"][0]
+        converted_id = upsert_converted_resource(
+            source["id"],
+            "gtfs2netex.fintraffic",
+            "https://catalog.example/converted-files/a.zip",
+            file_changed=True,
+        )
+
+        helpers.call_action("resource_patch", id=source["id"], format="XML")
+
+        assert converted_id not in [r["id"] for r in resources_of(dataset["id"])]
+
     def test_it_is_sent_for_validation_but_not_converted_again(self):
         payload = build_payload(
             {"id": "dataset", "name": "dataset"},

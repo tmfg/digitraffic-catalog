@@ -7,7 +7,6 @@ MOBILITY_DATA_STANDARD_FORMATS = {
     "https://w3id.org/mobilitydcat-ap/mobility-data-standard/netex": "netex",
     "https://w3id.org/mobilitydcat-ap/mobility-data-standard/gbfs": "gbfs",
 }
-GTFS_FILE_TYPE = "http://publications.europa.eu/resource/authority/file-type/GTFS"
 
 
 def vaco_format(resource: dict[str, Any]) -> Optional[str]:
@@ -18,7 +17,7 @@ def vaco_format(resource: dict[str, Any]) -> Optional[str]:
     if standard_format:
         return standard_format
     # The file-type vocabulary has GTFS but no NeTEx or GBFS
-    if resource.get("format_iri") == GTFS_FILE_TYPE or resource.get("format") == "GTFS":
+    if resource.get("format") == "GTFS":
         return "gtfs"
     return None
 
