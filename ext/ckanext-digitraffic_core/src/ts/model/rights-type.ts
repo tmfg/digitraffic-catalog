@@ -10,3 +10,16 @@ export enum RightsType {
   OTHER = 'https://w3id.org/mobilitydcat-ap/conditions-for-access-and-usage/other',
   ROYALTY_FREE = 'https://w3id.org/mobilitydcat-ap/conditions-for-access-and-usage/royalty-free'
 }
+
+export const rightsTypeLabels: Record<RightsType, string> = {
+  [RightsType.CONTRACTUAL_ARRANGEMENT]: 'Sopimusjärjestely',
+  [RightsType.CONTRACTUAL_ARRANGEMENT_FEE_REQUIRED]: 'Sopimusjärjestely, maksu vaaditaan',
+  [RightsType.CONTRACTUAL_ARRANGEMENT_FREE_OF_CHARGE]: 'Sopimusjärjestely, maksuton',
+  [RightsType.FEE_REQUIRED]: 'Maksu vaaditaan',
+  [RightsType.FREE_OF_CHARGE]: 'Maksuton',
+  [RightsType.LICENCE_PROVIDED]: 'Annettu lisenssi',
+  [RightsType.LICENCE_PROVIDED_FEE_REQUIRED]: 'Annettu lisenssi, maksu vaaditaan',
+  [RightsType.LICENCE_PROVIDED_FREE_OF_CHARGE]: 'Annettu lisenssi, maksuton',
+  [RightsType.OTHER]: 'Muu',
+  [RightsType.ROYALTY_FREE]: 'Ei tekijänpalkkiota',
+};

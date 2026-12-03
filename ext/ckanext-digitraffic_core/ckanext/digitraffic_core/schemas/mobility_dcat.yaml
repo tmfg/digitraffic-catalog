@@ -5811,7 +5811,7 @@ resource_fields:
     fi: Pääsy- ja käyttöehdot
     sv: Villkor för åtkomst och användning
   required: true
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -5865,7 +5865,8 @@ resource_fields:
       en: Royalty-free
       fi: Ei tekijänpalkkiota
       sv: Royaltyfri
-  validators: scheming_required rights_type_validator
+  validators: scheming_required value_to_list rights_type_validator
+  output_validators: rights_type_validator
   necessity: mandatory
 - field_name: license_id
   label:

@@ -56,7 +56,7 @@ test.describe.serial('Add new dataset', () => {
       'https://example.com/data.csv',
       FileFormat.FORMAT_CSV,
       MobilityDataStandard.DATEX_II,
-      RightsType.LICENCE_PROVIDED,
+      [RightsType.LICENCE_PROVIDED, RightsType.FEE_REQUIRED],
     )
     firstDatasetName = newDatasetInfo.title;
 
@@ -118,7 +118,7 @@ test.describe.serial('Add new dataset', () => {
       'https://example.com/data.csv',
       FileFormat.FORMAT_CSV,
       MobilityDataStandard.DATEX_II,
-      RightsType.LICENCE_PROVIDED,
+      [RightsType.LICENCE_PROVIDED, RightsType.FEE_REQUIRED],
       undefined, // datasetId will be set later
       {
         downloadUrl: 'https://example.com/download.csv',

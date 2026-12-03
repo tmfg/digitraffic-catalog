@@ -434,6 +434,24 @@ class TestProfile:
             str(o) for o in serializer.g.objects(dataset_ref, DCAT.theme)
         } == set(themes)
 
+    def test_rights_type_multiple_values(self):
+        """Rights statement type is repeating (1..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        rights_types = sorted(RightsType.get_iris())[:2]
+        dataset_dict["resources"][0]["rights_type"] = rights_types
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+        distribution_ref = g.value(dataset_ref, DCAT.distribution, None)
+        rights_ref = g.value(distribution_ref, DCTERMS.rights, None)
+
+        assert {str(o) for o in g.objects(rights_ref, DCTERMS.type)} == set(
+            rights_types
+        )
+
     def test_conforms_to_multiple_values(self):
         """Spatial reference system is repeating (0..n) in mobilityDCAT-AP."""
         owner_org, dataset_dict = self._create_base_dataset()

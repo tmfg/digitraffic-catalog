@@ -79,7 +79,7 @@ class TestResourceValidators:
     def test_rights_type_validator(self):
         self.vocabulary_test(
             field_name="rights_type",
-            valid_value=list(RightsType.get_iris())[0],
+            valid_value=sorted(RightsType.get_iris())[:2],
             invalid_value="free",
             match_message="does not belong to",
         )

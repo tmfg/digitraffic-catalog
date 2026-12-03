@@ -36,7 +36,7 @@ export class ResourceInfo {
   url: string;
   format: FileFormatOption;
   mobilityDataStandard: MobilityDataStandard;
-  rightsType: RightsType;
+  rightsType: RightsType[];
   datasetId?: string;
   optionalValues?: OptionalResourceInfoValues;
 
@@ -44,7 +44,7 @@ export class ResourceInfo {
     url: string,
     format: FileFormat,
     mobilityDataStandard: MobilityDataStandard,
-    rightsType: RightsType,
+    rightsType: RightsType[],
     datasetId?: string,
     optionalValues?: OptionalResourceInfoValues
   ) {
