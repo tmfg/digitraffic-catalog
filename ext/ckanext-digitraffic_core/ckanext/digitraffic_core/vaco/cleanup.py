@@ -21,6 +21,8 @@ from ckanext.digitraffic_core.vaco.converted_resources import (
 log = logging.getLogger(__name__)
 
 MAX_AGE = timedelta(days=7)
+# The poll job stores a new conversion's file before it adds the distribution that links to it
+UNUSED_FILE_GRACE = timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -35,13 +37,13 @@ def cleanup_all(
 ) -> CleanupResult:
     """Deletes the VACO entries and the converted files in the bucket that are no longer needed.
 
-    Both are kept for 7 days. After that, an entry is deleted unless the catalog still reads it,
-    and a file is deleted unless a public converted distribution links to it. A file is deleted
-    at once when its original is deleted or its dataset is private, because the bucket is
-    served publicly. Files are left alone when `converted_files` is not given.
+    Entries are kept for 7 days. After that, an entry is deleted unless the catalog still reads
+    it. A file is deleted a day after no public converted distribution links to it any more, or at
+    once when its original is deleted or its dataset is private, because the bucket is served
+    publicly. Files are left alone when `converted_files` is not given.
     """
-    oldest_kept = (now or datetime.now(timezone.utc)) - MAX_AGE
-    entries_deleted = _delete_old_entries(_active_resources(), oldest_kept)
+    now = now or datetime.now(timezone.utc)
+    entries_deleted = _delete_old_entries(_active_resources(), now - MAX_AGE)
     if converted_files is None:
         return CleanupResult(entries_deleted, 0, 0)
     _delete_conversions_in_private_datasets()
@@ -49,7 +51,7 @@ def cleanup_all(
         converted_files.list_files(),
         _active_resources(public_only=True),
         _addresses_in_use(),
-        oldest_kept,
+        now - UNUSED_FILE_GRACE,
     )
     converted_files.delete(to_delete)
     return CleanupResult(entries_deleted, len(to_delete), kept)
@@ -193,7 +195,7 @@ def _files_to_delete(
     files: list[FileInBucket],
     active_resources: set[ResourceInDataset],
     in_use: set[str],
-    oldest_kept: datetime,
+    unused_before: datetime,
 ) -> tuple[list[str], int]:
     """The keys to delete, and how many files are kept."""
     to_delete = []
@@ -203,6 +205,6 @@ def _files_to_delete(
         original = read_file_key(file.key)
         # Files stored under earlier key layouts don't name their original, so only their age counts
         orphaned = original is not None and original not in active_resources
-        if orphaned or file.last_modified < oldest_kept:
+        if orphaned or file.last_modified < unused_before:
             to_delete.append(file.key)
     return to_delete, len(files) - len(to_delete)

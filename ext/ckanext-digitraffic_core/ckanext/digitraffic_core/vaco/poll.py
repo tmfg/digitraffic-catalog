@@ -215,27 +215,24 @@ def _publish_conversion(
             if not is_still_converted_by(entry.resource_id, outcome.conversion_rule):
                 _log_format_changed(entry)
                 return PublishedConversion()
-            current_url = converted_resource_url(entry.resource_id)
+            key = converted_file_key(entry.resource_id, outcome.conversion_rule)
+            url = file_url(key)
             file_changed = file_checksum != _previous_checksum(entry)
-            # An unchanged file keeps its address, so harvesters don't see the dataset as changed
-            if file_changed or current_url is None:
-                stored = converted_files.store(
-                    converted_file_key(entry.resource_id, outcome.conversion_rule),
-                    path,
-                )
-                current_url = file_url(stored.key)
+            # The distribution may still point at an address from an earlier key layout
+            if file_changed or converted_resource_url(entry.resource_id) != url:
+                converted_files.store(key, path)
             else:
                 log.debug(
                     "Converted file of resource %s from VACO entry %s has not changed, not "
-                    "stored; the conversion keeps the address %s",
+                    "stored again at %s",
                     entry.resource_id,
                     entry.entry_public_id,
-                    current_url,
+                    url,
                 )
         resource_id = upsert_converted_resource(
             entry.resource_id,
             outcome.conversion_rule,
-            current_url,
+            url,
             file_changed=file_changed,
         )
     except (

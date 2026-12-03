@@ -2,7 +2,7 @@ import hashlib
 import logging
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any, Optional
 
 import boto3
@@ -14,8 +14,7 @@ log = logging.getLogger(__name__)
 KEY_PREFIX = "converted-files"
 # The key layout file_key builds; read_file_key reads the ids back out of it
 _KEY_PATTERN = re.compile(
-    rf"^{KEY_PREFIX}/(?P<dataset_id>[^/]+)/(?P<resource_id>[^/_]+)"
-    r"_\d{4}-\d{2}-\d{2}_[a-z]+\.zip$"
+    rf"^{KEY_PREFIX}/(?P<dataset_id>[^/]+)/(?P<resource_id>[^/]+)/[a-z]+\.zip$"
 )
 
 
@@ -25,14 +24,11 @@ class ResourceInDataset:
     resource_id: str
 
 
-def file_key(source: ResourceInDataset, day: date, file_format: str) -> str:
-    """Where a converted file is stored: a folder per dataset, and a file name that starts with the
-    source resource's id, so a downloaded file still tells where it came from, followed by the day
-    it was converted and its format, for example netex."""
-    return (
-        f"{KEY_PREFIX}/{source.dataset_id}/"
-        f"{source.resource_id}_{day.isoformat()}_{file_format}.zip"
-    )
+def file_key(source: ResourceInDataset, file_format: str) -> str:
+    """Where the latest converted file of the source resource is stored: a folder per dataset and
+    source resource, and a file named after its format, for example netex. Each new conversion
+    overwrites the previous one, so its address never changes."""
+    return f"{KEY_PREFIX}/{source.dataset_id}/{source.resource_id}/{file_format}.zip"
 
 
 def read_file_key(key: str) -> Optional[ResourceInDataset]:
@@ -62,11 +58,8 @@ class ConvertedFiles:
         self._s3 = s3 or boto3.client("s3")
 
     def store(self, key: str, path: str) -> StoredFile:
-        """Stores the file at `path` under `key`, a key from file_key.
-
-        The file name has the day it was converted, so a conversion made on a later day gets a new
-        address and the earlier file stays in the bucket.
-        """
+        """Stores the file at `path` under `key`, a key from file_key, replacing the file stored
+        there before."""
         # CloudFront serves the bucket under the same path on the catalog's own address
         try:
             self._s3.upload_file(

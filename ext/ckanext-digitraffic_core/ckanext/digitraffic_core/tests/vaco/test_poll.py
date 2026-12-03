@@ -19,6 +19,7 @@ from ckanext.digitraffic_core.tests.vaco.conftest import (
 from ckanext.digitraffic_core.tests.vaco.test_submit import STANDARD, resource
 from ckanext.digitraffic_core.vaco.client import VacoApiError
 from ckanext.digitraffic_core.vaco.converted_files import ConvertedFiles
+from ckanext.digitraffic_core.vaco.converted_resources import file_url
 from ckanext.digitraffic_core.vaco.poll import poll_all
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
@@ -212,8 +213,7 @@ class TestPoll:
         result = poll_all(converted_by_vaco("entry-1", b"netex zip"), converted_files)
 
         assert result.finished == 1
-        date = datetime.now(timezone.utc).date().isoformat()
-        key = f"converted-files/{source['package_id']}/{source['id']}_{date}_netex.zip"
+        key = f"converted-files/{source['package_id']}/{source['id']}/netex.zip"
         assert converted_files.stored == [(key, b"netex zip")]
         [converted] = converted_resources(source["package_id"])
         site_url = toolkit.config.get("ckan.site_url").rstrip("/")
@@ -251,9 +251,30 @@ class TestPoll:
 
         [second] = converted_resources(source["package_id"])
         assert second["id"] == first["id"]
+        assert second["url"] == first["url"]
         assert (second["last_modified"] != first["last_modified"]) == updated
         assert bool(second_bucket.stored) == updated
         assert (second["metadata_modified"] != first["metadata_modified"]) == updated
+
+    @pytest.mark.usefixtures("clean_index")
+    def test_an_unchanged_file_at_an_earlier_layouts_address_is_stored_at_the_new_one(self):
+        source = gtfs_resource()
+        dated_key = f"converted-files/{source['package_id']}/{source['id']}_2026-01-09_netex.zip"
+        sent("entry-1", resource_id=source["id"])
+        poll_all(converted_by_vaco("entry-1", b"netex zip"), FakeConvertedFiles())
+        [first] = converted_resources(source["package_id"])
+        helpers.call_action(
+            "resource_update", **{**first, "url": file_url(dated_key)}
+        )
+        sent("entry-2", resource_id=source["id"])
+        bucket = FakeConvertedFiles()
+
+        poll_all(converted_by_vaco("entry-2", b"netex zip"), bucket)
+
+        key = f"converted-files/{source['package_id']}/{source['id']}/netex.zip"
+        assert bucket.stored == [(key, b"netex zip")]
+        [converted] = converted_resources(source["package_id"])
+        assert converted["url"] == file_url(key)
 
     @pytest.mark.usefixtures("clean_index")
     def test_an_older_request_finishing_late_keeps_the_newer_conversion(self):

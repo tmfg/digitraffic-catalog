@@ -232,13 +232,12 @@ def dataset_errors_by_id(dataset_id: str) -> dict[str, Any]:
 
 
 def converted_file_key(source_resource_id: str, conversion: str) -> str:
-    """Where today's conversion of the source resource is stored in the bucket."""
+    """Where the conversion of the source resource is stored in the bucket."""
     resource = model.Resource.get(source_resource_id)
     if resource is None:
         raise toolkit.ObjectNotFound(f"Resource {source_resource_id} not found")
     return file_key(
         ResourceInDataset(resource.package_id, source_resource_id),
-        datetime.now(timezone.utc).date(),
         CONVERTED[conversion]["name"].lower(),
     )
 

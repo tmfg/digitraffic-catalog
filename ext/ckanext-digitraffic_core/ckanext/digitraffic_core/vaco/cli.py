@@ -116,8 +116,8 @@ def poll():
 # ckan digitraffic-vaco cleanup
 @vaco.command()
 def cleanup():
-    """Delete VACO entries and converted files older than 7 days that are no longer needed, and
-    the converted files of deleted resources."""
+    """Delete VACO entries older than 7 days that are no longer needed, converted files no
+    distribution links to, and the converted files of deleted resources."""
     _set_log_event("vaco.cleanup")
     try:
         converted_files = _converted_files()
