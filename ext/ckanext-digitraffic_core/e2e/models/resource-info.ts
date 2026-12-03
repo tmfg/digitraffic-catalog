@@ -24,7 +24,7 @@ export type OptionalResourceInfoValues = {
   dataFormatNotes?: string;
   characterEncoding?: CharacterEncoding;
   communicationMethod?: CommunicationMethod;
-  sample?: string;
+  sample?: string[];
   licenceId?: LicenseId;
   licenseText?: string;
   startTimestamp?: Date,

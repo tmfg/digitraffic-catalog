@@ -53,7 +53,7 @@ export class NewResourcePage extends BasePage implements JSLoadedInterface<NewRe
     this.nameField = page.getByLabel('Nimike englanniksi');
     this.descriptionField = page.getByLabel('Kuvaus englanniksi', {exact: true});
     this.communicationMethodField = page.getByLabel('Rajapinnan käyttötapa');
-    this.sampleField = page.getByLabel('Näyte');
+    this.sampleField = page.locator('fieldset[name="sample"]');
     this.applicationLayerProtocolField = page.getByLabel('Sovelluskerroksen protokolla');
     this.dataGrammarField = page.getByLabel('Tietoskeema');
     this.dataFormatNotesField = page.getByLabel('Huomioita formaatista englanniksi');
@@ -133,7 +133,12 @@ export class NewResourcePage extends BasePage implements JSLoadedInterface<NewRe
       await this.communicationMethodField.selectOption(resourceInfo.optionalValues.communicationMethod);
     }
     if (resourceInfo.optionalValues?.sample) {
-      await this.sampleField.fill(resourceInfo.optionalValues.sample);
+      for (const [index, sample] of resourceInfo.optionalValues.sample.entries()) {
+        if (index > 0) {
+          await this.sampleField.locator('a.btn-link').click();
+        }
+        await this.sampleField.locator('input').last().fill(sample);
+      }
     }
     if (resourceInfo.optionalValues?.applicationLayerProtocol) {
       await this.applicationLayerProtocolField.selectOption(resourceInfo.optionalValues.applicationLayerProtocol);

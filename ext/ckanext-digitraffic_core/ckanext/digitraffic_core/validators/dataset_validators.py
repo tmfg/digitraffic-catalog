@@ -140,7 +140,7 @@ def spatial_reference_validator(value: Any, context: Context):
     return multiple_values_converter(validator, value, context)
 
 
-def quality_description_validator(value: Any, context: Context):
+def multiple_urls_validator(value: Any, context: Context):
     def validator(val, *args):
         if not is_web_url(val):
             raise toolkit.Invalid(
@@ -162,6 +162,10 @@ def quality_description_validator(value: Any, context: Context):
             return ""
 
     return multiple_values_converter(validator, value, context)
+
+
+def quality_description_validator(value: Any, context: Context):
+    return multiple_urls_validator(value, context)
 
 
 ValueType = TypeVar("ValueType")

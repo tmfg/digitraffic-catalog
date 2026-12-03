@@ -63,6 +63,7 @@ from ckanext.digitraffic_core.validators.resource_validators import (
     data_grammar_validator,
     mobility_data_standard_validator,
     rights_type_validator,
+    sample_validator,
     set_format_iri,
     standard_license_validator,
 )
@@ -125,6 +126,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "data_grammar_validator": data_grammar_validator,
             "mobility_data_standard_validator": mobility_data_standard_validator,
             "rights_type_validator": rights_type_validator,
+            "sample_validator": sample_validator,
             "communication_method_validator": communication_method_validator,
             "standard_license_validator": standard_license_validator,
             "application_layer_protocol_validator": application_layer_protocol_validator,

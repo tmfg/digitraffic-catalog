@@ -42,7 +42,7 @@ To know what form widget will actually appear, check in this order:
 - `multi_select.html` - Multiple selection dropdown
 - `iri_fragment_input.html` - Text input for the last part of an IRI (e.g. an EPSG number)
 - `iri_fragment_multiple_input.html` - Repeating version of `iri_fragment_input.html` (preset `iri_fragment_multiple`), for 0..n free-text values
-- `url_multiple_input.html` - Repeating URL input (preset `url_multiple`), for 0..n URL values, e.g. `quality_description`
+- `url_multiple_input.html` - Repeating URL input (preset `url_multiple`), for 0..n URL values, e.g. `quality_description`, `sample`
 - `fluent_text.html` - Multi-language text input
 - `fluent_textarea.html` - Multi-language textarea
 - `repeating_subfields.html` - Complex field with repeating sub-fields

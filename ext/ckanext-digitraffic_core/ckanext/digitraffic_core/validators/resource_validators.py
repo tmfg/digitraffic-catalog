@@ -18,6 +18,7 @@ from ckanext.digitraffic_core.model.application_layer_protocol import (
 
 
 from ckanext.digitraffic_core.validators.dataset_validators import (
+    multiple_urls_validator,
     multiple_values_converter,
     vocabulary_validator,
 )
@@ -56,6 +57,10 @@ def rights_type_validator(value: Any, context: Context):
         return vocabulary_validator(val, RightsType)
 
     return multiple_values_converter(validator, value, context)
+
+
+def sample_validator(value: Any, context: Context):
+    return multiple_urls_validator(value, context)
 
 
 def standard_license_validator(value: Any, context: Context):

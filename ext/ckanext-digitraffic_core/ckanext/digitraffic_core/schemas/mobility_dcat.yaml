@@ -5720,7 +5720,10 @@ resource_fields:
       på en datafeed eller ladda ned en fullständig datamängd. Värdet måste vara en
       URL.
   necessity: optional
-  preset: url
+  preset: url_multiple
+  display_snippet: display_snippets/links.html
+  validators: scheming_required value_to_list sample_validator
+  output_validators: sample_validator
 - field_name: mobility_data_standard
   label:
     en: Mobility data standard

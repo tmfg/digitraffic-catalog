@@ -137,7 +137,7 @@ test.describe.serial('Add new dataset', () => {
         dataFormatNotes: 'No specific notes.',
         characterEncoding: CharacterEncoding.UTF_8,
         communicationMethod: CommunicationMethod.PULL,
-        sample: 'https://example.com/sample.csv',
+        sample: ['https://example.com/sample.csv', 'https://example.com/other-sample.csv'],
         licenceId: LicenseId.AGPL_3_0,
         startTimestamp: new Date('2023-01-01T00:00:00+0200'),
         endTimestamp: new Date('2023-12-31T23:59:00+0200'),

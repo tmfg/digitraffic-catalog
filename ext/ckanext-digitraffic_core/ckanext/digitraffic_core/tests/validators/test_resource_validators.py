@@ -84,6 +84,17 @@ class TestResourceValidators:
             match_message="does not belong to",
         )
 
+    def test_sample_validator(self):
+        self.vocabulary_test(
+            field_name="sample",
+            valid_value=[
+                "https://example.com/sample/a.csv",
+                "https://example.com/sample/b.csv",
+            ],
+            invalid_value=["https://example.com/sample/a.csv", "not a url"],
+            match_message="Please provide a valid URL",
+        )
+
     def test_standard_license_validator(self):
         self.vocabulary_test(
             field_name="license_id",

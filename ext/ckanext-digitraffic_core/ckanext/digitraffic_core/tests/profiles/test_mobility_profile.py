@@ -18,6 +18,7 @@ from ckanext.digitraffic_core.model.mobility_theme import (
 )
 from ckanext.digitraffic_core.model.rights_type import RightsType
 from ckanext.digitraffic_core.model.theme import Theme
+from ckanext.digitraffic_core.rdf.adms import ADMS
 from ckanext.digitraffic_core.rdf.dqv import DQV
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
 from ckanext.digitraffic_core.rdf.oa import OA
@@ -473,6 +474,26 @@ class TestProfile:
 
         assert {str(o) for o in g.objects(rights_ref, DCTERMS.type)} == set(
             rights_types
+        )
+
+    def test_sample_multiple_values(self):
+        """Distribution sample is repeating (0..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        samples = [
+            "https://example.com/sample/a.csv",
+            "https://example.com/sample/b.csv",
+        ]
+        dataset_dict["resources"][0]["sample"] = samples
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+        distribution_ref = g.value(dataset_ref, DCAT.distribution, None)
+
+        assert {str(o) for o in g.objects(distribution_ref, ADMS.sample)} == set(
+            samples
         )
 
     def test_conforms_to_multiple_values(self):

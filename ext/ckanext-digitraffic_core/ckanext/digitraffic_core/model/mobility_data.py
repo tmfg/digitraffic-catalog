@@ -332,7 +332,7 @@ class MobilityData:
                         if dist.get("data_grammar")
                         else None
                     ),
-                    "sample": URIRef(dist["sample"]) if dist.get("sample") else None,
+                    "sample": [URIRef(entry) for entry in dist.get("sample") or []],
                     **temporal,
                     **access_service,
                     **(
