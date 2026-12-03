@@ -1,7 +1,7 @@
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from enum import Enum
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 import requests
@@ -14,6 +14,7 @@ from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.resources import (
+    DATEX2_BUSINESS_ID,
     feed_url,
     public_dataset_ids,
     vaco_format,
@@ -33,7 +34,7 @@ CONVERSIONS = {
 }
 CONVERSION_RULES = {format: rule["name"] for format, rule in CONVERSIONS.items()}
 SEND_FAILED = "send_failed"
-FORMAT_NAMES = {"gtfs": "GTFS", "netex": "NeTEx", "gbfs": "GBFS"}
+FORMAT_NAMES = {"gtfs": "GTFS", "netex": "NeTEx", "gbfs": "GBFS", "datex2": "DATEX II"}
 
 
 class SubmitOutcome(Enum):
@@ -70,12 +71,14 @@ def build_payload(
         "format": format,
         "name": f"{dataset_label} / {resource_label} / {FORMAT_NAMES[format]}",
         "businessId": business_id,
-        "validations": [{"name": VALIDATION_RULES[format]}],
         "context": resource["id"],
         # VACO adds a company it does not know yet only when the caller is FINAP.
         "metadata": {"caller": "FINAP", "operator-name": operator_name},
         "notifications": _contact_emails(package),
     }
+    # VACO has no validation for some formats yet, such as DATEX II; it still accepts the request
+    if format in VALIDATION_RULES:
+        payload["validations"] = [{"name": VALIDATION_RULES[format]}]
     # VACO keeps this as the company's contact address only if the company has none yet
     if contact_email:
         payload["metadata"]["contact-email"] = contact_email
@@ -142,7 +145,9 @@ def submit_one(client: VacoClient, resource_id: str) -> SubmitOutcome:
         )
     outcome = submit_resource(client, package, resource)
     if outcome == SubmitOutcome.FORMAT_NOT_SENT:
-        raise SubmitRefused(f"Resource {resource_id} is not GTFS, NeTEx or GBFS")
+        raise SubmitRefused(
+            f"Resource {resource_id} is not GTFS, NeTEx, GBFS or a listed DATEX II resource"
+        )
     if outcome == SubmitOutcome.NO_YTUNNUS:
         raise SubmitRefused(
             f"The organization {package['owner_org']} of resource {resource_id} has no Y-tunnus"
@@ -159,6 +164,8 @@ def submit_resource(
         return SubmitOutcome.FORMAT_NOT_SENT
     organization = model.Group.get(package["owner_org"])
     business_id = (organization.extras or {}).get(Ytunnus.KEY) if organization else None
+    if format == "datex2":
+        business_id = toolkit.config.get(DATEX2_BUSINESS_ID) or business_id
     if not business_id:
         # VACO needs a Y-tunnus to know which company the feed belongs to
         log.warning(
@@ -172,7 +179,7 @@ def submit_resource(
         resource,
         format,
         business_id,
-        organization.title,
+        organization.title if organization else "",
         _organization_email(organization.id),
     )
     if _submit(client, package, resource, payload):

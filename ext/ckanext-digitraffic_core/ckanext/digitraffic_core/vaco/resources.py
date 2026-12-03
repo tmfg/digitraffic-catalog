@@ -1,7 +1,10 @@
 from typing import Any, Optional
 
 from ckan import model
+from ckan.plugins import toolkit
 
+DATEX2_RESOURCES = "ckanext.digitraffic_core.vaco.datex2_resources"
+DATEX2_BUSINESS_ID = "ckanext.digitraffic_core.vaco.datex2_business_id"
 MOBILITY_DATA_STANDARD_FORMATS = {
     "https://w3id.org/mobilitydcat-ap/mobility-data-standard/gtfs": "gtfs",
     "https://w3id.org/mobilitydcat-ap/mobility-data-standard/netex": "netex",
@@ -11,6 +14,9 @@ MOBILITY_DATA_STANDARD_FORMATS = {
 
 def vaco_format(resource: dict[str, Any]) -> Optional[str]:
     """The format VACO validates the resource's feed as, or `None` when the resource is not sent."""
+    # Only the DATEX II resources listed in the setting are sent, not every DATEX II resource
+    if resource.get("id") in toolkit.config.get(DATEX2_RESOURCES, []):
+        return "datex2"
     standard_format = MOBILITY_DATA_STANDARD_FORMATS.get(
         resource.get("mobility_data_standard")
     )

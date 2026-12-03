@@ -34,3 +34,16 @@ groups:
         description: >-
           Name of the S3 bucket where the poll job stores the GTFS and NeTEx files VACO has
           converted. When not set, the poll job does not store them.
+      - key: ckanext.digitraffic_core.vaco.datex2_resources
+        type: list
+        default: []
+        example: "1f3c… 9a2b…"
+        description: >-
+          Ids of the resources the submit job sends to VACO as DATEX II, separated by spaces. VACO
+          does not validate DATEX II yet; it accepts the requests and will validate them once it
+          does.
+      - key: ckanext.digitraffic_core.vaco.datex2_business_id
+        example: "9999990-9"
+        description: >-
+          The Y-tunnus sent to VACO with DATEX II resources instead of the publishing
+          organisation's own. When not set, the organisation's Y-tunnus is sent.
