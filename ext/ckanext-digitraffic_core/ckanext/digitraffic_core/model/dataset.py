@@ -51,7 +51,7 @@ class DatasetInput(TypedDict):
     # Optional properties
     assessment: NotRequired[Assessment]
     intended_information_service: NotRequired[List[IntendedInformationService]]
-    quality_annotation: QualityAnnotation
+    quality_annotations: NotRequired[List[QualityAnnotation]]
     language: NotRequired[List[URIRef]]
     related_resource: NotRequired[List[URIRef]]
     is_referenced_by: NotRequired[List[URIRef]]
@@ -86,7 +86,7 @@ class Dataset(ClassInstance):
         # Optional properties
         self.assessment = input.get("assessment")
         self.intended_information_service = input.get("intended_information_service")
-        self.quality_annotation = input.get("quality_annotation")
+        self.quality_annotations = input.get("quality_annotations")
         self.language = input.get("language")
         self.related_resource = input.get("related_resource")
         self.is_referenced_by = input.get("is_referenced_by")
@@ -186,10 +186,13 @@ class Dataset(ClassInstance):
                 if self.intended_information_service
                 else []
             ),
-            (
-                (DQV.hasQualityAnnotation, self.quality_annotation)
-                if self.quality_annotation
-                else None
+            *(
+                [
+                    (DQV.hasQualityAnnotation, annotation)
+                    for annotation in self.quality_annotations
+                ]
+                if self.quality_annotations
+                else []
             ),
             *(
                 [(DCTERMS.language, language) for language in self.language]

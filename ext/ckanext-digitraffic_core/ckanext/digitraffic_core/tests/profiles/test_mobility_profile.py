@@ -332,7 +332,7 @@ class TestProfile:
     def test_quality_annotation_target_uses_oa_has_target(self):
         owner_org, dataset_dict = self._create_base_dataset()
         quality_description = "https://example.com/quality/description"
-        dataset_dict["quality_description"] = quality_description
+        dataset_dict["quality_description"] = [quality_description]
 
         dataset = factories.Dataset(**dataset_dict)
 
@@ -349,6 +349,29 @@ class TestProfile:
             URIRef(quality_description)
         ]
         assert (annotation_ref, DCAT.Dataset, None) not in g
+
+    def test_quality_annotation_multiple_values(self):
+        """Quality annotation is repeating (0..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        descriptions = [
+            "https://example.com/quality/description",
+            "https://example.com/quality/other-description",
+        ]
+        dataset_dict["quality_description"] = descriptions
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+
+        annotation_refs = list(g.objects(dataset_ref, DQV.hasQualityAnnotation))
+        assert len(annotation_refs) == 2
+        assert {
+            str(body)
+            for annotation_ref in annotation_refs
+            for body in g.objects(annotation_ref, OA.hasBody)
+        } == set(descriptions)
 
     def test_georeferencing_method_multiple_values(self):
         """Georeferencing method is repeating (0..n) in mobilityDCAT-AP."""

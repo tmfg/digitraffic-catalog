@@ -3476,7 +3476,10 @@ dataset_fields:
     sv: URL för en bedömning eller anteckningar av utgivaren om kvaliteten på datauppsättningens
       innehåll.
   required: false
-  preset: url
+  preset: url_multiple
+  display_snippet: display_snippets/links.html
+  validators: scheming_required value_to_list quality_description_validator
+  output_validators: quality_description_validator
 - field_name: assessment_date
   label:
     en: Assessment date

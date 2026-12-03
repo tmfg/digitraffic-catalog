@@ -91,6 +91,27 @@ class TestDatasetValidators:
             "https://www.opengis.net/def/crs/EPSG/0/3067",
         ]
 
+    def test_quality_description_validator(self):
+        self.vocabulary_test(
+            field_name="quality_description",
+            valid_value=[
+                "https://example.com/quality/a",
+                "https://example.com/quality/b",
+            ],
+            invalid_value=["https://example.com/quality/a", "not a url"],
+            match_message="Please provide a valid URL",
+        )
+
+    def test_quality_description_validator_drops_blank_entries(self):
+        dataset = create_dataset(factories.Organization())
+        dataset["quality_description"] = [" https://example.com/quality/a ", ""]
+
+        helpers.call_action("package_update", **dataset)
+
+        assert helpers.call_action("package_show", id=dataset["id"])[
+            "quality_description"
+        ] == ["https://example.com/quality/a"]
+
     def test_location_validator(self):
         self.vocabulary_test(
             field_name="spatial",

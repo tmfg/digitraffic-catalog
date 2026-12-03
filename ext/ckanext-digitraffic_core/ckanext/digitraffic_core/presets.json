@@ -10,6 +10,13 @@
       }
     },
     {
+      "preset_name": "url_multiple",
+      "values": {
+        "form_snippet": "url_multiple_input.html",
+        "validators": "scheming_required ignore_missing"
+      }
+    },
+    {
       "preset_name": "email",
       "values": {
         "form_snippet": "email_input.html",

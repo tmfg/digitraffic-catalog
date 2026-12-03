@@ -114,17 +114,18 @@ class MobilityData:
 
         assessment = self._build_assessment(dataset_dict)
 
-        quality_annotation = (
+        quality_annotations = (
             {
-                "quality_annotation": QualityAnnotation(
-                    None,
-                    {
-                        "quality_annotation_resource": URIRef(
-                            dataset_dict.get("quality_description", {})
-                        ),
-                        "quality_annotation_target": dataset_ref,
-                    },
-                )
+                "quality_annotations": [
+                    QualityAnnotation(
+                        None,
+                        {
+                            "quality_annotation_resource": URIRef(entry),
+                            "quality_annotation_target": dataset_ref,
+                        },
+                    )
+                    for entry in dataset_dict["quality_description"]
+                ]
             }
             if dataset_dict.get("quality_description")
             else {}
@@ -501,7 +502,7 @@ class MobilityData:
                     if dataset_dict.get("language")
                     else {}
                 ),
-                **quality_annotation,
+                **quality_annotations,
                 **assessment,
                 **related_resource,
                 **is_referenced_by,

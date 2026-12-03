@@ -62,7 +62,7 @@ export type OptionalDatasetInfoValues = {
   networkCoverage?: NetworkCoverage[],
   spatialReferenceSystem?: number[],
   intendedInformationService?: IntendedInformationService[],
-  urlToQualityDescription?: string,
+  urlToQualityDescription?: string[],
   relatedDatasets?: string[],
   isReferencedBy?: string[],
   rightsHolders?: RightsHolder[],

@@ -35,6 +35,7 @@ from ckanext.digitraffic_core.organization_contacts.exceptions import (
     RepeatedContactPointLink,
     UnknownOrganizationContact,
 )
+from ckanext.digitraffic_core.organization_contacts.formats import is_web_url
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
@@ -124,6 +125,30 @@ def spatial_reference_validator(value: Any, context: Context):
                 raise toolkit.Invalid(
                     _("Provide a valid EPSG number between 2000 and 69036405")
                 )
+        return val
+
+    if isinstance(value, list):
+        # Blank inputs of the repeating form field are not values
+        value = [
+            item.strip() if isinstance(item, str) else item
+            for item in value
+            if item and (not isinstance(item, str) or item.strip())
+        ]
+        if not value:
+            return ""
+
+    return multiple_values_converter(validator, value, context)
+
+
+def quality_description_validator(value: Any, context: Context):
+    def validator(val, *args):
+        if not is_web_url(val):
+            raise toolkit.Invalid(
+                "{}. {}".format(
+                    _("Please provide a valid URL"),
+                    _("Make sure the URL starts with http:// or https://"),
+                )
+            )
         return val
 
     if isinstance(value, list):

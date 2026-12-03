@@ -91,7 +91,7 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.networkCoverageField = page.locator('#field-network_coverage').getByRole('combobox');
     this.spatialReferenceSystemField = page.locator('fieldset[name="conforms_to"]');
     this.intendedInformationServiceField = page.locator('#field-intended_information_service').getByRole('combobox');
-    this.urlToQualityDescriptionField = page.getByLabel('Julkaisijan kuvaus laadusta');
+    this.urlToQualityDescriptionField = page.locator('fieldset[name="quality_description"]');
     this.relatedDatasetField = page.locator('#field-related_resource').getByRole('combobox');
     this.rightsHolderGroup = page.locator(
       '.field-group',
@@ -211,7 +211,12 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       }
     }
     if (datasetInfo.optionalValues?.urlToQualityDescription) {
-      await this.urlToQualityDescriptionField.fill(datasetInfo.optionalValues.urlToQualityDescription);
+      for (const [index, urlToQualityDescription] of datasetInfo.optionalValues.urlToQualityDescription.entries()) {
+        if (index > 0) {
+          await this.urlToQualityDescriptionField.locator('a.btn-link').click();
+        }
+        await this.urlToQualityDescriptionField.locator('input').last().fill(urlToQualityDescription);
+      }
     }
     if (datasetInfo.optionalValues?.relatedDatasets) {
       for (const relatedDataset of datasetInfo.optionalValues.relatedDatasets) {
