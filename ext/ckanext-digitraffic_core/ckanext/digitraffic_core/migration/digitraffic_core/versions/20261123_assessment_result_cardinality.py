@@ -1,7 +1,7 @@
 """Assessment Result: Migrate from repeating (0..*) to single (0..1)
 
 Migrate mobilitydcatap:assessmentResult from repeating property (array) to 
-single optional property per mobilityDCAT-AP v3.0.0 specification.
+single optional property per mobilityDCAT-AP v1.1.0 specification.
 
 CKAN 2.12+ uses JSONB `extras` column on package table instead of package_extra table.
 

@@ -288,6 +288,15 @@ See reference implementations:
 
 **Why:** This converts CKAN form submission (key-value pairs) into runtime data model objects.
 
+**⚠️ Special Note: Free-text repeating fields (no choices), e.g. `conforms_to`**
+
+A repeating field that is typed in rather than selected from choices (the spatial reference system, an EPSG number) cannot use `multi_select`. Use the `iri_fragment_multiple` preset (`iri_fragment_multiple_input.html`, repeating inputs with Add/Remove buttons) and handle the list in the validator:
+
+- YAML / schema generator: `preset: iri_fragment_multiple`, `validators: scheming_required value_to_list <field>_validator`, `output_validators: <field>_validator`. Do not use `remove_whitespace`; it does not accept a list.
+- The validator must accept a list or a JSON string through `multiple_values_converter` (as `transport_mode_validator` does), and drop blank entries (the form always posts at least one empty input) and strip whitespace itself. See `spatial_reference_validator`.
+- Display snippet: handle the value being a list (plain text for one value, `<ul>` for several), see `display_snippets/conforms_to.html`.
+- E2E: the form is a `fieldset[name="<field>"]` with several inputs and an Add link (`a.btn-link`); fill the last input after each click.
+
 ---
 
 ### 5. Form Templates (UI Field Groups)
@@ -485,7 +494,7 @@ See reference implementations:
 
 **Changes required:**
 
-- [ ] **Create new migration file with the CKAN CLI** (don't create it by hand):
+- [ ] **Create new migration file with the CKAN CLI** (never by hand, never by copying an existing migration; keep the generated `revision`/`down_revision`):
   ```bash
   ckan generate migration -p digitraffic_core -m 'short description'
   ```
@@ -840,7 +849,7 @@ georeferencingMethod: [GeoreferencingMethod.OTHER],
 
 **Update readback parser** (e.g., `dataset-page.ts`):
 
-Change from scalar parsing to array parsing with label split:
+Change from scalar parsing to array parsing. The displayed labels are not separated in the text content, so look for each known label in the text and keep the displayed order:
 
 ```typescript
 // Before (single value)
@@ -848,20 +857,18 @@ const georeferencingMethodValue = labelToGeoreferencingMethod(
   await getTextContent(this.georeferencingMethod, 'georeferencingMethod')
 );
 
-// After (multiple values split by capital letters)
-const georeferencingMethodText = await getTextContent(this.georeferencingMethod, 'georeferencingMethod');
-const georeferencingMethodValues: GeoreferencingMethod[] = [];
-if (georeferencingMethodText) {
-  const methods = georeferencingMethodText
-    .split(/(?=[A-Z])/)  // Split before capital letters (e.g., "MuuOther" → ["Muu", "Other"])
-    .map(item => item.trim())
-    .map(string => labelToGeoreferencingMethod(string));
-  georeferencingMethodValues.push(...methods);
-}
-
-// Update assignment in optionalValues
-'georeferencingMethod': georeferencingMethodValues,  // Was: georeferencingMethodValue
+// After (multiple values)
+const georeferencingMethodText = (await getTextContent(this.georeferencingMethod, 'georeferencingMethod')) ?? '';
+const georeferencingMethodValue = (Object.entries(georeferencingMethodLabels) as [GeoreferencingMethod, string][])
+  .map(([method, label]) => ({ method, position: georeferencingMethodText.indexOf(label) }))
+  .filter(({ position }) => position >= 0)
+  .sort((a, b) => a.position - b.position)
+  .map(({ method }) => method);
 ```
+
+If one label can be a substring of another (e.g. `Reittisuunnitelmat` in `Reittisuunnitelmat, lisätiedot, saatavuuden tarkistus` for `intendedInformationService`), match the longest labels first and blank out each match, otherwise the shorter label is matched inside the longer one (see `intendedInformationServiceValue` in `dataset-page.ts`).
+
+For free-text repeating fields without labels (e.g. `conforms_to`), extract the values with a global regex instead: `[...text.matchAll(/EPSG:(\d+)/g)].map(...)`.
 
 **Update form input handler** (e.g., `new-dataset-page.ts`):
 
@@ -874,10 +881,11 @@ import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-me
 // 2. Create add method (mimics pattern of addTransportMode)
 async addGeoreferencingMethod(method: string): Promise<void> {
   await this.georeferencingMethodField.click();
-  const methodOption = await this.additionalInformationGroup
-    .locator("span.label")
-    .filter({ hasText: new RegExp(`^${method}$`) });
-  await methodOption.click();
+  // Scope to the open dropdown, NOT to the field group (see warning below)
+  await this.page
+    .getByRole('listbox', { name: 'options' })
+    .getByText(method, { exact: true })
+    .click();
   await this.georeferencingMethodField.click();  // Close field
 }
 
@@ -888,6 +896,14 @@ if (datasetInfo.optionalValues?.georeferencingMethod) {
   }
 }
 ```
+
+**⚠️ Do not locate options with `<group>.locator("span.label")`:**
+
+Several multi-select fields share option labels, most notably `Muu` (`OTHER`) in `georeferencingMethod`, `networkCoverage` and others. A group-scoped `span.label` locator also matches selected/hidden labels of sibling multi-selects in the same field group, so Playwright fails with `strict mode violation ... resolved to 2 elements`. This typically appears when a *single-select* field is converted to a multi-select (single selects render no `span.label`, so the collision was invisible before). Always scope to the open dropdown (`page.getByRole('listbox', { name: 'options' })`) and use `exact: true`. If you convert a field, check whether its option labels collide with another multi-select field.
+
+**⚠️ Fixture order must match the displayed order:**
+
+The readback parser returns values in the order the dataset page shows them, which is sorted (`sorted_choices: true`), not the order they were selected in the form. `toStrictEqual` compares arrays in order, so list fixture values in the same sorted order (e.g. `[NetworkCoverage.AIR_NETWORK, NetworkCoverage.MOTORWAYS]`, not the reverse).
 
 **Why these changes:**
 
@@ -1239,7 +1255,7 @@ This restarts the CKAN application with the new schema.
 
 ## Related Documentation
 
-- [mobilityDCAT-AP v1.1.0 Specification](https://w3id.org/mobilitydcatap/mobilityDCAT-AP_v1.1.0.html)
+- [mobilityDCAT-AP v1.1.0 Specification](https://mobilitydcat-ap.github.io/mobilityDCAT-AP/releases/1.1.0/index.html)
 - [CKAN Schema Documentation](https://docs.ckan.org/en/ckan-2.9.0/maintaining/index.html)
 - [DCAT Schema Transpiler README](../dcat_schema_transpiler/README.md)
 - [Database Migration Guide](./DATABASE_MIGRATIONS.md)

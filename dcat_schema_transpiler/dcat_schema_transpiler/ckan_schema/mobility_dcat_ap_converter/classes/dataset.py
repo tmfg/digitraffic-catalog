@@ -181,17 +181,18 @@ class DCATDataset(RangeValueConverter):
                 "field_name": self.ckan_field(clazz_p),
                 **super().get_property_label_with_help_text(clazz_p.iri),
                 "required": is_required,
-                "preset": "iri_fragment",
+                "preset": "iri_fragment_multiple",
                 "input_type": "number",
                 "form_attrs": {"min": "2000", "max": "69036405"},
                 "display_snippet": "display_snippets/conforms_to.html",
                 "help_allow_html": True,
                 "validators": super().get_validators(
                     [
-                        "remove_whitespace",
+                        "value_to_list",
                         "spatial_reference_validator",
                     ]
                 ),
+                "output_validators": "spatial_reference_validator",
             }
         elif clazz_p.is_iri(DCTERMS.relation):
             schema = {
@@ -387,15 +388,16 @@ class DCATDataset(RangeValueConverter):
                     "field_name": self.ckan_field(p),
                     **super().get_property_label_with_help_text(p.iri),
                     "required": is_required,
-                    "preset": "select",
+                    "preset": "multi_select",
                     "sorted_choices": True,
                     "form_include_blank_choice": True,
                     "choices": RangeValueConverter.vocab_choices(
                         graph=g, vocab=CVOCAB_NETWORK_COVERAGE
                     ),
                     "validators": super().get_validators(
-                        ["network_coverage_validator"]
+                        ["value_to_list", "network_coverage_validator"]
                     ),
+                    "output_validators": "network_coverage_validator",
                 }
             case DCAT.theme:
                 g = ds.get_graph(URIRef(CVOCAB_THEME))
@@ -432,15 +434,16 @@ class DCATDataset(RangeValueConverter):
                     "field_name": self.ckan_field(p),
                     **super().get_property_label_with_help_text(p.iri),
                     "required": is_required,
-                    "preset": "select",
+                    "preset": "multi_select",
                     "sorted_choices": True,
                     "form_include_blank_choice": True,
                     "choices": RangeValueConverter.vocab_choices(
                         graph=g, vocab=CVOCAB_INTENDED_INFORMATION_SERVICE
                     ),
                     "validators": super().get_validators(
-                        ["intended_information_service_validator"]
+                        ["value_to_list", "intended_information_service_validator"]
                     ),
+                    "output_validators": "intended_information_service_validator",
                 }
 
     def post_process_schema(self, schema: List[Dict]):

@@ -1,5 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { georeferencingMethodLabels } from "../../src/ts/model/georeferencing-method";
+import { languageLabels } from "../../src/ts/model/language";
+import { networkCoverageLabels } from "../../src/ts/model/network-coverage";
+import { intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
 import { transportModeLabels } from "../../src/ts/model/transport-mode";
 import {
@@ -82,11 +85,11 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.versionNotesField = page.getByLabel('Version tiedot englanniksi');
     this.assessmentDateField = page.getByLabel('Arvion päivämäärä');
     this.assessmentResultField = page.getByLabel('Arvion tulos');
-    this.languageField = page.getByLabel('Kieli');
+    this.languageField = page.locator('#field-language').getByRole('combobox');
     this.georeferencingMethodField = page.locator('#field-georeferencing_method').getByRole('combobox');
-    this.networkCoverageField = page.getByLabel('Liikenneverkko');
-    this.spatialReferenceSystemField = page.getByLabel('Paikkaviittausjärjestelmä');
-    this.intendedInformationServiceField = page.getByLabel('Hyödyntävä tietopalvelu');
+    this.networkCoverageField = page.locator('#field-network_coverage').getByRole('combobox');
+    this.spatialReferenceSystemField = page.locator('fieldset[name="conforms_to"]');
+    this.intendedInformationServiceField = page.locator('#field-intended_information_service').getByRole('combobox');
     this.urlToQualityDescriptionField = page.getByLabel('Julkaisijan kuvaus laadusta');
     this.relatedDatasetField = page.locator('#field-related_resource').getByRole('combobox');
     this.rightsHolderGroup = page.locator(
@@ -177,7 +180,9 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       await this.fillAssessment(datasetInfo.optionalValues.assessment);
     }
     if (datasetInfo.optionalValues?.language) {
-      await this.languageField.selectOption(datasetInfo.optionalValues.language);
+      for (const language of datasetInfo.optionalValues.language) {
+        await this.addLanguage(languageLabels[language]);
+      }
     }
     if (datasetInfo.optionalValues?.georeferencingMethod) {
       for (const georeferencingMethod of datasetInfo.optionalValues.georeferencingMethod) {
@@ -185,13 +190,22 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
       }
     }
     if (datasetInfo.optionalValues?.networkCoverage) {
-      await this.networkCoverageField.selectOption(datasetInfo.optionalValues.networkCoverage);
+      for (const networkCoverage of datasetInfo.optionalValues.networkCoverage) {
+        await this.addNetworkCoverage(networkCoverageLabels[networkCoverage]);
+      }
     }
     if (datasetInfo.optionalValues?.spatialReferenceSystem) {
-      await this.spatialReferenceSystemField.fill(datasetInfo.optionalValues.spatialReferenceSystem.toString());
+      for (const [index, spatialReferenceSystem] of datasetInfo.optionalValues.spatialReferenceSystem.entries()) {
+        if (index > 0) {
+          await this.spatialReferenceSystemField.locator('a.btn-link').click();
+        }
+        await this.spatialReferenceSystemField.locator('input').last().fill(spatialReferenceSystem.toString());
+      }
     }
     if (datasetInfo.optionalValues?.intendedInformationService) {
-      await this.intendedInformationServiceField.selectOption(datasetInfo.optionalValues.intendedInformationService);
+      for (const intendedInformationService of datasetInfo.optionalValues.intendedInformationService) {
+        await this.addIntendedInformationService(intendedInformationServiceLabels[intendedInformationService]);
+      }
     }
     if (datasetInfo.optionalValues?.urlToQualityDescription) {
       await this.urlToQualityDescriptionField.fill(datasetInfo.optionalValues.urlToQualityDescription);
@@ -271,9 +285,27 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
 
   async addGeoreferencingMethod(georeferencingMethod: string): Promise<void> {
     await this.georeferencingMethodField.click();
-    const georeferencingMethodOption = this.additionalInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${georeferencingMethod}$`) });
-    await georeferencingMethodOption.click();
+    // Several multiselects share option labels (e.g. "Muu"), so only look at the open dropdown
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(georeferencingMethod, { exact: true }).click();
     await this.georeferencingMethodField.click();
+  }
+
+  async addLanguage(language: string): Promise<void> {
+    await this.languageField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(language, { exact: true }).click();
+    await this.languageField.click();
+  }
+
+  async addNetworkCoverage(networkCoverage: string): Promise<void> {
+    await this.networkCoverageField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(networkCoverage, { exact: true }).click();
+    await this.networkCoverageField.click();
+  }
+
+  async addIntendedInformationService(intendedInformationService: string): Promise<void> {
+    await this.intendedInformationServiceField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(intendedInformationService, { exact: true }).click();
+    await this.intendedInformationServiceField.click();
   }
 
   async addRegionalCoverage(location: string): Promise<void> {
