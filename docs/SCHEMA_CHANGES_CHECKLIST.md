@@ -448,14 +448,15 @@ For repeating URL fields (e.g. `quality_description`, `dqv:hasQualityAnnotation`
 
 **Location:** `ext/ckanext-digitraffic_core/ckanext/digitraffic_core/search/search.py`
 
-`search.py` has two separate lists. Pick the one that matches the field type:
+`search.py` has separate lists for dataset and resource fields. Pick the one that matches the field type:
 
 | Field type | List | What `before_dataset_index` does |
 |---|---|---|
 | Repeating field with subfields (e.g. `contact_point`, `rights_holder`) | `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS` | Joins the subfield texts into one string |
 | Controlled-vocabulary field (select / multi_select, e.g. `georeferencing_method`, `transport_mode`) | `DATASET_FIELDS_WITH_INDEXABLE_LABELS` | Looks up the term labels of every selected value and indexes them as `extras_<field>` |
+| Controlled-vocabulary **resource** field (e.g. `rights_type`, `data_grammar`, `mobility_data_standard`) | `RESOURCE_FIELDS_WITH_INDEXABLE_LABELS` | Same lookup per resource, indexed as `res_extras_<field>` |
 
-**Vocabulary fields:** a field in `DATASET_FIELDS_WITH_INDEXABLE_LABELS` needs **no list change** when its cardinality changes, but the indexing code must still handle the new value shape. A multi-select value reaches `before_dataset_index` as a list or a JSON-encoded list string, a single select as a plain string. `selected_values()` normalizes all three. If you change how a vocabulary field is stored, verify that `selected_values()` handles it and extend `tests/test_search.py`. Otherwise the labels silently disappear from the index (no error is raised).
+**Vocabulary fields:** a field in `DATASET_FIELDS_WITH_INDEXABLE_LABELS` or `RESOURCE_FIELDS_WITH_INDEXABLE_LABELS` needs **no list change** when its cardinality changes, but the indexing code must still handle the new value shape. A multi-select value reaches `before_dataset_index` as a list or a JSON-encoded list string, a single select as a plain string. `selected_values()` normalizes all three. If you change how a vocabulary field is stored, verify that `selected_values()` handles it and extend `tests/test_search.py`. The dataset and resource loops are separate code paths and both must use `selected_values()`; never compare `choice["value"] == value` directly. Otherwise the labels silently disappear from the index (no error is raised). Resource fields need their own test in `tests/test_search.py` (`TestResourceIndex`).
 
 **Changes required:**
 
@@ -484,7 +485,7 @@ For repeating URL fields (e.g. `quality_description`, `dqv:hasQualityAnnotation`
   ]
   ```
 
-- [ ] **Verify:** Confirm field appears in search results after indexing. For vocabulary fields, assert that the labels of **all** selected values end up in `extras_<field>` (see `tests/test_search.py`)
+- [ ] **Verify:** Confirm field appears in search results after indexing. For vocabulary fields, assert that the labels of **all** selected values end up in `extras_<field>` (dataset) or `res_extras_<field>` (resource) (see `tests/test_search.py`)
 
 **Why:** Search system handles repeating fields specially (joins values). Mismatch causes index errors or missing results.
 
@@ -1038,7 +1039,7 @@ def upgrade():
 
 ### ❌ Missing Search Configuration
 **Problem:** Repeating field not indexed correctly, search fails, or (for vocabulary fields) labels silently missing from the index
-**Solution:** Add a field with subfields to `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. For vocabulary fields (`DATASET_FIELDS_WITH_INDEXABLE_LABELS`) make sure `selected_values()` handles the new stored shape
+**Solution:** Add a field with subfields to `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. For vocabulary fields (`DATASET_FIELDS_WITH_INDEXABLE_LABELS` or `RESOURCE_FIELDS_WITH_INDEXABLE_LABELS`) make sure `selected_values()` handles the new stored shape in both the dataset and resource loops
 **Check:** Test search after deployment
 
 ### ❌ Incomplete Database Migration
