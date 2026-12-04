@@ -106,11 +106,21 @@ class TestResourceValidators:
             match_message="Please provide a valid URL",
         )
 
-    def test_sample_validator_rejects_non_string_entries(self):
+    @pytest.mark.parametrize("entry", ["https://example.com/sample report", "https://example.com/a\tb", "https://example.com/<a>"])
+    def test_sample_validator_rejects_whitespace_and_invalid_characters(self, entry):
         self.vocabulary_test(
             field_name="sample",
             valid_value=["https://example.com/sample/a.csv"],
-            invalid_value=[123],
+            invalid_value=[entry],
+            match_message="Please provide a valid URL",
+        )
+
+    @pytest.mark.parametrize("entry", [123, 0, False, None, []])
+    def test_sample_validator_rejects_non_string_entries(self, entry):
+        self.vocabulary_test(
+            field_name="sample",
+            valid_value=["https://example.com/sample/a.csv"],
+            invalid_value=[entry],
             match_message="Please provide a valid URL",
         )
 

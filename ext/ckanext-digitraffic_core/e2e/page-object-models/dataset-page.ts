@@ -249,9 +249,10 @@ export class DatasetPage extends BasePage {
         })
         .sort((a, b) => a.position - b.position)
         .map(({ service }) => service);
-      const urlToQualityDescriptionText = (await getTextContent(this.urlToQualityDescription, 'urlToQualityDescription')) ?? '';
-      const urlToQualityDescriptionValue = [...urlToQualityDescriptionText.matchAll(/https?:\/\/\S+?(?=https?:\/\/|\s|$)/g)]
-        .map((match) => match[0]);
+      // Each URL is a separate link; read the hrefs, as a URL can itself contain another URL
+      const urlToQualityDescriptionValue = await this.urlToQualityDescription
+        .locator('a')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
       const spatialReferenceSystemText = (await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem')) ?? '';
       const intSpatialReferenceSystemValue = [...spatialReferenceSystemText.matchAll(/EPSG:(\d+)/g)]
         .map((match) => parseInt(match[1]!));

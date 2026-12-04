@@ -18,6 +18,8 @@ _EMAIL = re.compile(
     r"(?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9]"
     r"(?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
 )
+# Whitespace, control characters and the characters rdflib refuses in a URIRef; Turtle export fails on them.
+_URL_FORBIDDEN_CHARACTERS = re.compile(r'[\s\x00-\x1f\x7f<>"{}|\\^`]')
 _HOSTNAME_CHARACTERS = set(string.ascii_letters + string.digits + "-.")
 
 
@@ -28,9 +30,10 @@ def is_email(value: str) -> bool:
 def is_web_url(value: Any) -> bool:
     """
     An http(s) URL with a plain host name and an optional numeric port, as CKAN's url_validator.
-    Non-string values, which the JSON API accepts, are not URLs.
+    Non-string values, which the JSON API accepts, and values with whitespace or characters that
+    cannot be written in a URI are not URLs.
     """
-    if not isinstance(value, str):
+    if not isinstance(value, str) or _URL_FORBIDDEN_CHARACTERS.search(value):
         return False
     try:
         pieces = urlparse(value)

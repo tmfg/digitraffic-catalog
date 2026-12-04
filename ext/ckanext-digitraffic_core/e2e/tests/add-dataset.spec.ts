@@ -103,7 +103,7 @@ test.describe.serial('Add new dataset', () => {
         networkCoverage: [NetworkCoverage.AIR_NETWORK, NetworkCoverage.MOTORWAYS],
         spatialReferenceSystem: [3067, 4326],
         intendedInformationService: [IntendedInformationService.OTHER, IntendedInformationService.TRIP_PLANS],
-        urlToQualityDescription: ['https://example.com/quality-description', 'https://example.com/other-quality-description'],
+        urlToQualityDescription: ['https://example.com/quality-description', 'https://example.com/other-quality-description?source=https://other.example/file'],
         relatedDatasets: [firstDatasetName],
         isReferencedBy: [],
         rightsHolders: [

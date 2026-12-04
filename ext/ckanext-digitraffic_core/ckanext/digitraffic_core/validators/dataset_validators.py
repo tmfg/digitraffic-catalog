@@ -170,11 +170,12 @@ def multiple_urls_validator(value: Any, context: Context):
         return val
 
     if isinstance(value, list):
-        # Blank inputs of the repeating form field are not values
+        # Blank inputs of the repeating form field are not values. Only blank strings are
+        # dropped: other falsy JSON values (0, false, null, []) must reach the validator.
         value = [
             item.strip() if isinstance(item, str) else item
             for item in value
-            if item and (not isinstance(item, str) or item.strip())
+            if not isinstance(item, str) or item.strip()
         ]
         if not value:
             return ""
