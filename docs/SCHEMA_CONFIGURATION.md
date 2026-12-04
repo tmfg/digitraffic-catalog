@@ -50,6 +50,8 @@ To know what form widget will actually appear, check in this order:
 - `rights_holder_organization.html` - Rights holder organization selector
 - `dataset_reference_select.html` - Dataset reference selector
 
+The repeating input snippets have no input `id` (the JS clones the inputs), so the `for` of the `input_block` label targets nothing. Each input and the fieldset therefore carry an `aria-label` with the field label. Keep this when creating or changing a repeating text/URL snippet, and never assign a static `id` to the repeated inputs.
+
 **Example:** A field with both `preset` and `form_snippet`:
 ```yaml
 - field_name: assessment_date
