@@ -42,7 +42,11 @@ def is_web_url(value: Any) -> bool:
     if pieces.scheme not in ("http", "https") or not pieces.netloc:
         return False
     hostname, _, port = pieces.netloc.partition(":")
-    return set(hostname) <= _HOSTNAME_CHARACTERS and (not port or port.isdigit())
+    return (
+        bool(hostname)
+        and set(hostname) <= _HOSTNAME_CHARACTERS
+        and (not port or port.isdigit())
+    )
 
 
 def international_phone_number(value: str) -> Optional[str]:

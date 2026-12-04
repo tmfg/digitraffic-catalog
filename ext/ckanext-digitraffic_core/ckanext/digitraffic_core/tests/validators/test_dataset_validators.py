@@ -102,8 +102,8 @@ class TestDatasetValidators:
             match_message="Please provide a valid URL",
         )
 
-    @pytest.mark.parametrize("entry", ["https://example.com/quality report", "https://example.com/a\tb", "https://example.com/<a>"])
-    def test_quality_description_validator_rejects_whitespace_and_invalid_characters(self, entry):
+    @pytest.mark.parametrize("entry", ["https://example.com/quality report", "https://example.com/a\tb", "https://example.com/<a>", "https://:443/file"])
+    def test_quality_description_validator_rejects_invalid_urls(self, entry):
         self.vocabulary_test(
             field_name="quality_description",
             valid_value=["https://example.com/quality/a"],
