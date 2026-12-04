@@ -144,11 +144,12 @@ class TestDatasetValidators:
             match_message="does not belong to",
         )
 
-    def test_theme_validator_rejects_blank_entries(self):
+    @pytest.mark.parametrize("invalid_entries", [[""], ["  "], [[]], [["http://publications.europa.eu/resource/authority/data-theme/TRAN"]], [123]])
+    def test_theme_validator_rejects_blank_and_non_string_entries(self, invalid_entries):
         self.vocabulary_test(
             field_name="theme",
             valid_value=sorted(Theme.get_iris())[:1],
-            invalid_value=[""],
+            invalid_value=invalid_entries,
             match_message="does not belong to",
         )
 

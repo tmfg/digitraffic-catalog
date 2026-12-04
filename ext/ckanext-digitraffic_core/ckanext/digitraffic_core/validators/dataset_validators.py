@@ -107,10 +107,13 @@ def _not_in_vocabulary(_class: type) -> toolkit.Invalid:
 
 
 def multiple_vocabulary_validator(value: Any, _class: type, context: Context):
-    """Validate every entry of a repeating vocabulary field; unlike a single value, an entry cannot be blank."""
+    """
+    Validate every entry of a repeating vocabulary field. Unlike a single value, an entry must be
+    a non-empty string: blanks and nested lists would break RDF generation.
+    """
 
     def validator(val, *args):
-        if not val:
+        if not isinstance(val, str) or not val.strip():
             raise _not_in_vocabulary(_class)
         return vocabulary_validator(val, _class)
 

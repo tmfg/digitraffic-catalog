@@ -84,11 +84,14 @@ class TestResourceValidators:
             match_message="does not belong to",
         )
 
-    def test_rights_type_validator_rejects_blank_entries(self):
+    @pytest.mark.parametrize(
+        "invalid_entries", [[""], ["  "], [[]], [["https://w3id.org/mobilitydcat-ap/conditions-for-access-and-usage/fee-required"]], [123]]
+    )
+    def test_rights_type_validator_rejects_blank_and_non_string_entries(self, invalid_entries):
         self.vocabulary_test(
             field_name="rights_type",
             valid_value=sorted(RightsType.get_iris())[:1],
-            invalid_value=[""],
+            invalid_value=invalid_entries,
             match_message="does not belong to",
         )
 

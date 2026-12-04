@@ -726,16 +726,17 @@ def test_georeferencing_method_validator_list_format(self):
     assert isinstance(updated["georeferencing_method"], list)  # Type check
 ```
 
-**Add a test for blank entries:**
+**Add a test for blank and non-string entries:**
 
-The validator of a repeating vocabulary field must be built on `multiple_vocabulary_validator`, not on `multiple_values_converter` with `vocabulary_validator`. `vocabulary_validator` accepts an empty value (right for a single optional field), so `[""]` would pass validation and then fail in RDF generation with `Theme("")`-style errors. Cover it:
+The validator of a repeating vocabulary field must be built on `multiple_vocabulary_validator`, not on `multiple_values_converter` with `vocabulary_validator`. `vocabulary_validator` accepts an empty value (right for a single optional field), so `[""]` would pass validation and then fail in RDF generation with `Theme("")`-style errors; it also accepts lists, so `[["<iri>"]]` would be stored as a nested array and fail with an unhashable-list `TypeError`. `multiple_vocabulary_validator` therefore requires every entry to be a non-empty string. Cover it:
 
 ```python
-def test_theme_validator_rejects_blank_entries(self):
+@pytest.mark.parametrize("invalid_entries", [[""], [["<iri>"]], [123]])
+def test_theme_validator_rejects_blank_and_non_string_entries(self, invalid_entries):
     self.vocabulary_test(
         field_name="theme",
         valid_value=sorted(Theme.get_iris())[:1],
-        invalid_value=[""],
+        invalid_value=invalid_entries,
         match_message="does not belong to",
     )
 ```
