@@ -293,7 +293,7 @@ See reference implementations:
 A repeating field that is typed in rather than selected from choices (the spatial reference system, an EPSG number) cannot use `multi_select`. Use the `iri_fragment_multiple` preset (`iri_fragment_multiple_input.html`, repeating inputs with Add/Remove buttons) and handle the list in the validator:
 
 - YAML / schema generator: `preset: iri_fragment_multiple`, `validators: scheming_required value_to_list <field>_validator`, `output_validators: <field>_validator`. Do not use `remove_whitespace`; it does not accept a list.
-- The validator must accept a list or a JSON string through `multiple_values_converter` (as `transport_mode_validator` does), and drop blank entries (the form always posts at least one empty input) and strip whitespace itself. See `spatial_reference_validator`.
+- The validator must accept a list or a JSON string through `multiple_values_converter`, and drop blank entries (the form always posts at least one empty input) and strip whitespace itself. See `spatial_reference_validator`. Repeating vocabulary fields with choices use `multiple_vocabulary_validator` instead, which rejects blank entries.
 - Display snippet: handle the value being a list (plain text for one value, `<ul>` for several), see `display_snippets/conforms_to.html`.
 - E2E: the form is a `fieldset[name="<field>"]` with several inputs and an Add link (`a.btn-link`); fill the last input after each click.
 
@@ -724,6 +724,20 @@ def test_georeferencing_method_validator_list_format(self):
     updated = helpers.call_action("package_show", id=dataset["id"])
     assert updated["georeferencing_method"] == [geo_iri]  # Value check
     assert isinstance(updated["georeferencing_method"], list)  # Type check
+```
+
+**Add a test for blank entries:**
+
+The validator of a repeating vocabulary field must be built on `multiple_vocabulary_validator`, not on `multiple_values_converter` with `vocabulary_validator`. `vocabulary_validator` accepts an empty value (right for a single optional field), so `[""]` would pass validation and then fail in RDF generation with `Theme("")`-style errors. Cover it:
+
+```python
+def test_theme_validator_rejects_blank_entries(self):
+    self.vocabulary_test(
+        field_name="theme",
+        valid_value=sorted(Theme.get_iris())[:1],
+        invalid_value=[""],
+        match_message="does not belong to",
+    )
 ```
 
 **Why these changes:**

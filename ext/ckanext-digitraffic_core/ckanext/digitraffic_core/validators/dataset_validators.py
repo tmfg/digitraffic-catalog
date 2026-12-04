@@ -94,12 +94,27 @@ def vocabulary_validator(value: Any, _class: type):
             return value
         else:
             logger.info("%s of type %s does not belong to %s", value, type(value), _class.namespace)
-            raise toolkit.Invalid(
-                _("Provided value does not belong to {namespace}").format(
-                    namespace=_field_label(_class)
-                )
-            )
+            raise _not_in_vocabulary(_class)
     return value
+
+
+def _not_in_vocabulary(_class: type) -> toolkit.Invalid:
+    return toolkit.Invalid(
+        _("Provided value does not belong to {namespace}").format(
+            namespace=_field_label(_class)
+        )
+    )
+
+
+def multiple_vocabulary_validator(value: Any, _class: type, context: Context):
+    """Validate every entry of a repeating vocabulary field; unlike a single value, an entry cannot be blank."""
+
+    def validator(val, *args):
+        if not val:
+            raise _not_in_vocabulary(_class)
+        return vocabulary_validator(val, _class)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def _field_label(_class: type) -> str:
@@ -216,52 +231,31 @@ def frequency_validator(value: Any, context: Context):
 
 
 def transport_mode_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, TransportMode)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, TransportMode, context)
 
 
 def theme_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, Theme)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, Theme, context)
 
 
 def location_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, Location)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, Location, context)
 
 
 def language_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, Language)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, Language, context)
 
 
 def georeferencing_method_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, GeoreferencingMethod)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, GeoreferencingMethod, context)
 
 
 def network_coverage_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, NetworkCoverage)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, NetworkCoverage, context)
 
 
 def intended_information_service_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, IntendedInformationService)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, IntendedInformationService, context)
 
 
 def country_validator(value: Any, context: Context):

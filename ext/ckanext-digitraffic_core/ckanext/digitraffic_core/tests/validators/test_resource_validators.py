@@ -84,6 +84,14 @@ class TestResourceValidators:
             match_message="does not belong to",
         )
 
+    def test_rights_type_validator_rejects_blank_entries(self):
+        self.vocabulary_test(
+            field_name="rights_type",
+            valid_value=sorted(RightsType.get_iris())[:1],
+            invalid_value=[""],
+            match_message="does not belong to",
+        )
+
     def test_sample_validator(self):
         self.vocabulary_test(
             field_name="sample",

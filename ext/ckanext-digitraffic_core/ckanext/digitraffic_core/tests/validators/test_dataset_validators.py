@@ -144,6 +144,14 @@ class TestDatasetValidators:
             match_message="does not belong to",
         )
 
+    def test_theme_validator_rejects_blank_entries(self):
+        self.vocabulary_test(
+            field_name="theme",
+            valid_value=sorted(Theme.get_iris())[:1],
+            invalid_value=[""],
+            match_message="does not belong to",
+        )
+
     def test_language_validator(self):
         self.vocabulary_test(
             field_name="language",

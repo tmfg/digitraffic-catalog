@@ -19,7 +19,7 @@ from ckanext.digitraffic_core.model.application_layer_protocol import (
 
 from ckanext.digitraffic_core.validators.dataset_validators import (
     multiple_urls_validator,
-    multiple_values_converter,
+    multiple_vocabulary_validator,
     vocabulary_validator,
 )
 
@@ -53,10 +53,7 @@ def communication_method_validator(value: Any, context: Context):
 
 
 def rights_type_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, RightsType)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, RightsType, context)
 
 
 def sample_validator(value: Any, context: Context):
