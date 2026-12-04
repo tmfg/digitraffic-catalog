@@ -297,7 +297,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
 - Display snippet: handle the value being a list (plain text for one value, `<ul>` for several), see `display_snippets/conforms_to.html`.
 - E2E: the form is a `fieldset[name="<field>"]` with several inputs and an Add link (`a.btn-link`); fill the last input after each click.
 
-For repeating URL fields (e.g. `quality_description`, `dqv:hasQualityAnnotation`; resource field `sample`, `adms:sample`) use the `url_multiple` preset (`url_multiple_input.html`), `display_snippet: display_snippets/links.html` and the `quality_description_validator` pattern (blank entries dropped, each value checked with `is_web_url`, list handled via `multiple_values_converter`). The RDF model builds one `QualityAnnotation` per URL.
+For repeating URL fields (e.g. `quality_description`, `dqv:hasQualityAnnotation`; resource field `sample`, `adms:sample`) use the `url_multiple` preset (`url_multiple_input.html`), `display_snippet: display_snippets/links.html` and the `quality_description_validator` pattern (blank entries dropped, each value checked with `is_web_url`, which also rejects non-string JSON API values such as `[123]`, list handled via `multiple_values_converter`). The RDF model builds one `QualityAnnotation` per URL.
 
 ---
 

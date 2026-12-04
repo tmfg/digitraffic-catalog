@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 import string
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import urlparse
 
 import phonenumbers
@@ -25,10 +25,13 @@ def is_email(value: str) -> bool:
     return bool(_EMAIL.match(value))
 
 
-def is_web_url(value: str) -> bool:
+def is_web_url(value: Any) -> bool:
     """
     An http(s) URL with a plain host name and an optional numeric port, as CKAN's url_validator.
+    Non-string values, which the JSON API accepts, are not URLs.
     """
+    if not isinstance(value, str):
+        return False
     try:
         pieces = urlparse(value)
     except ValueError:

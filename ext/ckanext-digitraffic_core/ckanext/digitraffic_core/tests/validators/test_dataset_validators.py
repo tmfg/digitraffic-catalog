@@ -102,6 +102,14 @@ class TestDatasetValidators:
             match_message="Please provide a valid URL",
         )
 
+    def test_quality_description_validator_rejects_non_string_entries(self):
+        self.vocabulary_test(
+            field_name="quality_description",
+            valid_value=["https://example.com/quality/a"],
+            invalid_value=[123],
+            match_message="Please provide a valid URL",
+        )
+
     def test_quality_description_validator_drops_blank_entries(self):
         dataset = create_dataset(factories.Organization())
         dataset["quality_description"] = [" https://example.com/quality/a ", ""]

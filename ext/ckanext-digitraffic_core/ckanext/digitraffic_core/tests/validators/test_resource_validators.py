@@ -95,6 +95,14 @@ class TestResourceValidators:
             match_message="Please provide a valid URL",
         )
 
+    def test_sample_validator_rejects_non_string_entries(self):
+        self.vocabulary_test(
+            field_name="sample",
+            valid_value=["https://example.com/sample/a.csv"],
+            invalid_value=[123],
+            match_message="Please provide a valid URL",
+        )
+
     def test_standard_license_validator(self):
         self.vocabulary_test(
             field_name="license_id",
