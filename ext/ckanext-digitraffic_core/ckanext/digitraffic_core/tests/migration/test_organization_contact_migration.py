@@ -105,6 +105,34 @@ class TestOrganizationContactMigration:
         assert stored(orphan["id"]) is None
         assert model.Session.query(OrganizationContactRow).count() == 1
 
+    def test_urls_a_uri_cannot_contain_are_percent_encoded_or_dropped_and_the_contact_kept(self):
+        # given
+        organization = factories.Organization()
+        inline_dataset(
+            organization,
+            [
+                inline_entry(fn="Spaced", has_email="spaced@example.com", has_url="https://example.com/contact page"),
+                inline_entry(fn="Hostless", has_email="hostless@example.com", has_url="https://:443/contact"),
+                inline_entry(
+                    fn="Valid",
+                    has_email="valid@example.com",
+                    has_url="https://example.com:8080/c%20p?source=https://other.example/file",
+                ),
+            ],
+        )
+        as_before_the_migration()
+
+        # when
+        migration.link_contact_points(model.Session.connection())
+
+        # then
+        urls = {contact.name: contact.url for contact in contacts_of(organization)}
+        assert urls == {
+            "Spaced": "https://example.com/contact%20page",
+            "Hostless": None,
+            "Valid": "https://example.com:8080/c%20p?source=https://other.example/file",
+        }
+
     def test_persons_become_person_contacts_affiliated_by_organisation_title(self, caplog):
         # given
         organization = factories.Organization()
