@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 import string
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import urlparse
 
 import phonenumbers
@@ -18,6 +18,8 @@ _EMAIL = re.compile(
     r"(?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9]"
     r"(?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
 )
+# Whitespace, control characters and the characters rdflib refuses in a URIRef; Turtle export fails on them.
+_URL_FORBIDDEN_CHARACTERS = re.compile(r'[\s\x00-\x1f\x7f<>"{}|\\^`]')
 _HOSTNAME_CHARACTERS = set(string.ascii_letters + string.digits + "-.")
 
 
@@ -25,10 +27,14 @@ def is_email(value: str) -> bool:
     return bool(_EMAIL.match(value))
 
 
-def is_web_url(value: str) -> bool:
+def is_web_url(value: Any) -> bool:
     """
     An http(s) URL with a plain host name and an optional numeric port, as CKAN's url_validator.
+    Non-string values, which the JSON API accepts, and values with whitespace or characters that
+    cannot be written in a URI are not URLs.
     """
+    if not isinstance(value, str) or _URL_FORBIDDEN_CHARACTERS.search(value):
+        return False
     try:
         pieces = urlparse(value)
     except ValueError:
@@ -36,7 +42,11 @@ def is_web_url(value: str) -> bool:
     if pieces.scheme not in ("http", "https") or not pieces.netloc:
         return False
     hostname, _, port = pieces.netloc.partition(":")
-    return set(hostname) <= _HOSTNAME_CHARACTERS and (not port or port.isdigit())
+    return (
+        bool(hostname)
+        and set(hostname) <= _HOSTNAME_CHARACTERS
+        and (not port or port.isdigit())
+    )
 
 
 def international_phone_number(value: str) -> Optional[str]:

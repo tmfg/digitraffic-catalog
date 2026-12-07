@@ -11,6 +11,7 @@ import ckanext.digitraffic_core.actions.organization_contact as organization_con
 import ckanext.digitraffic_core.actions.package as package_actions
 import ckanext.digitraffic_core.actions.user as user_actions
 import ckanext.digitraffic_core.auth.organization_contact as organization_contact_auth
+import ckanext.digitraffic_core.auth.resource as resource_auth
 import ckanext.digitraffic_core.auth.user as user_auth
 from ckan.lib.plugins import DefaultTranslation
 from ckanext.digitraffic_core.helpers.helpers import helpers
@@ -40,6 +41,7 @@ from ckanext.digitraffic_core.validators.dataset_validators import (
     network_coverage_validator,
     organization_contact_validator,
     phone_number_validator,
+    quality_description_validator,
     rights_holder_organization_validator,
     spatial_reference_validator,
     theme_validator,
@@ -59,9 +61,11 @@ from ckanext.digitraffic_core.validators.resource_validators import (
     application_layer_protocol_validator,
     character_encoding_validator,
     communication_method_validator,
+    converted_from_validator,
     data_grammar_validator,
     mobility_data_standard_validator,
     rights_type_validator,
+    sample_validator,
     set_format_iri,
     standard_license_validator,
 )
@@ -105,6 +109,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "mobility_theme_sub_validator": mobility_theme_sub_validator,
             "phone_number_validator": phone_number_validator,
             "spatial_reference_validator": spatial_reference_validator,
+            "quality_description_validator": quality_description_validator,
             "dataset_reference_validator": dataset_reference_validator,
             "contact_point_required_validator": contact_point_required_validator,
             "organization_contact_validator": organization_contact_validator,
@@ -112,6 +117,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "mobility_theme_validator": mobility_theme_validator,
             "is_referenced_by_validator": is_referenced_by_validator,
             "set_format_iri": set_format_iri,
+            "converted_from_validator": converted_from_validator,
             "frequency_validator": frequency_validator,
             "transport_mode_validator": transport_mode_validator,
             "intended_information_service_validator": intended_information_service_validator,
@@ -123,6 +129,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "data_grammar_validator": data_grammar_validator,
             "mobility_data_standard_validator": mobility_data_standard_validator,
             "rights_type_validator": rights_type_validator,
+            "sample_validator": sample_validator,
             "communication_method_validator": communication_method_validator,
             "standard_license_validator": standard_license_validator,
             "application_layer_protocol_validator": application_layer_protocol_validator,
@@ -193,6 +200,11 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "organization_contact_create": organization_contact_auth.organization_contact_create,
             "organization_contact_update": organization_contact_auth.organization_contact_update,
             "organization_contact_delete": organization_contact_auth.organization_contact_delete,
+            "resource_update": resource_auth.resource_update,
+            "resource_delete": resource_auth.resource_delete,
+            "resource_view_create": resource_auth.resource_view_create,
+            "resource_view_update": resource_auth.resource_view_update,
+            "resource_view_delete": resource_auth.resource_view_delete,
         }
 
     def get_helpers(self):

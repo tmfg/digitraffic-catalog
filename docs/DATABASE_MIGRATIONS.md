@@ -204,6 +204,19 @@ existing rows in CKAN tables must be converted. A migration may do this with SQL
 - Use PostgreSQL JSONB operators: `->`, `->>`, `jsonb_build_object()`, `jsonb_build_array()`, `-` (delete key)
 - Write SQL-based transformations, not Python loops over rows
 
+**⚠️ Every value in `package.extras` must be a JSON string.** CKAN's check constraint
+`package_flat_extras` rejects any other value type: `null`, numbers, booleans, arrays and objects.
+`->>` returns SQL `NULL` for a missing key, and `jsonb_build_object()` turns that into JSON `null`,
+so an `UPDATE` that builds new keys from values that may be missing fails with:
+
+```
+psycopg2.errors.CheckViolation: new row for relation "package" violates check constraint "package_flat_extras"
+```
+
+The error fails the whole migration, but only when some stored dataset lacks the value, so
+local data may pass while staging or production fails. Wrap the built object in
+`jsonb_strip_nulls()` to leave a missing value out, and cast any array or object to `::text`.
+
 **⚠️ Scheming stores repeating fields (0..n) as JSON-encoded STRINGS, not native JSONB arrays.**
 In SQL, extract as text (`->>`) and cast to JSONB (`::jsonb`) before accessing array elements.
 This is the most common migration bug.
@@ -224,10 +237,10 @@ def upgrade():
     bind.execute(text("""
         UPDATE package
         SET extras = (
-            (extras - 'assessment') || jsonb_build_object(
+            (extras - 'assessment') || jsonb_strip_nulls(jsonb_build_object(
                 'assessment_date', (((extras->>'assessment')::jsonb)->0->>'assessment_date'),
                 'assessment_result', (((extras->>'assessment')::jsonb)->0->>'assessment_result')
-            )
+            ))
         )
         WHERE extras->>'assessment' IS NOT NULL
         AND jsonb_array_length(((extras->>'assessment')::jsonb)) > 0;
@@ -236,6 +249,7 @@ def upgrade():
 
 Notes:
 - Operator precedence: `-` (delete key) binds tighter than `||`, so write `(extras - 'key') || ...`
+- `jsonb_strip_nulls()` leaves out a field the first assessment does not have; without it the field is stored as `null` and the `package_flat_extras` constraint fails the migration
 - Keep the first element if several exist (and log a warning); skip NULL/missing values
 - See `20261123_assessment_result_cardinality.py` for a complete example (counts logged, error handling)
 
@@ -318,6 +332,7 @@ For how the Solr index works, how to detect a stale index and how to reindex, se
 6. **DDL on CKAN tables:** not allowed (see [What Migrations May Touch](#what-migrations-may-touch)); only data changes are
 7. **`downgrade()` isn't the exact reverse of `upgrade()`:** `ckan db downgrade -p digitraffic_core` then fails or leaves leftovers
 8. **Missing `::text` cast in `downgrade()`** when restoring a repeating field (see [Data Migrations on CKAN Tables](#data-migrations-on-ckan-tables))
+9. **`violates check constraint "package_flat_extras"`:** the `UPDATE` writes a value into `package.extras` that is not a string, usually `null` from a missing value. Wrap the built object in `jsonb_strip_nulls()` (see [CKAN 2.12+ storage](#ckan-212-storage))
 
 ### "API shows old data format"
 
@@ -373,6 +388,7 @@ After a data migration, this is a stale Solr search index, not a migration probl
 - ❌ **NEVER do DDL on CKAN tables** (`package`, `package_extra`, `resource`, `user`, ...): no new/changed/dropped columns, indexes, constraints or foreign keys
 - ❌ Import or call CKAN functions in migrations (they won't work)
 - ❌ Forget the `::jsonb` cast when reading repeating fields, or the `::text` cast when restoring them in `downgrade()`
+- ❌ Write `null` or any other non-string value into `package.extras`: use `jsonb_strip_nulls()` for values that may be missing
 - ❌ Hand-write migration filenames or revision IDs
 - ❌ Change multiple unrelated things in one migration
 - ❌ Skip `downgrade()`: always provide an exact reversal

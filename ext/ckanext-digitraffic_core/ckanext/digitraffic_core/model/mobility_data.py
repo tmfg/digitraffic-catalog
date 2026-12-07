@@ -114,17 +114,18 @@ class MobilityData:
 
         assessment = self._build_assessment(dataset_dict)
 
-        quality_annotation = (
+        quality_annotations = (
             {
-                "quality_annotation": QualityAnnotation(
-                    None,
-                    {
-                        "quality_annotation_resource": URIRef(
-                            dataset_dict.get("quality_description", {})
-                        ),
-                        "quality_annotation_target": dataset_ref,
-                    },
-                )
+                "quality_annotations": [
+                    QualityAnnotation(
+                        None,
+                        {
+                            "quality_annotation_resource": URIRef(entry),
+                            "quality_annotation_target": dataset_ref,
+                        },
+                    )
+                    for entry in dataset_dict["quality_description"]
+                ]
             }
             if dataset_dict.get("quality_description")
             else {}
@@ -169,7 +170,9 @@ class MobilityData:
         # Left out: rights holders saved before they were tied to an organisation, and deleted organisations
         rights_holders = [
             agent
-            for agent in map(create_rights_holder, dataset_dict.get("rights_holder") or [])
+            for agent in map(
+                create_rights_holder, dataset_dict.get("rights_holder") or []
+            )
             if agent is not None
         ]
         rights_holder = {"rights_holders": rights_holders} if rights_holders else {}
@@ -331,7 +334,7 @@ class MobilityData:
                         if dist.get("data_grammar")
                         else None
                     ),
-                    "sample": URIRef(dist["sample"]) if dist.get("sample") else None,
+                    "sample": [URIRef(entry) for entry in dist.get("sample") or []],
                     **temporal,
                     **access_service,
                     **(
@@ -381,7 +384,9 @@ class MobilityData:
             else {}
         )
         theme = (
-            {"theme": Theme(dataset_dict["theme"])} if dataset_dict.get("theme") else {}
+            {"theme": [Theme(entry) for entry in dataset_dict["theme"]]}
+            if dataset_dict.get("theme")
+            else {}
         )
         transport_mode = (
             {
@@ -499,7 +504,7 @@ class MobilityData:
                     if dataset_dict.get("language")
                     else {}
                 ),
-                **quality_annotation,
+                **quality_annotations,
                 **assessment,
                 **related_resource,
                 **is_referenced_by,

@@ -293,9 +293,11 @@ See reference implementations:
 A repeating field that is typed in rather than selected from choices (the spatial reference system, an EPSG number) cannot use `multi_select`. Use the `iri_fragment_multiple` preset (`iri_fragment_multiple_input.html`, repeating inputs with Add/Remove buttons) and handle the list in the validator:
 
 - YAML / schema generator: `preset: iri_fragment_multiple`, `validators: scheming_required value_to_list <field>_validator`, `output_validators: <field>_validator`. Do not use `remove_whitespace`; it does not accept a list.
-- The validator must accept a list or a JSON string through `multiple_values_converter` (as `transport_mode_validator` does), and drop blank entries (the form always posts at least one empty input) and strip whitespace itself. See `spatial_reference_validator`.
+- The validator must accept a list or a JSON string through `multiple_values_converter`, and drop blank entries (the form always posts at least one empty input) and strip whitespace itself. See `spatial_reference_validator`. Repeating vocabulary fields with choices use `multiple_vocabulary_validator` instead, which rejects blank entries.
 - Display snippet: handle the value being a list (plain text for one value, `<ul>` for several), see `display_snippets/conforms_to.html`.
 - E2E: the form is a `fieldset[name="<field>"]` with several inputs and an Add link (`a.btn-link`); fill the last input after each click.
+
+For repeating URL fields (e.g. `quality_description`, `dqv:hasQualityAnnotation`; resource field `sample`, `adms:sample`) use the `url_multiple` preset (`url_multiple_input.html`), `display_snippet: display_snippets/links.html` and the `quality_description_validator` pattern (only blank strings dropped, so `0`, `false`, `null` and `[]` still fail validation; each value checked with `is_web_url`, which also rejects non-string JSON API values such as `[123]` and URLs with internal whitespace or characters `URIRef` refuses (`https://example.com/a b`), since those break Turtle export, list handled via `multiple_values_converter`). The RDF model builds one `QualityAnnotation` per URL.
 
 ---
 
@@ -446,14 +448,15 @@ A repeating field that is typed in rather than selected from choices (the spatia
 
 **Location:** `ext/ckanext-digitraffic_core/ckanext/digitraffic_core/search/search.py`
 
-`search.py` has two separate lists. Pick the one that matches the field type:
+`search.py` has separate lists for dataset and resource fields. Pick the one that matches the field type:
 
 | Field type | List | What `before_dataset_index` does |
 |---|---|---|
 | Repeating field with subfields (e.g. `contact_point`, `rights_holder`) | `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS` | Joins the subfield texts into one string |
 | Controlled-vocabulary field (select / multi_select, e.g. `georeferencing_method`, `transport_mode`) | `DATASET_FIELDS_WITH_INDEXABLE_LABELS` | Looks up the term labels of every selected value and indexes them as `extras_<field>` |
+| Controlled-vocabulary **resource** field (e.g. `rights_type`, `data_grammar`, `mobility_data_standard`) | `RESOURCE_FIELDS_WITH_INDEXABLE_LABELS` | Same lookup per resource, indexed as `res_extras_<field>` |
 
-**Vocabulary fields:** a field in `DATASET_FIELDS_WITH_INDEXABLE_LABELS` needs **no list change** when its cardinality changes, but the indexing code must still handle the new value shape. A multi-select value reaches `before_dataset_index` as a list or a JSON-encoded list string, a single select as a plain string. `selected_values()` normalizes all three. If you change how a vocabulary field is stored, verify that `selected_values()` handles it and extend `tests/test_search.py`. Otherwise the labels silently disappear from the index (no error is raised).
+**Vocabulary fields:** a field in `DATASET_FIELDS_WITH_INDEXABLE_LABELS` or `RESOURCE_FIELDS_WITH_INDEXABLE_LABELS` needs **no list change** when its cardinality changes, but the indexing code must still handle the new value shape. A multi-select value reaches `before_dataset_index` as a list or a JSON-encoded list string, a single select as a plain string. `selected_values()` normalizes all three. If you change how a vocabulary field is stored, verify that `selected_values()` handles it and extend `tests/test_search.py`. The dataset and resource loops are separate code paths and both must use `selected_values()`; never compare `choice["value"] == value` directly. Otherwise the labels silently disappear from the index (no error is raised). Resource fields need their own test in `tests/test_search.py` (`TestResourceIndex`).
 
 **Changes required:**
 
@@ -482,7 +485,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
   ]
   ```
 
-- [ ] **Verify:** Confirm field appears in search results after indexing. For vocabulary fields, assert that the labels of **all** selected values end up in `extras_<field>` (see `tests/test_search.py`)
+- [ ] **Verify:** Confirm field appears in search results after indexing. For vocabulary fields, assert that the labels of **all** selected values end up in `extras_<field>` (dataset) or `res_extras_<field>` (resource) (see `tests/test_search.py`)
 
 **Why:** Search system handles repeating fields specially (joins values). Mismatch causes index errors or missing results.
 
@@ -511,6 +514,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
   > CKAN 2.12 migrated from `package_extra` table to JSONB `extras` column on `package` table
   - Extras are now stored as flat JSON: `package.extras = {"key": "value", ...}`
   - Use PostgreSQL JSONB operators: `->`, `->>`, `jsonb_build_object()`, etc.
+  - **Every value must be a JSON string:** the check constraint `package_flat_extras` rejects `null` and every other type. Wrap objects built from values that may be missing in `jsonb_strip_nulls()` (see [DATABASE_MIGRATIONS.md](./DATABASE_MIGRATIONS.md#ckan-212-storage))
   - See: https://github.com/ckan/ckan/blob/master/ckan/migration/versions/106_12d64978ab44_faster_extras.py
 
 - [ ] **⚠️ CRITICAL: Scheming stores repeating fields as JSON-encoded STRINGS:**
@@ -561,7 +565,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
 
 - [ ] **For `0..1 → 0..n` (single to repeating):**
   - Transform flat extras → list structure via UPDATE SQL query
-  - Use JSONB operators to build arrays, e.g., `jsonb_build_array(jsonb_build_object(...))`
+  - Use JSONB operators to build arrays, e.g., `jsonb_build_array(jsonb_build_object(...))`, and cast the array to `::text`: Scheming stores repeating fields as JSON strings, and the `package_flat_extras` constraint rejects a native array
   - Handle NULL/missing values (don't include in transformed data)
   - Preserve data integrity (no data loss)
 
@@ -571,12 +575,12 @@ A repeating field that is typed in rather than selected from choices (the spatia
       bind = op.get_bind()
       query = text("""
           UPDATE package
-          SET extras = extras || jsonb_build_object(
+          SET extras = (extras - 'quality_description') || jsonb_build_object(
               'quality_description_list',
               jsonb_build_array(
                   jsonb_build_object('quality_url', extras->>'quality_description')
-              )
-          ) - 'quality_description'
+              )::text
+          )
           WHERE extras->>'quality_description' IS NOT NULL
       """)
       bind.execute(query)
@@ -587,7 +591,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
   - Extract first element if multiple exist (log warning)
   - **REMEMBER: Repeating fields are JSON-encoded STRINGS - use `::jsonb` cast!**
   - Use JSONB operators: `(((extras->>'array')::jsonb)->0->>'key')` for first element access
-  - Handle missing/NULL values (delete from JSON with `-` operator)
+  - Handle missing/NULL values: wrap the built object in `jsonb_strip_nulls()`, otherwise a missing value is stored as `null` and the `package_flat_extras` constraint fails the migration
 
   Example (SQL-based, CORRECT with cast):
   ```python
@@ -596,10 +600,10 @@ A repeating field that is typed in rather than selected from choices (the spatia
       query = text("""
           UPDATE package
           SET extras = (
-              (extras - 'assessment') || jsonb_build_object(
+              (extras - 'assessment') || jsonb_strip_nulls(jsonb_build_object(
                   'assessment_date', (((extras->>'assessment')::jsonb)->0->>'assessment_date'),
                   'assessment_result', (((extras->>'assessment')::jsonb)->0->>'assessment_result')
-              )
+              ))
           )
           WHERE extras->>'assessment' IS NOT NULL
           AND jsonb_array_length(((extras->>'assessment')::jsonb)) > 0
@@ -721,6 +725,21 @@ def test_georeferencing_method_validator_list_format(self):
     updated = helpers.call_action("package_show", id=dataset["id"])
     assert updated["georeferencing_method"] == [geo_iri]  # Value check
     assert isinstance(updated["georeferencing_method"], list)  # Type check
+```
+
+**Add a test for blank and non-string entries:**
+
+The validator of a repeating vocabulary field must be built on `multiple_vocabulary_validator`, not on `multiple_values_converter` with `vocabulary_validator`. `vocabulary_validator` accepts an empty value (right for a single optional field), so `[""]` would pass validation and then fail in RDF generation with `Theme("")`-style errors; it also accepts lists, so `[["<iri>"]]` would be stored as a nested array and fail with an unhashable-list `TypeError`. `multiple_vocabulary_validator` therefore requires every entry to be a non-empty string. Cover it:
+
+```python
+@pytest.mark.parametrize("invalid_entries", [[""], [["<iri>"]], [123]])
+def test_theme_validator_rejects_blank_and_non_string_entries(self, invalid_entries):
+    self.vocabulary_test(
+        field_name="theme",
+        valid_value=sorted(Theme.get_iris())[:1],
+        invalid_value=invalid_entries,
+        match_message="does not belong to",
+    )
 ```
 
 **Why these changes:**
@@ -1036,7 +1055,7 @@ def upgrade():
 
 ### ❌ Missing Search Configuration
 **Problem:** Repeating field not indexed correctly, search fails, or (for vocabulary fields) labels silently missing from the index
-**Solution:** Add a field with subfields to `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. For vocabulary fields (`DATASET_FIELDS_WITH_INDEXABLE_LABELS`) make sure `selected_values()` handles the new stored shape
+**Solution:** Add a field with subfields to `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. For vocabulary fields (`DATASET_FIELDS_WITH_INDEXABLE_LABELS` or `RESOURCE_FIELDS_WITH_INDEXABLE_LABELS`) make sure `selected_values()` handles the new stored shape in both the dataset and resource loops
 **Check:** Test search after deployment
 
 ### ❌ Incomplete Database Migration

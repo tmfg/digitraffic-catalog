@@ -2,6 +2,7 @@ import os
 import yaml
 
 from typing import Any
+from ckan import authz, model
 from ckan.types import Context
 import ckan.plugins.toolkit as toolkit
 
@@ -17,7 +18,11 @@ from ckanext.digitraffic_core.model.application_layer_protocol import (
 )
 
 
-from ckanext.digitraffic_core.validators.dataset_validators import vocabulary_validator
+from ckanext.digitraffic_core.validators.dataset_validators import (
+    multiple_urls_validator,
+    multiple_vocabulary_validator,
+    vocabulary_validator,
+)
 
 from ckan.common import _
 
@@ -49,7 +54,11 @@ def communication_method_validator(value: Any, context: Context):
 
 
 def rights_type_validator(value: Any, context: Context):
-    return vocabulary_validator(value, RightsType)
+    return multiple_vocabulary_validator(value, RightsType, context)
+
+
+def sample_validator(value: Any, context: Context):
+    return multiple_urls_validator(value, context)
 
 
 def standard_license_validator(value: Any, context: Context):
@@ -96,3 +105,30 @@ def set_format_iri(key, data, errors, context):
                     )
                 )
     return False
+
+
+def converted_from_validator(key, data, errors, context):
+    """
+    `converted_from` marks a distribution made by the VACO poll job from another distribution.
+    Only the poll job, which runs without authorization checks, and sysadmins may set or change it.
+    A save that does not include the field keeps the stored value, because the form has no input
+    for it.
+    """
+    value = data.get(key)
+    if value is toolkit.missing or value == "":
+        value = None
+    resource_id = data.get(key[:-1] + ("id",))
+    resource = model.Resource.get(resource_id) if resource_id else None
+    stored = (resource.extras or {}).get("converted_from") if resource else None
+
+    if value is None:
+        if stored is None:
+            data.pop(key, None)
+            raise toolkit.StopOnError
+        data[key] = stored
+        return
+    if value == stored:
+        return
+    if context.get("ignore_auth") or authz.is_sysadmin(context.get("user")):
+        return
+    errors[key].append(_("Only a system administrator can set this field."))

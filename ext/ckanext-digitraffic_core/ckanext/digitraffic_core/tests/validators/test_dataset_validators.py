@@ -14,6 +14,7 @@ from ckanext.digitraffic_core.model.intended_information_service import (
 from ckanext.digitraffic_core.model.language import Language
 from ckanext.digitraffic_core.model.location import Location
 from ckanext.digitraffic_core.model.network_coverage import NetworkCoverage
+from ckanext.digitraffic_core.model.theme import Theme
 from ckanext.digitraffic_core.model.transport_mode import TransportMode
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
     contact_of,
@@ -90,6 +91,45 @@ class TestDatasetValidators:
             "https://www.opengis.net/def/crs/EPSG/0/3067",
         ]
 
+    def test_quality_description_validator(self):
+        self.vocabulary_test(
+            field_name="quality_description",
+            valid_value=[
+                "https://example.com/quality/a",
+                "https://example.com/quality/b",
+            ],
+            invalid_value=["https://example.com/quality/a", "not a url"],
+            match_message="Please provide a valid URL",
+        )
+
+    @pytest.mark.parametrize("entry", ["https://example.com/quality report", "https://example.com/a\tb", "https://example.com/<a>", "https://:443/file"])
+    def test_quality_description_validator_rejects_invalid_urls(self, entry):
+        self.vocabulary_test(
+            field_name="quality_description",
+            valid_value=["https://example.com/quality/a"],
+            invalid_value=[entry],
+            match_message="Please provide a valid URL",
+        )
+
+    @pytest.mark.parametrize("entry", [123, 0, False, None, []])
+    def test_quality_description_validator_rejects_non_string_entries(self, entry):
+        self.vocabulary_test(
+            field_name="quality_description",
+            valid_value=["https://example.com/quality/a"],
+            invalid_value=[entry],
+            match_message="Please provide a valid URL",
+        )
+
+    def test_quality_description_validator_drops_blank_entries(self):
+        dataset = create_dataset(factories.Organization())
+        dataset["quality_description"] = [" https://example.com/quality/a ", ""]
+
+        helpers.call_action("package_update", **dataset)
+
+        assert helpers.call_action("package_show", id=dataset["id"])[
+            "quality_description"
+        ] == ["https://example.com/quality/a"]
+
     def test_location_validator(self):
         self.vocabulary_test(
             field_name="spatial",
@@ -103,6 +143,23 @@ class TestDatasetValidators:
             field_name="transport_mode",
             valid_value=[list(TransportMode.get_iris())[0]],
             invalid_value="car",
+            match_message="does not belong to",
+        )
+
+    def test_theme_validator(self):
+        self.vocabulary_test(
+            field_name="theme",
+            valid_value=sorted(Theme.get_iris())[:2],
+            invalid_value="transport",
+            match_message="does not belong to",
+        )
+
+    @pytest.mark.parametrize("invalid_entries", [[""], ["  "], [[]], [["http://publications.europa.eu/resource/authority/data-theme/TRAN"]], [123]])
+    def test_theme_validator_rejects_blank_and_non_string_entries(self, invalid_entries):
+        self.vocabulary_test(
+            field_name="theme",
+            valid_value=sorted(Theme.get_iris())[:1],
+            invalid_value=invalid_entries,
             match_message="does not belong to",
         )
 
@@ -177,7 +234,9 @@ class TestDatasetValidators:
             update(user["name"], [{"organization": member_organization["id"]}])
 
         updated_dataset = update(user["name"], [{"organization": organization["id"]}])
-        assert updated_dataset["rights_holder"] == [{"organization": organization["id"]}]
+        assert updated_dataset["rights_holder"] == [
+            {"organization": organization["id"]}
+        ]
 
         updated_dataset = update(
             sysadmin["name"], [{"organization": member_organization["id"]}]

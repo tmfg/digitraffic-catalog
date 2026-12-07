@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 from typing import Any, Callable, Optional
@@ -40,9 +41,25 @@ class VacoClient:
         """The current state of a validation request. Returns `{data, error, links}`."""
         return self._request("GET", f"{self.queue_url}/{public_id}")
 
+    def download_result(self, href: str, destination: str) -> None:
+        """Downloads a file VACO made, such as a converted feed, to the path `destination`."""
+        self._wait_for_turn()
+        with requests.get(
+            href, headers=self._auth_header(), timeout=self._timeout, stream=True
+        ) as response:
+            log.debug("GET %s returned %s", href, response.status_code)
+            if not response.ok:
+                raise VacoApiError(f"GET {href} returned {response.status_code}")
+            with open(destination, "wb") as file:
+                for chunk in response.iter_content(chunk_size=1024 * 1024):
+                    file.write(chunk)
+
     def _request(self, method: str, url: str, **kwargs: Any) -> dict[str, Any]:
         self._wait_for_turn()
-        log.debug("%s %s request body: %s", method, url, kwargs.get("json"))
+        if kwargs.get("json") is not None:
+            log.debug(
+                "%s %s request body: %s", method, url, _as_json(kwargs["json"])
+            )
         response = requests.request(
             method,
             url,
@@ -54,9 +71,12 @@ class VacoClient:
             body = response.json()
         except ValueError:
             body = None
-        log.info("%s %s returned %s", method, url, response.status_code)
+        log.debug("%s %s returned %s", method, url, response.status_code)
         log.debug(
-            "%s %s answer: %s", method, url, body if body is not None else response.text
+            "%s %s answer: %s",
+            method,
+            url,
+            _as_json(body) if body is not None else response.text,
         )
         if not response.ok or not isinstance(body, dict) or body.get("error"):
             error = body.get("error") if isinstance(body, dict) else response.text
@@ -75,3 +95,7 @@ class VacoClient:
             if wait > 0:
                 time.sleep(wait)
         self._last_call = time.monotonic()
+
+
+def _as_json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False)

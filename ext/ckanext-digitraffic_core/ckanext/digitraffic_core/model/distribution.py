@@ -41,7 +41,7 @@ class DistributionInput(TypedDict):
     data_format_notes: List[Literal]
     download_url: Optional[URIRef]
     data_grammar: Optional[URIRef]
-    sample: Optional[URIRef]
+    sample: NotRequired[List[URIRef]]
     temporal: Optional[PeriodOfTime]
     title: NotRequired[List[Literal]]
 
@@ -65,7 +65,7 @@ class Distribution(ClassInstance):
         self.access_service = data.get("access_service")
         self.download_url = data.get("download_url")
         self.data_grammar = data.get("data_grammar")
-        self.sample = data.get("sample")
+        self.sample = data.get("sample") or []
         self.temporal = data.get("temporal")
         self.title = data.get("title")
 
@@ -100,7 +100,7 @@ class Distribution(ClassInstance):
             ),
             (DCAT.downloadURL, self.download_url) if self.download_url else None,
             (MOBILITYDCATAP.grammar, self.data_grammar) if self.data_grammar else None,
-            (ADMS.sample, self.sample) if self.sample else None,
+            *[(ADMS.sample, sample) for sample in self.sample],
             (
                 (
                     MOBILITYDCATAP.applicationLayerProtocol,

@@ -35,6 +35,7 @@ from ckanext.digitraffic_core.organization_contacts.exceptions import (
     RepeatedContactPointLink,
     UnknownOrganizationContact,
 )
+from ckanext.digitraffic_core.organization_contacts.formats import is_web_url
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
@@ -93,12 +94,30 @@ def vocabulary_validator(value: Any, _class: type):
             return value
         else:
             logger.info("%s of type %s does not belong to %s", value, type(value), _class.namespace)
-            raise toolkit.Invalid(
-                _("Provided value does not belong to {namespace}").format(
-                    namespace=_field_label(_class)
-                )
-            )
+            raise _not_in_vocabulary(_class)
     return value
+
+
+def _not_in_vocabulary(_class: type) -> toolkit.Invalid:
+    return toolkit.Invalid(
+        _("Provided value does not belong to {namespace}").format(
+            namespace=_field_label(_class)
+        )
+    )
+
+
+def multiple_vocabulary_validator(value: Any, _class: type, context: Context):
+    """
+    Validate every entry of a repeating vocabulary field. Unlike a single value, an entry must be
+    a non-empty string: blanks and nested lists would break RDF generation.
+    """
+
+    def validator(val, *args):
+        if not isinstance(val, str) or not val.strip():
+            raise _not_in_vocabulary(_class)
+        return vocabulary_validator(val, _class)
+
+    return multiple_values_converter(validator, value, context)
 
 
 def _field_label(_class: type) -> str:
@@ -137,6 +156,35 @@ def spatial_reference_validator(value: Any, context: Context):
             return ""
 
     return multiple_values_converter(validator, value, context)
+
+
+def multiple_urls_validator(value: Any, context: Context):
+    def validator(val, *args):
+        if not is_web_url(val):
+            raise toolkit.Invalid(
+                "{}. {}".format(
+                    _("Please provide a valid URL"),
+                    _("Make sure the URL starts with http:// or https://"),
+                )
+            )
+        return val
+
+    if isinstance(value, list):
+        # Blank inputs of the repeating form field are not values. Only blank strings are
+        # dropped: other falsy JSON values (0, false, null, []) must reach the validator.
+        value = [
+            item.strip() if isinstance(item, str) else item
+            for item in value
+            if not isinstance(item, str) or item.strip()
+        ]
+        if not value:
+            return ""
+
+    return multiple_values_converter(validator, value, context)
+
+
+def quality_description_validator(value: Any, context: Context):
+    return multiple_urls_validator(value, context)
 
 
 ValueType = TypeVar("ValueType")
@@ -187,49 +235,31 @@ def frequency_validator(value: Any, context: Context):
 
 
 def transport_mode_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, TransportMode)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, TransportMode, context)
 
 
 def theme_validator(value: Any, context: Context):
-    return vocabulary_validator(value, Theme)
+    return multiple_vocabulary_validator(value, Theme, context)
 
 
 def location_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, Location)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, Location, context)
 
 
 def language_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, Language)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, Language, context)
 
 
 def georeferencing_method_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, GeoreferencingMethod)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, GeoreferencingMethod, context)
 
 
 def network_coverage_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, NetworkCoverage)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, NetworkCoverage, context)
 
 
 def intended_information_service_validator(value: Any, context: Context):
-    def validator(val, *args):
-        return vocabulary_validator(val, IntendedInformationService)
-
-    return multiple_values_converter(validator, value, context)
+    return multiple_vocabulary_validator(value, IntendedInformationService, context)
 
 
 def country_validator(value: Any, context: Context):
@@ -240,13 +270,19 @@ def rights_holder_organization_validator(value: Any, context: Context):
     if not value:
         return value
     organization = model.Group.get(value)
-    if not organization or not organization.is_organization or organization.state != "active":
+    if (
+        not organization
+        or not organization.is_organization
+        or organization.state != "active"
+    ):
         raise toolkit.Invalid(_("Organization does not exist"))
     package = context.get("package")
     if package is not None:
         # Keeps rights holders added earlier by users of other organisations
         stored_rights_holders = json.loads(package.extras.get("rights_holder") or "[]")
-        if organization.id in {rights_holder.get("organization") for rights_holder in stored_rights_holders}:
+        if organization.id in {
+            rights_holder.get("organization") for rights_holder in stored_rights_holders
+        }:
             return organization.id
     if context.get("ignore_auth"):
         return organization.id
@@ -324,9 +360,7 @@ def keep_stored_extras_value(key, data, errors, context):
 
 
 def contact_point_required_validator(key, data, errors, context):
-    has_contact_point = any(
-        len(k) == 3 and k[0] == "contact_point" for k in data
-    )
+    has_contact_point = any(len(k) == 3 and k[0] == "contact_point" for k in data)
     if not has_contact_point:
         errors.setdefault(("contact_point",), []).append(
             _("At least one contact point is required")

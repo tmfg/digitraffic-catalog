@@ -4,12 +4,23 @@ from ckan.tests import factories
 from ckanext.digitraffic_core.model.rights_type import RightsType
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
+    INDIVIDUAL_TYPE,
     links,
     organization_contact,
 )
 from ckanext.digitraffic_core.tests.vaco.conftest import FakeVacoClient
 from ckanext.digitraffic_core.tests.validators.test_dataset_validators import create_dataset
-from ckanext.digitraffic_core.vaco.submit import SEND_FAILED, submit_all
+from ckanext.digitraffic_core.vaco.resources import (
+    DATEX2_BUSINESS_ID,
+    DATEX2_RESOURCES,
+)
+from ckanext.digitraffic_core.vaco.submit import (
+    SEND_FAILED,
+    SubmitOutcome,
+    SubmitRefused,
+    submit_all,
+    submit_one,
+)
 
 STANDARD = "https://w3id.org/mobilitydcat-ap/mobility-data-standard/"
 
@@ -60,6 +71,7 @@ class TestSubmit:
         metadata = {
             "caller": "FINAP",
             "operator-name": organization["title"],
+            "contact-email": "info@example.com",
         }
         assert client.payloads == [
             {
@@ -71,6 +83,7 @@ class TestSubmit:
                 "context": gtfs["id"],
                 "metadata": metadata,
                 "notifications": ["info@example.com"],
+                "conversions": [{"name": "gtfs2netex.fintraffic"}],
             },
             {
                 "url": "https://feed.example/netex.zip",
@@ -81,6 +94,9 @@ class TestSubmit:
                 "context": netex["id"],
                 "metadata": metadata,
                 "notifications": ["info@example.com"],
+                "conversions": [
+                    {"name": "netex2gtfs.entur", "config": {"codespace": "FTG"}}
+                ],
             },
             {
                 "url": "https://feed.example/gbfs.json",
@@ -100,6 +116,54 @@ class TestSubmit:
         assert validation.magic_link == "https://vaco.example/ui/entry-1"
         assert not validation.complete
         assert validation.error is None
+
+    def test_sends_only_the_listed_datex2_resources_without_validations(
+        self, ckan_config, monkeypatch
+    ):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[
+                resource("https://feed.example/listed.xml", "datex-II", "XML"),
+                resource("https://feed.example/other.xml", "datex-II", "XML"),
+            ],
+        )
+        listed, _ = dataset["resources"]
+        monkeypatch.setitem(ckan_config, DATEX2_RESOURCES, [listed["id"]])
+        client = FakeVacoClient()
+
+        submit_all(client)
+
+        [payload] = client.payloads
+        assert payload["url"] == "https://feed.example/listed.xml"
+        assert payload["format"] == "datex2"
+        assert payload["name"].endswith(" / DATEX II")
+        assert "validations" not in payload
+        assert "conversions" not in payload
+        assert payload["businessId"] == "9000001-1"
+
+    def test_sends_datex2_resources_with_the_configured_ytunnus(
+        self, ckan_config, monkeypatch
+    ):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[
+                resource("https://feed.example/datex.xml", "datex-II", "XML"),
+                resource("https://feed.example/gtfs.zip", "gtfs", "GTFS"),
+            ],
+        )
+        datex2, _ = dataset["resources"]
+        monkeypatch.setitem(ckan_config, DATEX2_RESOURCES, [datex2["id"]])
+        monkeypatch.setitem(ckan_config, DATEX2_BUSINESS_ID, "9999990-9")
+        client = FakeVacoClient()
+
+        submit_all(client)
+
+        assert {p["format"]: p["businessId"] for p in client.payloads} == {
+            "datex2": "9999990-9",
+            "gtfs": "9000001-1",
+        }
 
     def test_sends_every_contact_points_email_once_as_notifications(self):
         organization = factories.Organization(ytunnus="9000001-1")
@@ -121,6 +185,26 @@ class TestSubmit:
             "second@example.com",
         ]
 
+    def test_sends_the_organisations_first_contact_by_name_as_contact_email(self):
+        organization = factories.Organization(ytunnus="9000001-1")
+        linked = organization_contact(organization, fn="Liikennedata", has_email="data@example.com")
+        organization_contact(
+            organization,
+            fn="avoin data",
+            has_email="person@example.com",
+            contact_point_type=INDIVIDUAL_TYPE,
+        )
+        create_dataset(
+            organization,
+            contact_point=links(linked),
+            resources=[resource("https://feed.example/gtfs.zip", "gtfs", "GTFS")],
+        )
+        client = FakeVacoClient()
+
+        submit_all(client)
+
+        assert client.payloads[0]["metadata"]["contact-email"] == "person@example.com"
+
     def test_leaves_out_private_datasets(self):
         organization = factories.Organization(ytunnus="9000001-1")
         create_dataset(
@@ -133,6 +217,54 @@ class TestSubmit:
         submit_all(client)
 
         assert client.payloads == []
+
+    def test_one_resource_is_sent_as_in_the_nightly_run(self):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[
+                resource("https://feed.example/gtfs.zip", "gtfs", "GTFS"),
+                resource("https://feed.example/netex.zip", "netex", "ZIP"),
+            ],
+        )
+        gtfs, _ = dataset["resources"]
+        nightly = FakeVacoClient()
+        submit_all(nightly)
+        single = FakeVacoClient()
+
+        outcome = submit_one(single, gtfs["id"])
+
+        assert outcome == SubmitOutcome.SENT
+        assert single.payloads == [nightly.payloads[0]]
+        assert len(entries_of(gtfs["id"])) == 2
+
+    @pytest.mark.parametrize(
+        "private, standard, ytunnus, reason",
+        [
+            (True, "gtfs", "9000001-1", "not public"),
+            (False, "other", "9000001-1", "is not GTFS"),
+            (False, "gtfs", None, "no Y-tunnus"),
+        ],
+    )
+    def test_a_resource_the_nightly_run_would_not_send_is_refused(
+        self, private, standard, ytunnus, reason
+    ):
+        organization = factories.Organization(ytunnus=ytunnus)
+        dataset = create_dataset(
+            organization,
+            private=private,
+            resources=[resource("https://feed.example/a.zip", standard, "ZIP")],
+        )
+        client = FakeVacoClient()
+
+        with pytest.raises(SubmitRefused, match=reason):
+            submit_one(client, dataset["resources"][0]["id"])
+
+        assert client.payloads == []
+
+    def test_an_unknown_resource_is_refused(self):
+        with pytest.raises(SubmitRefused, match="not found"):
+            submit_one(FakeVacoClient(), "no-such-resource")
 
     def test_skips_an_organization_without_ytunnus(self):
         organization = factories.Organization()

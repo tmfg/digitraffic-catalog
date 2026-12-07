@@ -901,7 +901,7 @@ dataset_fields:
     fi: Aihe
     sv: Tema
   required: false
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -975,7 +975,8 @@ dataset_fields:
       en: Transport
       fi: Liikenne
       sv: Transport
-  validators: scheming_required theme_validator
+  validators: scheming_required value_to_list theme_validator
+  output_validators: theme_validator
   necessity: recommended
 - field_name: start_timestamp
   necessity: recommended
@@ -3475,7 +3476,10 @@ dataset_fields:
     sv: URL för en bedömning eller anteckningar av utgivaren om kvaliteten på datauppsättningens
       innehåll.
   required: false
-  preset: url
+  preset: url_multiple
+  display_snippet: display_snippets/links.html
+  validators: scheming_required value_to_list quality_description_validator
+  output_validators: quality_description_validator
 - field_name: assessment_date
   label:
     en: Assessment date
@@ -5716,7 +5720,10 @@ resource_fields:
       på en datafeed eller ladda ned en fullständig datamängd. Värdet måste vara en
       URL.
   necessity: optional
-  preset: url
+  preset: url_multiple
+  display_snippet: display_snippets/links.html
+  validators: scheming_required value_to_list sample_validator
+  output_validators: sample_validator
 - field_name: mobility_data_standard
   label:
     en: Mobility data standard
@@ -5810,7 +5817,7 @@ resource_fields:
     fi: Pääsy- ja käyttöehdot
     sv: Villkor för åtkomst och användning
   required: true
-  preset: select
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
   choices:
@@ -5864,7 +5871,8 @@ resource_fields:
       en: Royalty-free
       fi: Ei tekijänpalkkiota
       sv: Royaltyfri
-  validators: scheming_required rights_type_validator
+  validators: scheming_required value_to_list rights_type_validator
+  output_validators: rights_type_validator
   necessity: mandatory
 - field_name: license_id
   label:
@@ -6572,3 +6580,8 @@ resource_fields:
   required: false
   form_snippet: null
   validators: set_format_iri
+- field_name: converted_from
+  required: false
+  form_snippet: null
+  display_snippet: null
+  validators: converted_from_validator

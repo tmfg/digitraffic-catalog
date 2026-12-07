@@ -128,8 +128,9 @@ def before_dataset_index(data_dict):
                 field_texts = set()
                 schema_field = find_resource_field(schema, field)
                 choices = schema_field.get("choices") if schema_field else []
+                selected = selected_values(resource[field])
                 for choice in choices:
-                    if choice["value"] == resource[field]:
+                    if choice["value"] in selected:
                         for language in choice["label"]:
                             field_texts.add(choice["label"][language])
                 # Fields matching the pattern res_extras_* will get copied to the general search index.

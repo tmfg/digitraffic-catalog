@@ -12,12 +12,8 @@ class TestVacoFormat:
     def test_by_mobility_data_standard(self, standard, expected):
         assert vaco_format({"mobility_data_standard": STANDARD + standard}) == expected
 
-    def test_gtfs_file_type_with_another_standard(self):
-        resource = {
-            "mobility_data_standard": STANDARD + "other",
-            "format": "GTFS",
-            "format_iri": "http://publications.europa.eu/resource/authority/file-type/GTFS",
-        }
+    def test_gtfs_format_with_another_standard(self):
+        resource = {"mobility_data_standard": STANDARD + "other", "format": "GTFS"}
 
         assert vaco_format(resource) == "gtfs"
 

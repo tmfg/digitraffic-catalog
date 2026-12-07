@@ -17,6 +17,8 @@ from ckanext.digitraffic_core.model.mobility_theme import (
     MobilityThemeSub,
 )
 from ckanext.digitraffic_core.model.rights_type import RightsType
+from ckanext.digitraffic_core.model.theme import Theme
+from ckanext.digitraffic_core.rdf.adms import ADMS
 from ckanext.digitraffic_core.rdf.dqv import DQV
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
 from ckanext.digitraffic_core.rdf.oa import OA
@@ -331,7 +333,7 @@ class TestProfile:
     def test_quality_annotation_target_uses_oa_has_target(self):
         owner_org, dataset_dict = self._create_base_dataset()
         quality_description = "https://example.com/quality/description"
-        dataset_dict["quality_description"] = quality_description
+        dataset_dict["quality_description"] = [quality_description]
 
         dataset = factories.Dataset(**dataset_dict)
 
@@ -348,6 +350,29 @@ class TestProfile:
             URIRef(quality_description)
         ]
         assert (annotation_ref, DCAT.Dataset, None) not in g
+
+    def test_quality_annotation_multiple_values(self):
+        """Quality annotation is repeating (0..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        descriptions = [
+            "https://example.com/quality/description",
+            "https://example.com/quality/other-description",
+        ]
+        dataset_dict["quality_description"] = descriptions
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+
+        annotation_refs = list(g.objects(dataset_ref, DQV.hasQualityAnnotation))
+        assert len(annotation_refs) == 2
+        assert {
+            str(body)
+            for annotation_ref in annotation_refs
+            for body in g.objects(annotation_ref, OA.hasBody)
+        } == set(descriptions)
 
     def test_georeferencing_method_multiple_values(self):
         """Georeferencing method is repeating (0..n) in mobilityDCAT-AP."""
@@ -417,6 +442,59 @@ class TestProfile:
         assert {
             str(o) for o in serializer.g.objects(dataset_ref, DCTERMS.language)
         } == set(languages)
+
+    def test_theme_multiple_values(self):
+        """Dataset theme is repeating (0..n) in DCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        themes = sorted(Theme.get_iris())[:2]
+        dataset_dict["theme"] = themes
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o) for o in serializer.g.objects(dataset_ref, DCAT.theme)
+        } == set(themes)
+
+    def test_rights_type_multiple_values(self):
+        """Rights statement type is repeating (1..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        rights_types = sorted(RightsType.get_iris())[:2]
+        dataset_dict["resources"][0]["rights_type"] = rights_types
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+        distribution_ref = g.value(dataset_ref, DCAT.distribution, None)
+        rights_ref = g.value(distribution_ref, DCTERMS.rights, None)
+
+        assert {str(o) for o in g.objects(rights_ref, DCTERMS.type)} == set(
+            rights_types
+        )
+
+    def test_sample_multiple_values(self):
+        """Distribution sample is repeating (0..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        samples = [
+            "https://example.com/sample/a.csv",
+            "https://example.com/sample/b.csv",
+        ]
+        dataset_dict["resources"][0]["sample"] = samples
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+        g = serializer.g
+        distribution_ref = g.value(dataset_ref, DCAT.distribution, None)
+
+        assert {str(o) for o in g.objects(distribution_ref, ADMS.sample)} == set(
+            samples
+        )
 
     def test_conforms_to_multiple_values(self):
         """Spatial reference system is repeating (0..n) in mobilityDCAT-AP."""

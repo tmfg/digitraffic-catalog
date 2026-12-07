@@ -1,4 +1,5 @@
 isodate==0.7.2
+boto3==1.43.127
 phonenumbers==9.0.30
 pyparsing==3.3.2
 rdflib==7.6.0

@@ -9,7 +9,7 @@
             <li class="nav-item active">
                 <a href="#" aria-label="{{ _('Navigate to resource: {name}').format(name=h.resource_display_name(resource)) }}">{{ h.resource_display_name(resource)|truncate(25) }}</a>
             </li>
-        {% elif can_edit %}
+        {% elif can_edit and h.check_access('resource_update', {'id': resource.id}) %}
             <li class="nav-item d-flex justify-content-between position-relative">
                 <a class="flex-fill" href="{{ url }}" aria-label="{{ _('Navigate to resource: {name}').format(name=h.resource_display_name(resource)) }}">{{ h.resource_display_name(resource)|truncate(25) }}</a>
                 <div class="dropdown position-absolute end-0 me-2">

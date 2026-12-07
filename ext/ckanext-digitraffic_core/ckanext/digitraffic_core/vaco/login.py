@@ -46,7 +46,7 @@ class TrivoreLogin:
             "scope": SCOPE,
         }
         requested_at = time.monotonic()
-        log.info(
+        log.debug(
             "Getting a VACO access token from %s for client %s",
             self._token_url,
             self._client_id,
@@ -68,7 +68,7 @@ class TrivoreLogin:
             )
         self._token = token
         expires_in = body.get("expires_in")
-        log.info(
+        log.debug(
             "Got a VACO access token of type %s, valid for %s seconds",
             body.get("token_type"),
             expires_in,

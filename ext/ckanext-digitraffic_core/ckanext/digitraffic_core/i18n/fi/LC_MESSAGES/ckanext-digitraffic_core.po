@@ -1434,6 +1434,12 @@ msgstr ""
 msgid "Only a system administrator can set or change this identifier."
 msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tai muuttaa tämän tunnisteen."
 
+msgid "Only a system administrator can set this field."
+msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
+
+msgid "This resource is created automatically and cannot be edited."
+msgstr "Tämä jakelu on luotu automaattisesti, eikä sitä voi muokata."
+
 #: ckanext/digitraffic_core/validators/organization_validators.py:196
 msgid "The Finnish EUID does not match the Y-tunnus."
 msgstr "Suomalainen EUID ei vastaa Y-tunnusta."
