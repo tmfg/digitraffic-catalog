@@ -177,7 +177,9 @@ class TestDatasetValidators:
             update(user["name"], [{"organization": member_organization["id"]}])
 
         updated_dataset = update(user["name"], [{"organization": organization["id"]}])
-        assert updated_dataset["rights_holder"] == [{"organization": organization["id"]}]
+        assert updated_dataset["rights_holder"] == [
+            {"organization": organization["id"]}
+        ]
 
         updated_dataset = update(
             sysadmin["name"], [{"organization": member_organization["id"]}]

@@ -169,7 +169,9 @@ class MobilityData:
         # Left out: rights holders saved before they were tied to an organisation, and deleted organisations
         rights_holders = [
             agent
-            for agent in map(create_rights_holder, dataset_dict.get("rights_holder") or [])
+            for agent in map(
+                create_rights_holder, dataset_dict.get("rights_holder") or []
+            )
             if agent is not None
         ]
         rights_holder = {"rights_holders": rights_holders} if rights_holders else {}

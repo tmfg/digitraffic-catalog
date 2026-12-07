@@ -35,7 +35,7 @@ class TestCommandFailure:
     @pytest.mark.ckan_config(cli_module.CLIENT_ID, "client")
     @pytest.mark.ckan_config(cli_module.CLIENT_SECRET, "secret")
     def test_an_error_that_stops_the_job_is_logged(self, cli, errors, monkeypatch):
-        def fail(client):
+        def fail(client, converted_files):
             raise TrivoreLoginError("Trivore token request returned 401")
 
         monkeypatch.setattr(cli_module, "poll_all", fail)

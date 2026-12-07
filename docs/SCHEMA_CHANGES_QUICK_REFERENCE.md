@@ -30,6 +30,7 @@
 
 **Migration implications:**
 - Use PostgreSQL JSONB operators: `->`, `->>`, `jsonb_build_object()`, `jsonb_build_array()`
+- **Every value in `package.extras` must be a JSON string:** the check constraint `package_flat_extras` rejects `null` and other types. Wrap built objects in `jsonb_strip_nulls()` and cast arrays to `::text`
 - Write SQL-based data migrations, not Python loops
 - **Data changes in CKAN tables are allowed; DDL on CKAN tables is NEVER allowed** (no new/altered/dropped columns, indexes, constraints, foreign keys on `package`, `package_extra`, ...)
 - Use Alembic's `op.*` DDL operations only for the extension's own tables

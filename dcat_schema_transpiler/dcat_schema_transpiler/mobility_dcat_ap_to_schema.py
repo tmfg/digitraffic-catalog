@@ -270,6 +270,17 @@ def resource_fields(ds: Dataset) -> List:
         }
     )
 
+    # The id of the distribution a converted distribution was made from; set by the VACO poll job
+    resource_fields.append(
+        {
+            "field_name": "converted_from",
+            "required": False,
+            "form_snippet": None,
+            "display_snippet": None,
+            "validators": "converted_from_validator",
+        }
+    )
+
     sort_resource_fields(resource_fields)
 
     print(" # Distribution fields created!")

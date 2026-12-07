@@ -511,6 +511,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
   > CKAN 2.12 migrated from `package_extra` table to JSONB `extras` column on `package` table
   - Extras are now stored as flat JSON: `package.extras = {"key": "value", ...}`
   - Use PostgreSQL JSONB operators: `->`, `->>`, `jsonb_build_object()`, etc.
+  - **Every value must be a JSON string:** the check constraint `package_flat_extras` rejects `null` and every other type. Wrap objects built from values that may be missing in `jsonb_strip_nulls()` (see [DATABASE_MIGRATIONS.md](./DATABASE_MIGRATIONS.md#ckan-212-storage))
   - See: https://github.com/ckan/ckan/blob/master/ckan/migration/versions/106_12d64978ab44_faster_extras.py
 
 - [ ] **⚠️ CRITICAL: Scheming stores repeating fields as JSON-encoded STRINGS:**
@@ -561,7 +562,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
 
 - [ ] **For `0..1 → 0..n` (single to repeating):**
   - Transform flat extras → list structure via UPDATE SQL query
-  - Use JSONB operators to build arrays, e.g., `jsonb_build_array(jsonb_build_object(...))`
+  - Use JSONB operators to build arrays, e.g., `jsonb_build_array(jsonb_build_object(...))`, and cast the array to `::text`: Scheming stores repeating fields as JSON strings, and the `package_flat_extras` constraint rejects a native array
   - Handle NULL/missing values (don't include in transformed data)
   - Preserve data integrity (no data loss)
 
@@ -571,12 +572,12 @@ A repeating field that is typed in rather than selected from choices (the spatia
       bind = op.get_bind()
       query = text("""
           UPDATE package
-          SET extras = extras || jsonb_build_object(
+          SET extras = (extras - 'quality_description') || jsonb_build_object(
               'quality_description_list',
               jsonb_build_array(
                   jsonb_build_object('quality_url', extras->>'quality_description')
-              )
-          ) - 'quality_description'
+              )::text
+          )
           WHERE extras->>'quality_description' IS NOT NULL
       """)
       bind.execute(query)
@@ -587,7 +588,7 @@ A repeating field that is typed in rather than selected from choices (the spatia
   - Extract first element if multiple exist (log warning)
   - **REMEMBER: Repeating fields are JSON-encoded STRINGS - use `::jsonb` cast!**
   - Use JSONB operators: `(((extras->>'array')::jsonb)->0->>'key')` for first element access
-  - Handle missing/NULL values (delete from JSON with `-` operator)
+  - Handle missing/NULL values: wrap the built object in `jsonb_strip_nulls()`, otherwise a missing value is stored as `null` and the `package_flat_extras` constraint fails the migration
 
   Example (SQL-based, CORRECT with cast):
   ```python
@@ -596,10 +597,10 @@ A repeating field that is typed in rather than selected from choices (the spatia
       query = text("""
           UPDATE package
           SET extras = (
-              (extras - 'assessment') || jsonb_build_object(
+              (extras - 'assessment') || jsonb_strip_nulls(jsonb_build_object(
                   'assessment_date', (((extras->>'assessment')::jsonb)->0->>'assessment_date'),
                   'assessment_result', (((extras->>'assessment')::jsonb)->0->>'assessment_result')
-              )
+              ))
           )
           WHERE extras->>'assessment' IS NOT NULL
           AND jsonb_array_length(((extras->>'assessment')::jsonb)) > 0
