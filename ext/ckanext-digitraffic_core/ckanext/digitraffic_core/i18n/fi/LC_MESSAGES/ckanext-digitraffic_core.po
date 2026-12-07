@@ -386,6 +386,18 @@ msgstr ""
 "Katalogin täydentäminen liikkumispalveluiden tiedoilla, yhden kansallisen"
 " yhteyspisteen malli"
 
+#: ckanext/digitraffic_core/templates/home/index.html:131
+msgid "Newsletter"
+msgstr "Uutiskirje"
+
+#: ckanext/digitraffic_core/templates/home/index.html:132
+msgid "Subscribe to the transport data services newsletter"
+msgstr "Tilaa liikenteen tietopalveluiden uutiskirje"
+
+#: ckanext/digitraffic_core/templates/home/index.html:135
+msgid "Subscribe to stakeholder newsletter"
+msgstr "Tilaa sidosryhmäuutiskirje"
+
 #: ckanext/digitraffic_core/templates/home/instructions.html:11
 msgid "Why publish data in the Traffic Data Catalogue?"
 msgstr "Miksi julkaista dataa Liikennedatakatalogissa?"

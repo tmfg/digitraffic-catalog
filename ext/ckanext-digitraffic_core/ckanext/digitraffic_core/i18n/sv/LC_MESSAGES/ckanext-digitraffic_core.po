@@ -384,6 +384,18 @@ msgstr ""
 "Komplettering av katalogen med information om mobilitetstjänster, en "
 "modell med en nationell åtkomstpunkt"
 
+#: ckanext/digitraffic_core/templates/home/index.html:131
+msgid "Newsletter"
+msgstr "Nyhetsbrev"
+
+#: ckanext/digitraffic_core/templates/home/index.html:132
+msgid "Subscribe to the transport data services newsletter"
+msgstr "Prenumerera på nyhetsbrevet för trafikdatatjänster"
+
+#: ckanext/digitraffic_core/templates/home/index.html:135
+msgid "Subscribe to stakeholder newsletter"
+msgstr "Prenumerera på nyhetsbrevet"
+
 #: ckanext/digitraffic_core/templates/home/instructions.html:11
 msgid "Why publish data in the Traffic Data Catalogue?"
 msgstr "Varför publicera data i Trafikdatakatalogen?"

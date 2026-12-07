@@ -624,6 +624,53 @@
         }
     }
 
+    /* Newsletter section */
+
+    .newsletter {
+        background-color: var(--fds-color-neutral-200);
+        color: var(--fds-color-text-1000);
+        padding: var(--fds-size-8) var(--fds-size-2);
+        text-align: center;
+
+        .newsletter-heading {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: var(--fds-size-3);
+        }
+
+        .newsletter-text {
+            margin-bottom: var(--fds-size-2);
+        }
+
+        .newsletter-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--fds-size-1);
+            text-decoration: none;
+            color: var(--fds-color-text-1);
+            font-weight: 100;
+            background-color: var(--fds-color-brand-black);
+            padding: var(--fds-size-1) var(--fds-size-3);
+            border-radius: var(--fds-radius-large);
+
+            svg {
+                width: 24px;
+                height: 24px;
+            }
+        }
+
+        .newsletter-cta:hover,
+        .newsletter-cta:focus {
+            color: var(--fds-color-text-1);
+            text-decoration: none;
+        }
+
+        .newsletter-cta:focus-visible {
+            outline: 6px solid var(--fds-color-interactive-100);
+            outline-offset: 2px;
+        }
+    }
+
     /* Instructions page */
 
     .homepage-hero.instructions {
