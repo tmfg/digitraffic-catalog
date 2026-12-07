@@ -133,6 +133,10 @@ msgstr "Sinulla ei ole oikeutta nähdä tämän organisaation yhteystietoja"
 msgid "Not authorised to manage the contacts of this organisation"
 msgstr "Sinulla ei ole oikeutta hallinnoida tämän organisaation yhteystietoja"
 
+#: ckanext/digitraffic_core/auth/resource.py:18
+msgid "This resource is created automatically and cannot be edited."
+msgstr "Tämä jakelu on luotu automaattisesti, eikä sitä voi muokata."
+
 # | msgid "Finish"
 #: ckanext/digitraffic_core/templates/multilingual_field.html:4
 msgid "in English"
@@ -1452,9 +1456,7 @@ msgstr "{value} ei ole kelvollinen merkistökoodaus"
 msgid "Value does not belong to {namespace}"
 msgstr "Arvo ei kuulu sanastoon {namespace}"
 
-#~ msgid "Only a system administrator can set this field."
-#~ msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
-
-#~ msgid "This resource is created automatically and cannot be edited."
-#~ msgstr "Tämä jakelu on luotu automaattisesti, eikä sitä voi muokata."
+#: ckanext/digitraffic_core/validators/resource_validators.py:134
+msgid "Only a system administrator can set this field."
+msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
 

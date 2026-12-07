@@ -130,6 +130,10 @@ msgstr "Du har inte behörighet att se organisationens kontaktuppgifter"
 msgid "Not authorised to manage the contacts of this organisation"
 msgstr "Du har inte behörighet att hantera organisationens kontaktuppgifter"
 
+#: ckanext/digitraffic_core/auth/resource.py:18
+msgid "This resource is created automatically and cannot be edited."
+msgstr "Denna distribution har skapats automatiskt och kan inte redigeras."
+
 # | msgid "Finish"
 #: ckanext/digitraffic_core/templates/multilingual_field.html:4
 msgid "in English"
@@ -1428,9 +1432,7 @@ msgstr "{value} är inte en giltig teckenkodning"
 msgid "Value does not belong to {namespace}"
 msgstr "Värdet hör inte till vokabulären {namespace}"
 
-#~ msgid "Only a system administrator can set this field."
-#~ msgstr "Endast en systemadministratör kan ange detta fält."
-
-#~ msgid "This resource is created automatically and cannot be edited."
-#~ msgstr "Denna distribution har skapats automatiskt och kan inte redigeras."
+#: ckanext/digitraffic_core/validators/resource_validators.py:134
+msgid "Only a system administrator can set this field."
+msgstr "Endast en systemadministratör kan ange detta fält."
 
