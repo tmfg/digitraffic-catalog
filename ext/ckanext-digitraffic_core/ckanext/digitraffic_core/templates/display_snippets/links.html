@@ -1,0 +1,13 @@
+{%- set values = data[field.field_name] -%}
+{%- if values is string -%}
+  {%- set values = [values] -%}
+{%- endif -%}
+{%- if values|length == 1 -%}
+  <a href="{{ values[0] }}">{{ values[0] }}</a>
+{%- else -%}
+  <ul>
+  {%- for value in values -%}
+    <li><a href="{{ value }}">{{ value }}</a></li>
+  {%- endfor -%}
+  </ul>
+{%- endif -%}

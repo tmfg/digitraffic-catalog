@@ -11,7 +11,7 @@ import {
 } from "../../src/ts/model/mobility-theme";
 import { type NetworkCoverage, networkCoverageLabels } from "../../src/ts/model/network-coverage";
 import { labelToRegionalCoverage, RegionalCoverage } from "../../src/ts/model/regional-coverage";
-import { labelToTheme } from "../../src/ts/model/theme";
+import { type Theme, themeLabels } from "../../src/ts/model/theme";
 import { labelToTransportMode } from "../../src/ts/model/transport-mode";
 import { DatasetInfo, ORGANIZATION_CONTACT, PERSON_CONTACT, type Assessment, type ContactPoint, type OptionalDatasetInfoValues, type RightsHolder, type Visibility } from "../models/dataset-info";
 import { isVisible } from "../util";
@@ -200,7 +200,12 @@ export class DatasetPage extends BasePage {
       const descriptionValue = await getTextContent(this.description, 'description');
 
       const dataContentSubCategoryValue = labelToMobilityTheme(await getTextContent(this.dataContentSubCategory, 'dataContentSubCategory')) as SUB_MOBILITY_THEMES_T;
-      const themeValue = labelToTheme(await getTextContent(this.theme, 'theme'));
+      const themeText = (await getTextContent(this.theme, 'theme')) ?? '';
+      const themeValue = (Object.entries(themeLabels) as [Theme, string][])
+        .map(([theme, label]) => ({ theme, position: themeText.indexOf(label) }))
+        .filter(({ position }) => position >= 0)
+        .sort((a, b) => a.position - b.position)
+        .map(({ theme }) => theme);
 
       // Improved date parsing with validation
       const startTimestampText = await getTextContent(this.startTimestamp, 'startTimestamp');
@@ -244,7 +249,10 @@ export class DatasetPage extends BasePage {
         })
         .sort((a, b) => a.position - b.position)
         .map(({ service }) => service);
-      const urlToQualityDescriptionValue = await getTextContent(this.urlToQualityDescription, 'urlToQualityDescription');
+      // Each URL is a separate link; read the hrefs, as a URL can itself contain another URL
+      const urlToQualityDescriptionValue = await this.urlToQualityDescription
+        .locator('a')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
       const spatialReferenceSystemText = (await getTextContent(this.spatialReferenceSystem, 'spatialReferenceSystem')) ?? '';
       const intSpatialReferenceSystemValue = [...spatialReferenceSystemText.matchAll(/EPSG:(\d+)/g)]
         .map((match) => parseInt(match[1]!));

@@ -48,7 +48,7 @@ export type Assessment = {
 
 export type OptionalDatasetInfoValues = {
   dataContentSubCategory?: SUB_MOBILITY_THEMES_T,
-  theme?: Theme,
+  theme?: Theme[],
   transportMode?: TransportMode[],
   startTimestamp?: Date,
   endTimestamp?: Date,
@@ -62,7 +62,7 @@ export type OptionalDatasetInfoValues = {
   networkCoverage?: NetworkCoverage[],
   spatialReferenceSystem?: number[],
   intendedInformationService?: IntendedInformationService[],
-  urlToQualityDescription?: string,
+  urlToQualityDescription?: string[],
   relatedDatasets?: string[],
   isReferencedBy?: string[],
   rightsHolders?: RightsHolder[],

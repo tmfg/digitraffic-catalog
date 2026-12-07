@@ -3,6 +3,10 @@
 Creates the `organization_contact` table (and its enum type `organization_contact_kind`) and moves
 every dataset's inline contact points into it, leaving the datasets with links to the contacts.
 
+A contact's URL is stored as a valid URI: whitespace and other characters a URI cannot contain are
+percent-encoded, and a URL that is still invalid afterwards is dropped from the contact (which is
+kept), instead of deleting the whole contact.
+
 Revision ID: a0e6e1aa79ae
 Revises: 20261126_georef_method
 Create Date: 2026-11-25 06:26:23.853560
@@ -11,6 +15,7 @@ Create Date: 2026-11-25 06:26:23.853560
 import datetime
 import json
 import logging
+import re
 from typing import Any, Optional
 
 from alembic import op
@@ -24,6 +29,7 @@ from ckanext.digitraffic_core.organization_contacts.contact_point_entries import
 )
 from ckanext.digitraffic_core.organization_contacts.contact_kind import ContactKind
 from ckanext.digitraffic_core.organization_contacts.exceptions import InvalidOrganizationContact
+from ckanext.digitraffic_core.organization_contacts.formats import is_web_url
 from ckanext.digitraffic_core.organization_contacts.organization_contact import OrganizationContact
 
 
@@ -39,6 +45,9 @@ ORGANIZATION_NAME_KEY = "organization_name"
 AFFILIATION_KEY = OrganizationContact.VCARD_KEYS["affiliation_id"]
 
 log = logging.getLogger("alembic.digitraffic_core")
+
+# Kept here, not imported, so that the migration keeps repairing what it was written for.
+_UNSAFE_URL_CHARACTERS = re.compile(r'[\s\x00-\x1f\x7f<>"{}|\\^`]')
 
 _CONTACTS = sa.table(
     ORGANIZATION_CONTACT_TABLE,
@@ -242,6 +251,7 @@ def _organization_contact(
     if organization_id is None or not isinstance(entry, dict):
         return None
     values = {name: entry.get(key) for name, key in OrganizationContact.VCARD_KEYS.items() if key != AFFILIATION_KEY}
+    values["url"] = _repaired_url(values["url"])
     matching = affiliations.get(_text(entry.get(ORGANIZATION_NAME_KEY)), [])
     try:
         return OrganizationContact(
@@ -253,6 +263,18 @@ def _organization_contact(
         )
     except InvalidOrganizationContact:
         return None
+
+
+def _repaired_url(value: Any) -> Optional[str]:
+    """
+    The URL percent-encoded where it has characters a URI cannot contain, or `None` when it is
+    blank or still not a valid web URL.
+    """
+    url = str(value).strip() if value is not None else ""
+    if is_web_url(url):
+        return url
+    url = _UNSAFE_URL_CHARACTERS.sub(lambda match: "".join(f"%{byte:02X}" for byte in match.group().encode()), url)
+    return url if is_web_url(url) else None
 
 
 def _inline_vcard(contact: OrganizationContact, titles: dict[str, str]) -> dict[str, Any]:
