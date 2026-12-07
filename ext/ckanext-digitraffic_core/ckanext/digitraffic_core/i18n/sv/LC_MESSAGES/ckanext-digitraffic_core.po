@@ -75,11 +75,11 @@ msgstr "Välj om kontaktuppgiften är en organisation eller en person"
 
 #: ckanext/digitraffic_core/templates/organization/contacts/form.html:21
 msgid ""
-"A person's contact details are made public in every dataset that uses this "
-"contact."
+"A person's contact details are made public in every dataset that uses "
+"this contact."
 msgstr ""
-"En persons kontaktuppgifter publiceras i varje datamängd som använder denna "
-"kontaktuppgift."
+"En persons kontaktuppgifter publiceras i varje datamängd som använder "
+"denna kontaktuppgift."
 
 #: ckanext/digitraffic_core/actions/organization_contact.py:153
 #: ckanext/digitraffic_core/actions/organization_contact.py:157
@@ -1410,12 +1410,6 @@ msgstr ""
 msgid "Only a system administrator can set or change this identifier."
 msgstr "Endast en systemadministratör kan ange eller ändra denna identifierare."
 
-msgid "Only a system administrator can set this field."
-msgstr "Endast en systemadministratör kan ange detta fält."
-
-msgid "This resource is created automatically and cannot be edited."
-msgstr "Denna distribution har skapats automatiskt och kan inte redigeras."
-
 #: ckanext/digitraffic_core/validators/organization_validators.py:196
 msgid "The Finnish EUID does not match the Y-tunnus."
 msgstr "Det finska EUID:t motsvarar inte FO-numret."
@@ -1433,4 +1427,10 @@ msgstr "{value} är inte en giltig teckenkodning"
 #, python-brace-format
 msgid "Value does not belong to {namespace}"
 msgstr "Värdet hör inte till vokabulären {namespace}"
+
+#~ msgid "Only a system administrator can set this field."
+#~ msgstr "Endast en systemadministratör kan ange detta fält."
+
+#~ msgid "This resource is created automatically and cannot be edited."
+#~ msgstr "Denna distribution har skapats automatiskt och kan inte redigeras."
 
