@@ -260,7 +260,7 @@ test.describe.serial('Add new dataset', () => {
       rdf.MOBILITYDCATAP.transportMode,
 
       // Optional properties
-      // rdf.DCATAP.applicableLegislation, Applicable legislation is not used
+      rdf.DCATAP.applicableLegislation,
       rdf.MOBILITYDCATAP.assessmentResult,
       //rdf.DCT.hasVersion, Version info is collected but there is no linking between versions, yet.
       rdf.DCT.identifier,

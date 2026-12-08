@@ -26,6 +26,7 @@ from ckanext.digitraffic_core.validators.common_validators import (
     url_error_message_formatting,
 )
 from ckanext.digitraffic_core.validators.dataset_validators import (
+    applicable_legislation_from_mobility_theme,
     contact_point_required_validator,
     country_validator,
     dataset_reference_validator,
@@ -33,7 +34,6 @@ from ckanext.digitraffic_core.validators.dataset_validators import (
     georeferencing_method_validator,
     intended_information_service_validator,
     is_referenced_by_validator,
-    keep_stored_extras_value,
     language_validator,
     location_validator,
     mobility_theme_sub_validator,
@@ -110,7 +110,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "dataset_reference_validator": dataset_reference_validator,
             "contact_point_required_validator": contact_point_required_validator,
             "organization_contact_validator": organization_contact_validator,
-            "keep_stored_extras_value": keep_stored_extras_value,
+            "applicable_legislation_from_mobility_theme": applicable_legislation_from_mobility_theme,
             "mobility_theme_validator": mobility_theme_validator,
             "is_referenced_by_validator": is_referenced_by_validator,
             "set_format_iri": set_format_iri,

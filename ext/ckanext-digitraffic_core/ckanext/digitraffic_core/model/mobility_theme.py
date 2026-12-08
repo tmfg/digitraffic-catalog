@@ -333,3 +333,22 @@ def is_valid_mobility_theme_sub(
 
 def is_valid_mobility_theme(mobility_theme: MobilityTheme):
     return mobility_theme.iri in MOBILITY_THEME_TREE
+
+
+def _theme_legislation(vocabulary: type[SchemaChoiceVocabulary], iri) -> list[str]:
+    if not isinstance(iri, str) or not vocabulary.is_known_iri(iri):
+        return []
+    return vocabulary(iri).choice.get("applicable_legislation", [])
+
+
+def applicable_legislation_for(mobility_theme, mobility_theme_sub=None) -> list[str]:
+    """
+    The EU regulations that apply to a dataset of this data content category and subcategory.
+
+    The vocabulary lists the regulations of each theme in full: a category lists every
+    regulation of its subcategories, and a subcategory only those that concern it. So the
+    subcategory's list is used when one is chosen, otherwise the category's. Unknown themes give none.
+    """
+    if mobility_theme_sub:
+        return _theme_legislation(MobilityThemeSub, mobility_theme_sub)
+    return _theme_legislation(MobilityTheme, mobility_theme)

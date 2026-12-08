@@ -501,6 +501,16 @@ class MobilityData:
                     if dataset_dict.get("language")
                     else {}
                 ),
+                **(
+                    {
+                        "applicable_legislation": [
+                            URIRef(entry)
+                            for entry in dataset_dict["applicable_legislation"]
+                        ]
+                    }
+                    if dataset_dict.get("applicable_legislation")
+                    else {}
+                ),
                 **quality_annotation,
                 **assessment,
                 **related_resource,

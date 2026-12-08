@@ -395,6 +395,8 @@ def dataset_fields(ds: Dataset) -> List:
 
     modifications_to_dataset_spec(dataset_fields)
 
+    # Filled in on save from the legislation that the mobility theme vocabulary links
+    # to the dataset's data content category and subcategory, so there is no form input.
     dataset_fields.append(
         {
             "field_name": "applicable_legislation",
@@ -405,7 +407,9 @@ def dataset_fields(ds: Dataset) -> List:
             },
             "required": False,
             "form_snippet": None,
-            "validators": "keep_stored_extras_value ignore_missing unicode_safe",
+            "display_snippet": "display_snippets/applicable_legislation.html",
+            "validators": "applicable_legislation_from_mobility_theme",
+            "output_validators": "scheming_multiple_choice_output",
         }
     )
 

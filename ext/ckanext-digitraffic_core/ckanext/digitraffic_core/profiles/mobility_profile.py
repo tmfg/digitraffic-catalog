@@ -13,6 +13,7 @@ from ckanext.digitraffic_core.model.theme import Theme
 from ckanext.digitraffic_core.rdf.oa import OA
 from ckanext.digitraffic_core.rdf.cnt import CNT
 from ckanext.digitraffic_core.rdf.dqv import DQV
+from ckanext.digitraffic_core.rdf.dcat_ap import DCATAP
 from ckanext.digitraffic_core.profiles.graph_modifiers.adder import (
     add_class_instance_values,
     add_class_instance_with_children,
@@ -56,6 +57,7 @@ class MobilityDCATAPProfile(RDFProfile):
         g.bind("oa", OA)
         g.bind("dqv", DQV)
         g.bind("cnt", CNT)
+        g.bind("dcatap", DCATAP)
 
         #self._remove_existing_self_managed_graph_data(dataset_ref)
         self._update_existing_graph_data(dataset_ref, mobility_data)

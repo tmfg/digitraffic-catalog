@@ -25,6 +25,15 @@ from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util impo
 
 LINK_A_CONTACT = object()
 
+MOBILITY_THEME = "https://w3id.org/mobilitydcat-ap/mobility-theme/"
+PARKING_AND_REST_AREAS = MOBILITY_THEME + "parking-service-and-rest-area-information"
+BIKE_PARKING_LOCATIONS = MOBILITY_THEME + "bike-parking-locations"
+REST_AREA_AVAILABILITY = MOBILITY_THEME + "service-and-rest-area-availability"
+OTHER_THEME = MOBILITY_THEME + "other"
+TRUCK_PARKING_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2013/885/oj"
+REAL_TIME_TRAFFIC_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
+MULTIMODAL_TRAVEL_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2024/490/oj"
+
 
 def create_dataset(org: Organization, contact_point=LINK_A_CONTACT, **kwargs):
     """
@@ -379,10 +388,10 @@ class TestDatasetValidators:
             "package_patch",
             {"user": editor_b["name"], "ignore_auth": False},
             id=dataset_b["id"],
-            applicable_legislation="MMTIS",
+            version="2",
         )
 
-        assert helpers.call_action("package_show", id=dataset_b["id"])["applicable_legislation"] == "MMTIS"
+        assert helpers.call_action("package_show", id=dataset_b["id"])["version"] == "2"
         assert not helpers.call_action("package_show", id=dataset_a["id"]).get("is_referenced_by")
 
     @pytest.mark.parametrize("related_resource", [[123], [["nested"]]])
@@ -403,44 +412,54 @@ class TestDatasetValidators:
         with pytest.raises(ValidationError, match="no longer exists"):
             helpers.call_action("package_update", **dataset)
 
-    def test_applicable_legislation_is_stored_and_shown(self):
+    def test_applicable_legislation_comes_from_the_subcategory_when_one_is_chosen(self):
         organization = factories.Organization()
-        dataset = create_dataset(organization, applicable_legislation="MMTIS")
+        dataset = create_dataset(
+            organization, mobility_theme=PARKING_AND_REST_AREAS, mobility_theme_sub=BIKE_PARKING_LOCATIONS
+        )
 
         shown = helpers.call_action("package_show", id=dataset["id"])
-        assert shown.get("applicable_legislation") == "MMTIS"
+        assert shown["applicable_legislation"] == [MULTIMODAL_TRAVEL_INFORMATION]
 
-    def test_applicable_legislation_survives_form_save(self):
+    def test_applicable_legislation_without_a_subcategory_comes_from_the_category(self):
         organization = factories.Organization()
-        dataset = create_dataset(organization, applicable_legislation="MMTIS")
-
-        # The field has no form input, so a save through the form posts no
-        # value for it; the stored value must be carried through regardless.
-        update = {
-            key: value
-            for key, value in dataset.items()
-            if key != "applicable_legislation"
-        }
-        helpers.call_action("package_update", **update)
+        dataset = create_dataset(organization, mobility_theme=PARKING_AND_REST_AREAS)
 
         shown = helpers.call_action("package_show", id=dataset["id"])
-        assert shown.get("applicable_legislation") == "MMTIS"
+        assert shown["applicable_legislation"] == [
+            TRUCK_PARKING_INFORMATION,
+            REAL_TIME_TRAFFIC_INFORMATION,
+            MULTIMODAL_TRAVEL_INFORMATION,
+        ]
 
-    def test_applicable_legislation_survives_empty_value_save(self):
+    def test_applicable_legislation_missing_from_the_vocabulary_is_filled_in(self):
         organization = factories.Organization()
-        dataset = create_dataset(organization, applicable_legislation="MMTIS")
-
-        dataset["applicable_legislation"] = ""
-        helpers.call_action("package_update", **dataset)
+        dataset = create_dataset(
+            organization, mobility_theme=PARKING_AND_REST_AREAS, mobility_theme_sub=REST_AREA_AVAILABILITY
+        )
 
         shown = helpers.call_action("package_show", id=dataset["id"])
-        assert shown.get("applicable_legislation") == "MMTIS"
+        assert shown["applicable_legislation"] == [REAL_TIME_TRAFFIC_INFORMATION]
 
-    def test_dataset_without_applicable_legislation_saves_cleanly(self):
+    def test_applicable_legislation_sent_by_a_client_is_replaced(self):
         organization = factories.Organization()
-        dataset = create_dataset(organization)
+        dataset = create_dataset(
+            organization,
+            mobility_theme=PARKING_AND_REST_AREAS,
+            mobility_theme_sub=BIKE_PARKING_LOCATIONS,
+            applicable_legislation=["MMTIS"],
+        )
 
-        helpers.call_action("package_update", **dataset)
+        shown = helpers.call_action("package_show", id=dataset["id"])
+        assert shown["applicable_legislation"] == [MULTIMODAL_TRAVEL_INFORMATION]
+
+    def test_applicable_legislation_is_removed_when_no_legislation_applies(self):
+        organization = factories.Organization()
+        dataset = create_dataset(
+            organization, mobility_theme=PARKING_AND_REST_AREAS, mobility_theme_sub=BIKE_PARKING_LOCATIONS
+        )
+
+        helpers.call_action("package_patch", id=dataset["id"], mobility_theme=OTHER_THEME, mobility_theme_sub="")
 
         shown = helpers.call_action("package_show", id=dataset["id"])
         assert "applicable_legislation" not in shown

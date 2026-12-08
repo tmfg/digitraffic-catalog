@@ -20,6 +20,7 @@ from ckanext.digitraffic_core.model.location import Location
 from ckanext.digitraffic_core.model.mobility_theme import (
     MobilityTheme,
     MobilityThemeSub,
+    applicable_legislation_for,
     is_valid_mobility_theme,
     is_valid_mobility_theme_sub,
 )
@@ -311,22 +312,22 @@ def dataset_reference_validator(value: Any, context: Context):
     return multiple_values_converter(related_resource_validator, value, context)
 
 
-def keep_stored_extras_value(key, data, errors, context):
+def applicable_legislation_from_mobility_theme(key, data, errors, context):
     """
-    Carry the stored extras value through a save that posts no value.
+    Set the dataset's applicable legislation from its data content category and subcategory.
 
-    Meant for computed, display-only fields
-    that have no form input: without this, scheming's convert_to_extras round
-    trip would silently drop the stored key the first time the dataset is saved
-    through the form.
+    Any value sent by the form or the API is replaced. When no legislation applies,
+    the field is left out so that a previously stored value is removed.
     """
-    value = data.get(key)
-    if value is not toolkit.missing and value is not None and value != "":
-        return
-    package = context.get("package")
-    stored = package.extras.get(key[-1]) if package is not None else None
-    if stored is not None:
-        data[key] = stored
+    # Field validators run in alphabetical order, so the theme fields are not validated
+    # yet; unknown themes give no legislation and fail in their own validators.
+    legislation = applicable_legislation_for(
+        data.get(("mobility_theme",)), data.get(("mobility_theme_sub",))
+    )
+    if not legislation:
+        data.pop(key, None)
+        raise toolkit.StopOnError
+    data[key] = json.dumps(legislation)
 
 
 def contact_point_required_validator(key, data, errors, context):

@@ -17,7 +17,7 @@ from mobility_dcat_ap.dataset import (
     CVOCAB_TRANSPORT_MODE,
 )
 from mobility_dcat_ap.namespace import MOBILITYDCATAP
-from rdflib import Dataset, URIRef
+from rdflib import Dataset, Graph, URIRef
 from rdflib.namespace import DCAT, DCTERMS, FOAF, OWL, SKOS
 from rdflib.term import Node
 
@@ -33,6 +33,51 @@ from dcat_schema_transpiler.namespaces.DQV import DQV
 from dcat_schema_transpiler.rdfs.rdfs_class import RDFSClass
 from dcat_schema_transpiler.rdfs.rdfs_property import RDFSProperty
 from dcat_schema_transpiler.rdfs.rdfs_resource import RDFSResource
+
+# Mobility theme vocabulary 1.1.0 gives these subcategories no legislation; version 2.0.0
+# (https://w3id.org/mobilitydcat-ap/mobility-theme/2.0.0) does. Used only while the
+# vocabulary in use gives none, so they can be removed once the vocabulary is upgraded.
+LEGISLATION_MISSING_FROM_VOCABULARY = {
+    "https://w3id.org/mobilitydcat-ap/mobility-theme/environmental-standards-for-vehicles": [
+        "https://eur-lex.europa.eu/eli/reg_del/2024/490/oj"
+    ],
+    "https://w3id.org/mobilitydcat-ap/mobility-theme/expected-delays": [
+        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
+    ],
+    "https://w3id.org/mobilitydcat-ap/mobility-theme/other-static-traffic-signs": [
+        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
+    ],
+    "https://w3id.org/mobilitydcat-ap/mobility-theme/parameters-needed-to-calculate-costs": [
+        "https://eur-lex.europa.eu/eli/reg_del/2024/490/oj"
+    ],
+    "https://w3id.org/mobilitydcat-ap/mobility-theme/service-and-rest-area-availability": [
+        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
+    ],
+    "https://w3id.org/mobilitydcat-ap/mobility-theme/traffic-data-at-border-crossings-to-third-countries": [
+        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
+    ],
+}
+
+
+def theme_applicable_legislation(graph: Graph, theme: URIRef) -> List[str]:
+    # The vocabulary writes several regulations of one theme as a single comma-separated value.
+    legislation = sorted(
+        {
+            iri.strip()
+            for value in graph.objects(theme, DCATAP.applicableLegislation)
+            for iri in str(value).split(",")
+            if iri.strip()
+        }
+    )
+    return legislation or LEGISLATION_MISSING_FROM_VOCABULARY.get(str(theme), [])
+
+
+def with_applicable_legislation(graph: Graph, choices: List[Dict]) -> List[Dict]:
+    for choice in choices:
+        legislation = theme_applicable_legislation(graph, URIRef(choice["value"]))
+        if legislation:
+            choice["applicable_legislation"] = legislation
+    return choices
 
 
 class DCATDataset(RangeValueConverter):
@@ -262,17 +307,20 @@ class DCATDataset(RangeValueConverter):
                         "validators": super().get_validators(
                             ["mobility_theme_validator"]
                         ),
-                        "choices": RangeValueConverter.vocab_choices(
-                            graph=g,
-                            filter=lambda s: (
-                                s,
-                                SKOS.broader,
-                                URIRef(
-                                    "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-category"
-                                ),
-                            )
-                            in g,
-                            vocab=CVOCAB_MOBILITY_THEME,
+                        "choices": with_applicable_legislation(
+                            g,
+                            RangeValueConverter.vocab_choices(
+                                graph=g,
+                                filter=lambda s: (
+                                    s,
+                                    SKOS.broader,
+                                    URIRef(
+                                        "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-category"
+                                    ),
+                                )
+                                in g,
+                                vocab=CVOCAB_MOBILITY_THEME,
+                            ),
                         ),
                     },
                     {
@@ -288,17 +336,20 @@ class DCATDataset(RangeValueConverter):
                                 "mobility_theme_sub_validator",
                             ]
                         ),
-                        "choices": RangeValueConverter.vocab_choices(
-                            graph=g,
-                            filter=lambda s: (
-                                s,
-                                SKOS.broader,
-                                URIRef(
-                                    "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-sub-category"
-                                ),
-                            )
-                            in g,
-                            vocab=CVOCAB_MOBILITY_THEME,
+                        "choices": with_applicable_legislation(
+                            g,
+                            RangeValueConverter.vocab_choices(
+                                graph=g,
+                                filter=lambda s: (
+                                    s,
+                                    SKOS.broader,
+                                    URIRef(
+                                        "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-sub-category"
+                                    ),
+                                )
+                                in g,
+                                vocab=CVOCAB_MOBILITY_THEME,
+                            ),
                         ),
                     },
                 ]

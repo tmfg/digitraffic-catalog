@@ -26,6 +26,7 @@ from ckanext.digitraffic_core.model.mobility_theme import (
 from ckanext.digitraffic_core.model.period_of_time import PeriodOfTime
 from ckanext.digitraffic_core.model.quality_annotation import QualityAnnotation
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
+from ckanext.digitraffic_core.rdf.dcat_ap import DCATAP
 from ckanext.digitraffic_core.rdf.dqv import DQV
 
 
@@ -57,6 +58,7 @@ class DatasetInput(TypedDict):
     is_referenced_by: NotRequired[List[URIRef]]
     version_info: NotRequired[Literal]
     version_notes: NotRequired[List[Literal]]
+    applicable_legislation: NotRequired[List[URIRef]]
 
 
 class Dataset(ClassInstance):
@@ -92,6 +94,7 @@ class Dataset(ClassInstance):
         self.is_referenced_by = input.get("is_referenced_by")
         self.version_info = input.get("version_info")
         self.version_notes = input.get("version_notes")
+        self.applicable_legislation = input.get("applicable_legislation")
 
     def _is_valid_input(self, input: DatasetInput) -> bool:
         mobility_theme_sub = input.get("mobility_theme_sub")
@@ -219,6 +222,14 @@ class Dataset(ClassInstance):
                     for dataset_url in self.is_referenced_by
                 ]
                 if self.is_referenced_by
+                else []
+            ),
+            *(
+                [
+                    (DCATAP.applicableLegislation, legislation)
+                    for legislation in self.applicable_legislation
+                ]
+                if self.applicable_legislation
                 else []
             ),
         ]
