@@ -77,11 +77,11 @@ msgstr "Valitse, onko yhteystieto organisaatio vai henkilö"
 
 #: ckanext/digitraffic_core/templates/organization/contacts/form.html:21
 msgid ""
-"A person's contact details are made public in every dataset that uses this "
-"contact."
+"A person's contact details are made public in every dataset that uses "
+"this contact."
 msgstr ""
-"Henkilön yhteystiedot julkaistaan jokaisessa tietoaineistossa, joka käyttää "
-"tätä yhteystietoa."
+"Henkilön yhteystiedot julkaistaan jokaisessa tietoaineistossa, joka "
+"käyttää tätä yhteystietoa."
 
 #: ckanext/digitraffic_core/actions/organization_contact.py:153
 #: ckanext/digitraffic_core/actions/organization_contact.py:157
@@ -132,6 +132,10 @@ msgstr "Sinulla ei ole oikeutta nähdä tämän organisaation yhteystietoja"
 #: ckanext/digitraffic_core/views/organization_contacts_view.py:39
 msgid "Not authorised to manage the contacts of this organisation"
 msgstr "Sinulla ei ole oikeutta hallinnoida tämän organisaation yhteystietoja"
+
+#: ckanext/digitraffic_core/auth/resource.py:18
+msgid "This resource is created automatically and cannot be edited."
+msgstr "Tämä jakelu on luotu automaattisesti, eikä sitä voi muokata."
 
 # | msgid "Finish"
 #: ckanext/digitraffic_core/templates/multilingual_field.html:4
@@ -385,6 +389,18 @@ msgid ""
 msgstr ""
 "Katalogin täydentäminen liikkumispalveluiden tiedoilla, yhden kansallisen"
 " yhteyspisteen malli"
+
+#: ckanext/digitraffic_core/templates/home/index.html:131
+msgid "Newsletter"
+msgstr "Uutiskirje"
+
+#: ckanext/digitraffic_core/templates/home/index.html:132
+msgid "Subscribe to the transport data services newsletter"
+msgstr "Tilaa liikenteen tietopalveluiden uutiskirje"
+
+#: ckanext/digitraffic_core/templates/home/index.html:135
+msgid "Subscribe to stakeholder newsletter"
+msgstr "Tilaa sidosryhmäuutiskirje"
 
 #: ckanext/digitraffic_core/templates/home/instructions.html:11
 msgid "Why publish data in the Traffic Data Catalogue?"
@@ -1422,12 +1438,6 @@ msgstr ""
 msgid "Only a system administrator can set or change this identifier."
 msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tai muuttaa tämän tunnisteen."
 
-msgid "Only a system administrator can set this field."
-msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
-
-msgid "This resource is created automatically and cannot be edited."
-msgstr "Tämä jakelu on luotu automaattisesti, eikä sitä voi muokata."
-
 #: ckanext/digitraffic_core/validators/organization_validators.py:196
 msgid "The Finnish EUID does not match the Y-tunnus."
 msgstr "Suomalainen EUID ei vastaa Y-tunnusta."
@@ -1445,4 +1455,8 @@ msgstr "{value} ei ole kelvollinen merkistökoodaus"
 #, python-brace-format
 msgid "Value does not belong to {namespace}"
 msgstr "Arvo ei kuulu sanastoon {namespace}"
+
+#: ckanext/digitraffic_core/validators/resource_validators.py:134
+msgid "Only a system administrator can set this field."
+msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
 

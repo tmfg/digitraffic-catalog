@@ -122,6 +122,10 @@ msgstr ""
 msgid "Not authorised to manage the contacts of this organisation"
 msgstr ""
 
+#: ckanext/digitraffic_core/auth/resource.py:18
+msgid "This resource is created automatically and cannot be edited."
+msgstr ""
+
 #: ckanext/digitraffic_core/templates/multilingual_field.html:4
 msgid "in English"
 msgstr ""
@@ -327,6 +331,18 @@ msgstr ""
 msgid ""
 "Completing the catalogue with mobility service information, a single national"
 " access point model"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/home/index.html:131
+msgid "Newsletter"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/home/index.html:132
+msgid "Subscribe to the transport data services newsletter"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/home/index.html:135
+msgid "Subscribe to stakeholder newsletter"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/home/instructions.html:11
@@ -1263,5 +1279,9 @@ msgstr ""
 #: ckanext/digitraffic_core/validators/resource_validators.py:94
 #, python-brace-format
 msgid "Value does not belong to {namespace}"
+msgstr ""
+
+#: ckanext/digitraffic_core/validators/resource_validators.py:134
+msgid "Only a system administrator can set this field."
 msgstr ""
 
