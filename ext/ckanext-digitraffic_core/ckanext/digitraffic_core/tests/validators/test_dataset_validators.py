@@ -489,14 +489,14 @@ class TestDatasetValidators:
             MULTIMODAL_TRAVEL_INFORMATION,
         ]
 
-    def test_applicable_legislation_missing_from_the_vocabulary_is_filled_in(self):
+    def test_subcategory_without_legislation_in_the_vocabulary_gives_none(self):
         organization = factories.Organization()
         dataset = create_dataset(
             organization, mobility_theme=PARKING_AND_REST_AREAS, mobility_theme_sub=REST_AREA_AVAILABILITY
         )
 
         shown = helpers.call_action("package_show", id=dataset["id"])
-        assert shown["applicable_legislation"] == [REAL_TIME_TRAFFIC_INFORMATION]
+        assert "applicable_legislation" not in shown
 
     def test_applicable_legislation_sent_by_a_client_is_replaced(self):
         organization = factories.Organization()

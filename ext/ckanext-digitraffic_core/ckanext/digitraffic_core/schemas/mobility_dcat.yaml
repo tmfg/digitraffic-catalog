@@ -649,15 +649,11 @@ dataset_fields:
       en: Environmental standards for vehicles
       fi: Ajoneuvojen ympäristöstandardit
       sv: Miljöstandarder för fordon
-    applicable_legislation:
-    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/expected-delays
     label:
       en: Expected delays
       fi: Tiedossa olevat viivästykset
       sv: Förväntade förseningar
-    applicable_legislation:
-    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/fares
     label:
       en: Fares
@@ -818,8 +814,6 @@ dataset_fields:
       en: Other static traffic signs
       fi: Muut staattiset liikennemerkit
       sv: Andra statiska trafikskyltar
-    applicable_legislation:
-    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/other-temporary-traffic-management-measures-or-plans
     label:
       en: Other temporary traffic management measures or plans
@@ -839,8 +833,6 @@ dataset_fields:
       en: Parameters needed to calculate costs
       fi: Kustannusten laskemiseen tarvittavat parametrit
       sv: Parametrar som behövs för att beräkna kostnader
-    applicable_legislation:
-    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/parameters-needed-to-calculate-environmental-factors
     label:
       en: Parameters needed to calculate environmental factors
@@ -988,8 +980,6 @@ dataset_fields:
       en: Service and rest area availability
       fi: Palvelu- ja levähdysalueiden saatavuus
       sv: Tillgänglighet till service- och rastplatser
-    applicable_legislation:
-    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/service-and-rest-area-locations-and-conditions
     label:
       en: Service and rest area locations and conditions
@@ -1087,8 +1077,6 @@ dataset_fields:
       en: Traffic data at border crossings to third countries
       fi: Liikennetiedot rajanylityspaikoilla kolmansiin maihin
       sv: Trafikuppgifter vid gränsövergångar till tredjeländer
-    applicable_legislation:
-    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/traffic-volume
     label:
       en: Traffic volume

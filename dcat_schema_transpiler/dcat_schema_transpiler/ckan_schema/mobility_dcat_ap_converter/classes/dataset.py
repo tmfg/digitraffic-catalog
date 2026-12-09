@@ -34,34 +34,10 @@ from dcat_schema_transpiler.rdfs.rdfs_class import RDFSClass
 from dcat_schema_transpiler.rdfs.rdfs_property import RDFSProperty
 from dcat_schema_transpiler.rdfs.rdfs_resource import RDFSResource
 
-# Mobility theme vocabulary 1.1.0 gives these subcategories no legislation; version 2.0.0
-# (https://w3id.org/mobilitydcat-ap/mobility-theme/2.0.0) does. Used only while the
-# vocabulary in use gives none, so they can be removed once the vocabulary is upgraded.
-LEGISLATION_MISSING_FROM_VOCABULARY = {
-    "https://w3id.org/mobilitydcat-ap/mobility-theme/environmental-standards-for-vehicles": [
-        "https://eur-lex.europa.eu/eli/reg_del/2024/490/oj"
-    ],
-    "https://w3id.org/mobilitydcat-ap/mobility-theme/expected-delays": [
-        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
-    ],
-    "https://w3id.org/mobilitydcat-ap/mobility-theme/other-static-traffic-signs": [
-        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
-    ],
-    "https://w3id.org/mobilitydcat-ap/mobility-theme/parameters-needed-to-calculate-costs": [
-        "https://eur-lex.europa.eu/eli/reg_del/2024/490/oj"
-    ],
-    "https://w3id.org/mobilitydcat-ap/mobility-theme/service-and-rest-area-availability": [
-        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
-    ],
-    "https://w3id.org/mobilitydcat-ap/mobility-theme/traffic-data-at-border-crossings-to-third-countries": [
-        "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
-    ],
-}
-
 
 def theme_applicable_legislation(graph: Graph, theme: URIRef) -> List[str]:
     # The vocabulary writes several regulations of one theme as a single comma-separated value.
-    legislation = sorted(
+    return sorted(
         {
             iri.strip()
             for value in graph.objects(theme, DCATAP.applicableLegislation)
@@ -69,7 +45,6 @@ def theme_applicable_legislation(graph: Graph, theme: URIRef) -> List[str]:
             if iri.strip()
         }
     )
-    return legislation or LEGISLATION_MISSING_FROM_VOCABULARY.get(str(theme), [])
 
 
 def with_applicable_legislation(graph: Graph, choices: List[Dict]) -> List[Dict]:
