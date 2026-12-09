@@ -2,6 +2,7 @@ import type {Locator, Page} from "@playwright/test";
 import {BasePage, type JSLoadedInterface} from './base';
 import {setPom, URL} from "./pages-controller";
 import {type DataService, ResourceInfo} from '../models/resource-info';
+import {rightsTypeLabels} from "../../src/ts/model/rights-type";
 import {
   dateToDateAndTimeString,
   getNewestRepeatingFieldGroupIndex,
@@ -44,7 +45,7 @@ export class NewResourcePage extends BasePage implements JSLoadedInterface<NewRe
     this.urlField = page.getByLabel('* URL');
     this.formatField = page.getByLabel('* Formaatti');
     this.mobilityDataStandardField = page.getByLabel('* Liikenteen tietostandardi');
-    this.rightsTypeField = page.getByLabel('* Pääsy- ja käyttöehdot');
+    this.rightsTypeField = page.locator('#field-rights_type').getByRole('combobox');
     this.saveButton = page.getByRole('button', {name: 'Valmis'});
     this.downloadUrlField = page.getByLabel('URL (tiedosto)');
     this.dataServiceGroup = page.locator('.field-group').filter({has: page.getByRole('heading', { name: 'Tietopalvelu'})})
@@ -52,7 +53,7 @@ export class NewResourcePage extends BasePage implements JSLoadedInterface<NewRe
     this.nameField = page.getByLabel('Nimike englanniksi');
     this.descriptionField = page.getByLabel('Kuvaus englanniksi', {exact: true});
     this.communicationMethodField = page.getByLabel('Rajapinnan käyttötapa');
-    this.sampleField = page.getByLabel('Näyte');
+    this.sampleField = page.locator('fieldset[name="sample"]');
     this.applicationLayerProtocolField = page.getByLabel('Sovelluskerroksen protokolla');
     this.dataGrammarField = page.getByLabel('Tietoskeema');
     this.dataFormatNotesField = page.getByLabel('Huomioita formaatista englanniksi');
@@ -100,11 +101,19 @@ export class NewResourcePage extends BasePage implements JSLoadedInterface<NewRe
     }
   }
 
+  async addRightsType(rightsType: string): Promise<void> {
+    await this.rightsTypeField.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(rightsType, { exact: true }).click();
+    await this.rightsTypeField.click();
+  }
+
   async fillForm(resourceInfo: ResourceInfo) {
     await this.urlField.fill(resourceInfo.url);
     await this.formatField.selectOption(resourceInfo.format.label);
     await this.mobilityDataStandardField.selectOption(resourceInfo.mobilityDataStandard);
-    await this.rightsTypeField.selectOption(resourceInfo.rightsType);
+    for (const rightsType of resourceInfo.rightsType) {
+      await this.addRightsType(rightsTypeLabels[rightsType]);
+    }
 
     if (resourceInfo.optionalValues?.downloadUrl) {
         await this.downloadUrlField.fill(resourceInfo.optionalValues.downloadUrl);
@@ -124,7 +133,12 @@ export class NewResourcePage extends BasePage implements JSLoadedInterface<NewRe
       await this.communicationMethodField.selectOption(resourceInfo.optionalValues.communicationMethod);
     }
     if (resourceInfo.optionalValues?.sample) {
-      await this.sampleField.fill(resourceInfo.optionalValues.sample);
+      for (const [index, sample] of resourceInfo.optionalValues.sample.entries()) {
+        if (index > 0) {
+          await this.sampleField.locator('a.btn-link').click();
+        }
+        await this.sampleField.locator('input').last().fill(sample);
+      }
     }
     if (resourceInfo.optionalValues?.applicationLayerProtocol) {
       await this.applicationLayerProtocolField.selectOption(resourceInfo.optionalValues.applicationLayerProtocol);

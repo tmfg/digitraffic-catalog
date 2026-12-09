@@ -4,6 +4,7 @@ import {
     createIcons,
     ExternalLink,
     Globe,
+    Mail,
     Menu,
     User,
 } from "lucide";
@@ -32,6 +33,7 @@ jQuery(function () {
       Globe,
       ChevronDown,
       ChevronUp,
+      Mail,
     },
   });
 });

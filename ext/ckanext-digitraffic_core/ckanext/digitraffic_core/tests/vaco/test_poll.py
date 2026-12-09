@@ -344,17 +344,17 @@ class TestPoll:
         sent("entry-1", resource_id=source["id"])
         poll_all(converted_by_vaco("entry-1", b"netex zip"), FakeConvertedFiles())
         other_rights_type = next(
-            iri for iri in RightsType.get_iris() if iri != source["rights_type"]
+            iri for iri in RightsType.get_iris() if iri not in source["rights_type"]
         )
         helpers.call_action(
-            "resource_patch", id=source["id"], rights_type=other_rights_type
+            "resource_patch", id=source["id"], rights_type=[other_rights_type]
         )
         sent("entry-2", resource_id=source["id"])
 
         poll_all(converted_by_vaco("entry-2", b"netex zip"), FakeConvertedFiles())
 
         [converted] = converted_resources(source["package_id"])
-        assert converted["rights_type"] == other_rights_type
+        assert converted["rights_type"] == [other_rights_type]
 
     @pytest.mark.usefixtures("clean_index")
     def test_a_dataset_that_does_not_pass_validation_gets_no_converted_distribution(

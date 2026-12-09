@@ -79,9 +79,49 @@ class TestResourceValidators:
     def test_rights_type_validator(self):
         self.vocabulary_test(
             field_name="rights_type",
-            valid_value=list(RightsType.get_iris())[0],
+            valid_value=sorted(RightsType.get_iris())[:2],
             invalid_value="free",
             match_message="does not belong to",
+        )
+
+    @pytest.mark.parametrize(
+        "invalid_entries", [[""], ["  "], [[]], [["https://w3id.org/mobilitydcat-ap/conditions-for-access-and-usage/fee-required"]], [123]]
+    )
+    def test_rights_type_validator_rejects_blank_and_non_string_entries(self, invalid_entries):
+        self.vocabulary_test(
+            field_name="rights_type",
+            valid_value=sorted(RightsType.get_iris())[:1],
+            invalid_value=invalid_entries,
+            match_message="does not belong to",
+        )
+
+    def test_sample_validator(self):
+        self.vocabulary_test(
+            field_name="sample",
+            valid_value=[
+                "https://example.com/sample/a.csv",
+                "https://example.com/sample/b.csv",
+            ],
+            invalid_value=["https://example.com/sample/a.csv", "not a url"],
+            match_message="Please provide a valid URL",
+        )
+
+    @pytest.mark.parametrize("entry", ["https://example.com/sample report", "https://example.com/a\tb", "https://example.com/<a>", "https://:443/file"])
+    def test_sample_validator_rejects_invalid_urls(self, entry):
+        self.vocabulary_test(
+            field_name="sample",
+            valid_value=["https://example.com/sample/a.csv"],
+            invalid_value=[entry],
+            match_message="Please provide a valid URL",
+        )
+
+    @pytest.mark.parametrize("entry", [123, 0, False, None, []])
+    def test_sample_validator_rejects_non_string_entries(self, entry):
+        self.vocabulary_test(
+            field_name="sample",
+            valid_value=["https://example.com/sample/a.csv"],
+            invalid_value=[entry],
+            match_message="Please provide a valid URL",
         )
 
     def test_standard_license_validator(self):

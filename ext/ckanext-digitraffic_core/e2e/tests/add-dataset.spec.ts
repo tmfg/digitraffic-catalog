@@ -56,7 +56,7 @@ test.describe.serial('Add new dataset', () => {
       'https://example.com/data.csv',
       FileFormat.FORMAT_CSV,
       MobilityDataStandard.DATEX_II,
-      RightsType.LICENCE_PROVIDED,
+      [RightsType.LICENCE_PROVIDED, RightsType.FEE_REQUIRED],
     )
     firstDatasetName = newDatasetInfo.title;
 
@@ -85,7 +85,7 @@ test.describe.serial('Add new dataset', () => {
       undefined,
       {
         dataContentSubCategory: MOBILITY_THEME_TREE[topMobilityTheme][0],
-        theme: Theme.TRAN,
+        theme: [Theme.TRAN, Theme.TECH],
         transportMode: [TransportMode.CAR, TransportMode.BIKE_HIRE],
         startTimestamp: new Date('2023-01-01T00:00:00+0200'),
         endTimestamp: new Date('2023-12-31T23:59:00+0200'),
@@ -103,7 +103,7 @@ test.describe.serial('Add new dataset', () => {
         networkCoverage: [NetworkCoverage.AIR_NETWORK, NetworkCoverage.MOTORWAYS],
         spatialReferenceSystem: [3067, 4326],
         intendedInformationService: [IntendedInformationService.OTHER, IntendedInformationService.TRIP_PLANS],
-        urlToQualityDescription: 'https://example.com/quality-description',
+        urlToQualityDescription: ['https://example.com/quality-description', 'https://example.com/other-quality-description?source=https://other.example/file'],
         relatedDatasets: [firstDatasetName],
         isReferencedBy: [],
         rightsHolders: [
@@ -118,7 +118,7 @@ test.describe.serial('Add new dataset', () => {
       'https://example.com/data.csv',
       FileFormat.FORMAT_CSV,
       MobilityDataStandard.DATEX_II,
-      RightsType.LICENCE_PROVIDED,
+      [RightsType.LICENCE_PROVIDED, RightsType.FEE_REQUIRED],
       undefined, // datasetId will be set later
       {
         downloadUrl: 'https://example.com/download.csv',
@@ -137,7 +137,7 @@ test.describe.serial('Add new dataset', () => {
         dataFormatNotes: 'No specific notes.',
         characterEncoding: CharacterEncoding.UTF_8,
         communicationMethod: CommunicationMethod.PULL,
-        sample: 'https://example.com/sample.csv',
+        sample: ['https://example.com/sample.csv', 'https://example.com/other-sample.csv'],
         licenceId: LicenseId.AGPL_3_0,
         startTimestamp: new Date('2023-01-01T00:00:00+0200'),
         endTimestamp: new Date('2023-12-31T23:59:00+0200'),

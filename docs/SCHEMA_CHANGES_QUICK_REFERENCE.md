@@ -59,7 +59,7 @@ See: [SCHEMA_CHANGES_CHECKLIST.md § CRITICAL: Scheming stores repeating fields 
 | 5 | **Data Converter** | `mobility_data.py` | ✏️ **EDIT**: Iterate or access as needed |
 | 6 | **Form Templates** | `templates/.../package_form.html`, `field_groups.html` | ✏️ **EDIT**: Update field list in group definitions |
 | 7 | **Display Templates** | `templates/.../additional_info.html`, `resource_read.html` | ✏️ **EDIT**: Update display snippets for grouped fields |
-| 8 | **Search Index** | `search.py` | ✏️ **EDIT**: Subfield fields: add/remove in `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. Vocabulary fields (`DATASET_FIELDS_WITH_INDEXABLE_LABELS`): no list change, but check `selected_values()` handles list / JSON-list / scalar and extend `tests/test_search.py` |
+| 8 | **Search Index** | `search.py` | ✏️ **EDIT**: Subfield fields: add/remove in `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. Vocabulary fields (`DATASET_FIELDS_WITH_INDEXABLE_LABELS` for dataset, `RESOURCE_FIELDS_WITH_INDEXABLE_LABELS` for resource fields): no list change, but check both loops use `selected_values()` handles list / JSON-list / scalar and extend `tests/test_search.py` |
 | 9 | **DB Migration** | `migration/.../versions/<revision>_<slug>.py` (generate with `ckan generate migration -p digitraffic_core -m '...'`) | ✏️ **EDIT**: Transform existing data between formats (SQL data changes). **Never DDL on CKAN tables** |
 | 10 | **Tests** | Test files | ✏️ **EDIT**: Update assertions |
 
@@ -213,7 +213,7 @@ DATASET_FIELDS_WITH_REPEATING_SUBFIELDS = [
 |---------|---------|-----|
 | Forget schema generator update | Regeneration overwrites YAML | Update converter `get_schema()` or `get_aggregate_schema()` |
 | Field name mismatch | Data doesn't flow between layers | Use same name in YAML, Python, and converter |
-| Missing search config | Search returns incomplete results | Subfield fields: add/remove in `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. Vocabulary fields: check `selected_values()` and `tests/test_search.py` |
+| Missing search config | Search returns incomplete results | Subfield fields: add/remove in `DATASET_FIELDS_WITH_REPEATING_SUBFIELDS`. Vocabulary fields (dataset **and** resource): check both index loops use `selected_values()` and `tests/test_search.py` |
 | No DB migration | Old data incompatible with new code | Write migration script with upgrade/downgrade |
 | DDL on CKAN tables in a migration | Breaks CKAN's rules for extensions | Data changes in CKAN tables are fine; never add/alter/drop columns, indexes, constraints or foreign keys on them |
 | Wrong RDF pattern | Export generates invalid triples | List comprehension (0..n) vs conditional (0..1) |

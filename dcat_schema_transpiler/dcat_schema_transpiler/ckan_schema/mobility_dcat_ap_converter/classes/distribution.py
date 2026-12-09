@@ -148,8 +148,13 @@ class Distribution(RangeValueConverter):
                 }
             elif clazz_p.is_iri(ADMS.sample):
                 schema = super().get_schema(ds, clazz_p, is_required) | {
-                    "preset": "url",
+                    "preset": "url_multiple",
+                    "display_snippet": "display_snippets/links.html",
                     **super().get_property_label_with_help_text(clazz_p.iri),
+                    "validators": super().get_validators(
+                        ["value_to_list", "sample_validator"]
+                    ),
+                    "output_validators": "sample_validator",
                 }
             else:
                 schema = super().get_schema(ds, clazz_p, is_required)

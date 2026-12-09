@@ -44,7 +44,15 @@ class QualityAnnotation(RangeValueConverter):
                     **super().get_necessity_mapping(clazz_p.iri),
                     **super().get_property_label_with_help_text(clazz_p.iri),
                     "required": is_required,
-                    "preset": "url",
+                    "preset": "url_multiple",
+                    "display_snippet": "display_snippets/links.html",
+                    "validators": super().get_validators(
+                        [
+                            "value_to_list",
+                            "quality_description_validator",
+                        ]
+                    ),
+                    "output_validators": "quality_description_validator",
                 }
             # oa:hasTarget is not needed in the schema or the CKAN data input form
             if clazz_p.is_iri(OA.hasTarget):

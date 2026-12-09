@@ -169,7 +169,7 @@ test.describe.serial('Organisation contacts', () => {
       'https://example.com/data.csv',
       FileFormat.FORMAT_CSV,
       MobilityDataStandard.DATEX_II,
-      RightsType.LICENCE_PROVIDED,
+      [RightsType.LICENCE_PROVIDED],
     );
     const { datasetUrl } = await createDataset(editor, datasetLinking('Public contact dataset', linked), resource);
 

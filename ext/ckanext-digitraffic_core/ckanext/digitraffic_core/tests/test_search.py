@@ -32,3 +32,25 @@ class TestBeforeDatasetIndex:
         texts = index_texts({"language": swedish}, "language")
 
         assert {"Swedish", "svenska"} <= texts
+
+
+class TestResourceIndex:
+    @pytest.mark.parametrize(
+        "to_stored",
+        [list, json.dumps, lambda values: values[0]],
+        ids=["list", "json_encoded_list", "scalar"],
+    )
+    def test_rights_type_labels_are_indexed(self, to_stored):
+        base = "https://w3id.org/mobilitydcat-ap/conditions-for-access-and-usage/"
+        resource = {
+            "name_translated": {},
+            "description_translated": {},
+            "data_service_title_translated": {},
+            "data_service_description_translated": {},
+            "rights_type": to_stored([base + "fee-required"]),
+        }
+        data = {"resources": [resource]}
+
+        indexed = before_dataset_index({"validated_data_dict": json.dumps(data)})
+
+        assert "Fee required" in indexed["res_extras_rights_type"]

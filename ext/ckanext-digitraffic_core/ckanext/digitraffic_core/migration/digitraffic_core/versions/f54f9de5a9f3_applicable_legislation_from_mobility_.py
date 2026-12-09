@@ -20,7 +20,7 @@ context). Local environments seeing the old format in the API can run:
   ckan search-index rebuild
 
 Revision ID: f54f9de5a9f3
-Revises: 038866ee315f
+Revises: 17ebc7f94734
 Create Date: 2026-12-07 12:52:59.642278
 
 """
@@ -36,7 +36,7 @@ from sqlalchemy.exc import DatabaseError
 
 # revision identifiers, used by Alembic.
 revision = 'f54f9de5a9f3'
-down_revision = '038866ee315f'
+down_revision = '17ebc7f94734'
 branch_labels = None
 depends_on = None
 
