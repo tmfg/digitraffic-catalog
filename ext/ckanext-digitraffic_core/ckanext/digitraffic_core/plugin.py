@@ -36,6 +36,7 @@ from ckanext.digitraffic_core.validators.dataset_validators import (
     is_referenced_by_validator,
     language_validator,
     location_validator,
+    mobility_theme_sub_category_validator,
     mobility_theme_sub_validator,
     mobility_theme_validator,
     network_coverage_validator,
@@ -107,6 +108,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
         return {
             "value_to_list": value_to_list,
             "mobility_theme_sub_validator": mobility_theme_sub_validator,
+            "mobility_theme_sub_category_validator": mobility_theme_sub_category_validator,
             "phone_number_validator": phone_number_validator,
             "spatial_reference_validator": spatial_reference_validator,
             "quality_description_validator": quality_description_validator,

@@ -6,6 +6,7 @@ import { networkCoverageLabels } from "../../src/ts/model/network-coverage";
 import { intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
 import { regionalCoverageLabels } from "../../src/ts/model/regional-coverage";
 import { transportModeLabels } from "../../src/ts/model/transport-mode";
+import { MOBILITY_THEME_LABELS } from "../../src/ts/model/mobility-theme";
 import {
     type Assessment,
     type ContactPoint,
@@ -62,10 +63,10 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     this.titleField = page.getByLabel('Nimike englanniksi')
     this.frequencyField = page.getByLabel('* Päivitysten tiheys');
     this.regionalCoverageField = page.locator('#field-spatial').getByRole('combobox');
-    this.dataContentCategoryField = page.getByLabel('* Kategoria');
+    this.dataContentCategoryField = page.locator('#field-mobility_theme').getByRole('combobox');
     this.descriptionField = page.getByLabel('Kuvaus englanniksi');
     this.saveButton = page.getByRole('button', { name: 'Seuraava: Lisää dataa' });
-    this.dataContentSubCategoryField = page.getByLabel('Alakategoria');
+    this.dataContentSubCategoryField = page.locator('#field-mobility_theme_sub').getByRole('combobox');
     this.themeField = page.locator('#field-theme').getByRole('combobox');
     this.transportModeField = page.locator('#field-transport_mode').getByRole('combobox');
     this.startDateField = page.getByLabel('Alkamisaika');
@@ -139,10 +140,12 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     for (const iri of datasetInfo.regionalCoverage) {
       await this.addRegionalCoverage(regionalCoverageLabels[iri]);
     }
-    await this.dataContentCategoryField.selectOption(datasetInfo.dataContentCategory)
+    for (const category of datasetInfo.dataContentCategory) {
+      await this.addMobilityTheme(this.dataContentCategoryField, MOBILITY_THEME_LABELS[category].fi);
+    }
     await this.descriptionField.fill(datasetInfo.description)
-    if (datasetInfo.optionalValues?.dataContentSubCategory) {
-      await this.dataContentSubCategoryField.selectOption(datasetInfo.optionalValues.dataContentSubCategory);
+    for (const subCategory of datasetInfo.optionalValues?.dataContentSubCategory ?? []) {
+      await this.addMobilityTheme(this.dataContentSubCategoryField, MOBILITY_THEME_LABELS[subCategory].fi);
     }
     if (datasetInfo.optionalValues?.theme) {
       for (const theme of datasetInfo.optionalValues.theme) {
@@ -289,6 +292,12 @@ export class NewDatasetPage extends BasePage implements JSLoadedInterface<NewDat
     const transportModeOption = await this.generallInformationGroup.locator("span.label").filter({ hasText: new RegExp(`^${transportMode}$`) })
     await transportModeOption.click();
     await this.transportModeField.click();
+  }
+
+  async addMobilityTheme(field: Locator, label: string): Promise<void> {
+    await field.click();
+    await this.page.getByRole('listbox', { name: 'options' }).getByText(label, { exact: true }).click();
+    await field.click();
   }
 
   async addGeoreferencingMethod(georeferencingMethod: string): Promise<void> {

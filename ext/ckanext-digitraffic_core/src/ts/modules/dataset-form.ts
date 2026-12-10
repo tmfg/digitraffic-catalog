@@ -1,242 +1,82 @@
 import { initialize } from "../module-constructs/module";
-import {
-  type TOP_MOBILITY_THEMES_T,
-  isTopMobilityTheme,
-  type SUB_MOBILITY_THEMES_T, MOBILITY_THEME_TREE, MOBILITY_THEME_LABELS, isSubMobilityTheme
-} from "../model/mobility-theme";
+import { type FdsDropdown, type FdsDropdownOption } from "@fintraffic/fds-coreui-components/dist/dropdown";
+import { MOBILITY_THEME_TREE, isTopMobilityTheme } from "../model/mobility-theme";
 
-type DatasetFormWrapperState = {
-  topMobilityTheme?: TOP_MOBILITY_THEMES_T
-  subMobilityThemeSelector?: JQuery<HTMLSelectElement>
-  subMobilityThemeSelectorParent?: JQuery<HTMLElement>
-}
+type ThemeOption = FdsDropdownOption<string>
+
+// The multi-select fields start as <select> elements and are replaced by fds-dropdowns once the web component is defined
+type ThemeField = HTMLSelectElement | FdsDropdown<string>
 
 type DatasetFormWrapperMO = {
-  state: DatasetFormWrapperState,
-  _stateListeners?: ((oldState: DatasetFormWrapperState, changedKeys: Set<keyof DatasetFormWrapperState>) => void)[]
-  teardown: () => void,
-  _getInitialMobilityTheme: () => TOP_MOBILITY_THEMES_T | undefined,
-  _getInitialSubMobilityTheme: () => SUB_MOBILITY_THEMES_T | undefined,
-  _getTopMobilityThemeSelector: () => JQuery<HTMLSelectElement>,
-  _getInitialSubMobilityThemeSelector: () => JQuery<HTMLSelectElement>,
-  _getSubMobilityThemeSelector: () => JQuery<HTMLSelectElement>,
-  _onTopMobilityThemeChanged: (event: Event) => void,
-  _stateChangedKeys: (oldState: DatasetFormWrapperState, newState: DatasetFormWrapperState) => Set<keyof DatasetFormWrapperState>,
-  _triggerListeners: (oldState: DatasetFormWrapperState, changedKeys: Set<keyof DatasetFormWrapperState>) => void,
-  _updateState: (newState: DatasetFormWrapperState) => DatasetFormWrapperState,
-  _mergeState: (partialNewState: Partial<DatasetFormWrapperState>) => DatasetFormWrapperState,
-  _onStateUpdate: (fn: (oldState: DatasetFormWrapperState, changedKeys: Set<keyof DatasetFormWrapperState>) => void) => ()=>void,
-  _handleTopMobilityThemeChanged: (oldState: DatasetFormWrapperState, changedKeys: Set<keyof DatasetFormWrapperState>) => void,
-  _subThemeSelectorViewUpdate: (oldState: DatasetFormWrapperState | undefined, state: DatasetFormWrapperState) => void
+  _subcategoryOptions: ThemeOption[],
+  _getCategoryField: () => ThemeField | undefined,
+  _getSubcategoryField: () => ThemeField | undefined,
+  _selectedValues: (field: ThemeField | undefined) => string[],
+  _onCategoriesChanged: () => void,
+  _showSubcategoriesOf: (categories: string[]) => void,
 }
 
-const DatasetFormWrapper: ckan.Module<HTMLSelectElement, DatasetFormWrapperMO> = {
-  state: {},
+const DatasetFormWrapper: ckan.Module<HTMLElement, DatasetFormWrapperMO> = {
+  _subcategoryOptions: [],
   initialize(this) {
     initialize.apply(this);
-    this.state = {
-      topMobilityTheme: this._getInitialMobilityTheme()
-    };
-    const topMobilityThemeSelector = this._getTopMobilityThemeSelector()
+    // The server renders every subcategory with its label in the page language; keep them to choose from later
+    const subcategoryField = this._getSubcategoryField()
+    this._subcategoryOptions = subcategoryField instanceof HTMLSelectElement
+      ? Array.from(subcategoryField.options)
+        .filter(option => option.value)
+        .map(option => ({ label: option.text.trim(), value: option.value }))
+      : [...(subcategoryField?.options ?? [])]
 
-    topMobilityThemeSelector.on('change', this._onTopMobilityThemeChanged)
+    // fds-dropdown dispatches "select", the <select> it replaces dispatches "change"
+    this.el.on("select change", "#field-mobility_theme", this._onCategoriesChanged)
+    this._showSubcategoriesOf(this._selectedValues(this._getCategoryField()))
+  },
+  _getCategoryField(): ThemeField | undefined {
+    return this.$<ThemeField>("#field-mobility_theme")[0]
+  },
+  _getSubcategoryField(): ThemeField | undefined {
+    return this.$<ThemeField>("#field-mobility_theme_sub")[0]
+  },
+  _selectedValues(field: ThemeField | undefined): string[] {
+    if (field instanceof HTMLSelectElement) {
+      return Array.from(field.selectedOptions).map(option => option.value).filter(value => value)
+    }
+    const value = field?.value
+    if (Array.isArray(value)) {
+      return value.map(option => option.value)
+    }
+    return value ? [value.value] : []
+  },
+  _onCategoriesChanged() {
+    this._showSubcategoriesOf(this._selectedValues(this._getCategoryField()))
+  },
+  _showSubcategoriesOf(categories: string[]) {
+    const subcategoriesOfCategories = new Set<string>(
+      categories.filter(isTopMobilityTheme).flatMap(category => MOBILITY_THEME_TREE[category])
+    )
+    const options = this._subcategoryOptions.filter(option => subcategoriesOfCategories.has(option.value))
+    const field = this._getSubcategoryField()
+    if (!field) {
+      return
+    }
+    // A subcategory stays chosen only while one of its categories is chosen
+    const selected = new Set(this._selectedValues(field).filter(value => subcategoriesOfCategories.has(value)))
 
-    this._onStateUpdate(this._handleTopMobilityThemeChanged)
-    this._subThemeSelectorViewUpdate(undefined, this.state)
-  },
-  teardown: function() {
-    this._stateListeners = undefined
-  },
-  _getInitialMobilityTheme(): TOP_MOBILITY_THEMES_T | undefined {
-    const formMobilityTheme = this._getTopMobilityThemeSelector().val()
-    if (isTopMobilityTheme(formMobilityTheme)) {
-      return formMobilityTheme
+    if (field instanceof HTMLSelectElement) {
+      // The multi-select module reads the selected attribute, so set it as the option's default
+      field.replaceChildren(...options.map(option =>
+        new Option(option.label, option.value, selected.has(option.value), selected.has(option.value))))
     } else {
-      return undefined
+      field.options = options
+      const selectedOptions = options.filter(option => selected.has(option.value))
+      field.value = selectedOptions.length > 0 ? selectedOptions : undefined
+      // fds-dropdown updates the submitted values only when the user picks an option, so update them here
+      field.updateComplete.then(() =>
+        (field as unknown as { setFormValue: () => void }).setFormValue())
     }
+    $(field).closest(".form-group").toggle(options.length > 0)
   },
-  _getInitialSubMobilityTheme(): SUB_MOBILITY_THEMES_T | undefined {
-    const formSubMobilityTheme = this._getInitialSubMobilityThemeSelector().val();
-    if (isSubMobilityTheme(formSubMobilityTheme)) {
-      return formSubMobilityTheme;
-    } else {
-      return undefined;
-    }
-  },
-  _getTopMobilityThemeSelector(): JQuery<HTMLSelectElement> {
-    return this.$("#field-mobility_theme")
-  },
-  // the existing value of mobility theme sub category is stored in a separate element for the use of this script
-  _getInitialSubMobilityThemeSelector(): JQuery<HTMLSelectElement> {
-    return this.$("#mobility_theme_sub_value")
-  },
-  _getSubMobilityThemeSelector(): JQuery<HTMLSelectElement> {
-    return this.$("#field-mobility_theme_sub")
-  },
-  _onTopMobilityThemeChanged(event) {
-    if (event.target instanceof HTMLSelectElement) {
-      const selectedMobilityTheme = event.target.value;
-      if (!isTopMobilityTheme(selectedMobilityTheme)) {
-        throw new Error(`Invalid mobility theme: ${selectedMobilityTheme}`);
-      }
-      this._mergeState({topMobilityTheme: selectedMobilityTheme})
-    }
-  },
-  _stateChangedKeys(oldState: DatasetFormWrapperState, newState: DatasetFormWrapperState): Set<keyof DatasetFormWrapperState> {
-    const changedKeys = new Set<keyof DatasetFormWrapperState>()
-    for (const key in oldState) {
-      if (key in newState) {
-        // Check if an existing key's value has changed
-        if (oldState[(key as keyof DatasetFormWrapperState)] !== newState[(key as keyof DatasetFormWrapperState)]) {
-          changedKeys.add((key as keyof DatasetFormWrapperState))
-        }
-        // If the key was deleted
-      } else {
-        changedKeys.add((key as keyof DatasetFormWrapperState))
-      }
-    }
-    for (const key in newState) {
-      // If a new key was added
-      if (!(key in oldState)) {
-        changedKeys.add((key as keyof DatasetFormWrapperState))
-      }
-    }
-    return changedKeys
-  },
-  _triggerListeners(oldState: DatasetFormWrapperState, changedKeys) {
-    if (this._stateListeners) {
-      for (const listener of this._stateListeners) {
-        listener(oldState, changedKeys)
-      }
-    }
-  },
-  _updateState(newState: DatasetFormWrapperState) {
-    const oldState = this.state
-    this.state = newState
-
-    const changedKeys = this._stateChangedKeys(oldState, newState)
-    this._triggerListeners(oldState, changedKeys)
-    return newState
-  },
-  _mergeState(partialNewState: Partial<DatasetFormWrapperState>) {
-    const oldState = this.state
-
-    const newState = {
-      ...this.state,
-      ...partialNewState
-    };
-    this.state = newState
-
-    const changedKeys = this._stateChangedKeys(oldState, newState)
-    this._triggerListeners(oldState, changedKeys)
-    return newState
-  },
-  _onStateUpdate(fn: (oldState: DatasetFormWrapperState, changedKeys: Set<keyof DatasetFormWrapperState>) => void): ()=>void {
-    if (this._stateListeners) {
-      this._stateListeners.push(fn)
-    } else {
-      this._stateListeners = [fn]
-    }
-    return () => {
-      if (this._stateListeners) {
-        this._stateListeners = this._stateListeners.filter(listenerFn => listenerFn !== fn)
-      }
-    }
-  },
-  _handleTopMobilityThemeChanged(oldState: DatasetFormWrapperState, changedKeys: Set<keyof DatasetFormWrapperState>): void {
-    if (changedKeys.has("topMobilityTheme")) {
-      this._subThemeSelectorViewUpdate(oldState, this.state)
-    }
-  },
-  _subThemeSelectorViewUpdate(oldState: DatasetFormWrapperState | undefined, state: DatasetFormWrapperState) {
-    function isSubMobilityThemeSelectorRemoved(state: DatasetFormWrapperState): state is DatasetFormWrapperState & Required<Pick<DatasetFormWrapperState, "subMobilityThemeSelector"|"subMobilityThemeSelectorParent">> {
-      return typeof state === 'object' && !!state.subMobilityThemeSelectorParent && !!state.subMobilityThemeSelector
-    }
-
-    function _buildSubThemeOptions(subThemes: SUB_MOBILITY_THEMES_T[], selectedSubTheme?: SUB_MOBILITY_THEMES_T) {
-      const subThemeOptions = subThemes.map(subTheme => {
-        const option = document.createElement("option")
-        option.value = subTheme
-        const lang = $("html").attr("lang") ?? "en";
-        option.text = MOBILITY_THEME_LABELS[subTheme][(lang as "fi"|"en")] ?? MOBILITY_THEME_LABELS[subTheme]["en"]
-        if (subTheme === selectedSubTheme) {
-          option.selected = true;
-        }
-        return option
-      })
-      const emptyOption = document.createElement("option")
-      emptyOption.value = ""
-      emptyOption.text = ""
-      if (!selectedSubTheme) {
-        emptyOption.selected = true;
-      }
-      subThemeOptions.unshift(emptyOption)
-      subThemeOptions.sort((a, b) => a.text.localeCompare(b.text))
-
-      return subThemeOptions
-    }
-    function _changeSubThemeOptions(this: ckan.CkanThis<HTMLSelectElement, DatasetFormWrapperMO>, subThemeOptions: HTMLOptionElement[]) {
-      this._getSubMobilityThemeSelector().empty().append(subThemeOptions)
-    }
-
-    function _toggleSubMobilityThemeVisibility(this: ckan.CkanThis<HTMLSelectElement, DatasetFormWrapperMO>) {
-      const formGroup = this._getSubMobilityThemeSelector().parentsUntil('form')
-        .filter('div.form-group')
-      const display = formGroup.css('display')
-      const isVisible = display !== 'none'
-
-      if (isVisible) {
-        formGroup.css('display', 'none')
-      } else {
-        formGroup.css('display', '')
-      }
-    }
-
-    function _removeSubThemeSelector(this: ckan.CkanThis<HTMLSelectElement, DatasetFormWrapperMO>) {
-      if (!(isSubMobilityThemeSelectorRemoved(state))) {
-        _toggleSubMobilityThemeVisibility.apply(this)
-        const subMobilityThemeSelectorParent = this._getSubMobilityThemeSelector().parent()
-        const subMobilityThemeSelector = this._getSubMobilityThemeSelector().detach()
-        this._mergeState({
-          subMobilityThemeSelector: subMobilityThemeSelector,
-          subMobilityThemeSelectorParent: subMobilityThemeSelectorParent,
-        })
-      }
-    }
-
-    function _addSubThemeSelector(this: ckan.CkanThis<HTMLSelectElement, DatasetFormWrapperMO>) {
-      if (isSubMobilityThemeSelectorRemoved(state)) {
-        state.subMobilityThemeSelectorParent.append(state.subMobilityThemeSelector)
-        _toggleSubMobilityThemeVisibility.apply(this)
-        const currentState = {...state}
-        const keysToRemove = new Set(["subMobilityThemeSelector", "subMobilityThemeSelectorParent"])
-        const newState = Object.keys(currentState).reduce((state, key) => {
-          if (!(keysToRemove.has(key))) {
-            // @ts-ignore
-            state[key] = currentState[key]
-          }
-          return state
-        }, {} as typeof state)
-        this._updateState(newState)
-      }
-    }
-    const isInitialRender = oldState === undefined
-    const isMobilityThemeChanged = oldState?.topMobilityTheme !== state.topMobilityTheme
-    const isRenderNeeded = isInitialRender || isMobilityThemeChanged
-    if (isRenderNeeded) {
-      if (state.topMobilityTheme) {
-        const subThemes = MOBILITY_THEME_TREE[state.topMobilityTheme].map(subTheme => subTheme)
-        const initialSubMobilityTheme = this._getInitialSubMobilityTheme();
-        if (subThemes?.length > 0) {
-          _addSubThemeSelector.apply(this)
-          const subThemeOptions = _buildSubThemeOptions.apply(this, [subThemes, initialSubMobilityTheme])
-          _changeSubThemeOptions.apply(this, [subThemeOptions])
-          return
-        }
-      }
-      _removeSubThemeSelector.apply(this)
-    }
-  }
 }
 
 ckan.module('digitraffic_core_dataset_form_wrapper', DatasetFormWrapper)

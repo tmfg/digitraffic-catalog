@@ -29,7 +29,10 @@ LINK_A_CONTACT = object()
 MOBILITY_THEME = "https://w3id.org/mobilitydcat-ap/mobility-theme/"
 PARKING_AND_REST_AREAS = MOBILITY_THEME + "parking-service-and-rest-area-information"
 BIKE_PARKING_LOCATIONS = MOBILITY_THEME + "bike-parking-locations"
+TRUCK_PARKING_AVAILABILITY = MOBILITY_THEME + "truck-parking-availability"
 REST_AREA_AVAILABILITY = MOBILITY_THEME + "service-and-rest-area-availability"
+REAL_TIME_TRAFFIC_DATA = MOBILITY_THEME + "real-time-traffic-data"
+EXPECTED_DELAYS = MOBILITY_THEME + "expected-delays"
 OTHER_THEME = MOBILITY_THEME + "other"
 TRUCK_PARKING_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2013/885/oj"
 REAL_TIME_TRAFFIC_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
@@ -520,6 +523,52 @@ class TestDatasetValidators:
 
         shown = helpers.call_action("package_show", id=dataset["id"])
         assert "applicable_legislation" not in shown
+
+    def test_several_categories_and_subcategories_are_stored(self):
+        organization = factories.Organization()
+        dataset = create_dataset(
+            organization,
+            mobility_theme=[PARKING_AND_REST_AREAS, REAL_TIME_TRAFFIC_DATA],
+            mobility_theme_sub=[BIKE_PARKING_LOCATIONS, EXPECTED_DELAYS],
+        )
+
+        shown = helpers.call_action("package_show", id=dataset["id"])
+        assert shown["mobility_theme"] == [PARKING_AND_REST_AREAS, REAL_TIME_TRAFFIC_DATA]
+        assert shown["mobility_theme_sub"] == [BIKE_PARKING_LOCATIONS, EXPECTED_DELAYS]
+
+    def test_subcategory_of_a_category_not_chosen_is_refused(self):
+        organization = factories.Organization()
+        dataset = create_dataset(organization, mobility_theme=[PARKING_AND_REST_AREAS])
+
+        dataset["mobility_theme_sub"] = [BIKE_PARKING_LOCATIONS, EXPECTED_DELAYS]
+        with pytest.raises(ValidationError, match="Invalid value of mobility theme sub category"):
+            helpers.call_action("package_update", **dataset)
+
+    @pytest.mark.parametrize("invalid_entries", [[""], [[PARKING_AND_REST_AREAS]], [123]])
+    def test_category_validator_refuses_blank_and_non_string_entries(self, invalid_entries):
+        self.vocabulary_test(
+            field_name="mobility_theme",
+            valid_value=[PARKING_AND_REST_AREAS],
+            invalid_value=invalid_entries,
+            match_message="does not belong to",
+        )
+
+    def test_applicable_legislation_combines_the_categories(self):
+        organization = factories.Organization()
+        dataset = create_dataset(
+            organization,
+            mobility_theme=[PARKING_AND_REST_AREAS, REAL_TIME_TRAFFIC_DATA],
+            mobility_theme_sub=[BIKE_PARKING_LOCATIONS, TRUCK_PARKING_AVAILABILITY],
+        )
+
+        # The parking category gives the regulations of its two subcategories, the real-time
+        # traffic data category, with no subcategory chosen, its own
+        shown = helpers.call_action("package_show", id=dataset["id"])
+        assert shown["applicable_legislation"] == [
+            TRUCK_PARKING_INFORMATION,
+            REAL_TIME_TRAFFIC_INFORMATION,
+            MULTIMODAL_TRAVEL_INFORMATION,
+        ]
 
 
 @pytest.mark.usefixtures("clean_db", "clean_index", "with_plugins")

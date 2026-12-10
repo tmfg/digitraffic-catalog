@@ -47,7 +47,7 @@ export type Assessment = {
 }
 
 export type OptionalDatasetInfoValues = {
-  dataContentSubCategory?: SUB_MOBILITY_THEMES_T,
+  dataContentSubCategory?: SUB_MOBILITY_THEMES_T[],
   theme?: Theme[],
   transportMode?: TransportMode[],
   startTimestamp?: Date,
@@ -74,7 +74,7 @@ export class DatasetInfo {
   title: string;
   frequency: Frequency;
   regionalCoverage: Set<RegionalCoverage>;
-  dataContentCategory: TOP_MOBILITY_THEMES_T;
+  dataContentCategory: TOP_MOBILITY_THEMES_T[];
   description: string;
   optionalValues?: OptionalDatasetInfoValues;
 
@@ -83,7 +83,7 @@ export class DatasetInfo {
     title: string,
     frequency: Frequency,
     regionalCoverage: Set<RegionalCoverage>,
-    dataContentCategory: TOP_MOBILITY_THEMES_T,
+    dataContentCategory: TOP_MOBILITY_THEMES_T[],
     description: string,
     id?: string,
     optionalValues?: OptionalDatasetInfoValues
