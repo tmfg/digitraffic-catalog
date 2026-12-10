@@ -23,6 +23,7 @@ Revises: f54f9de5a9f3
 Create Date: 2026-12-10 08:02:15.095302
 
 """
+import importlib
 import logging
 
 from alembic import op
@@ -86,7 +87,8 @@ def keep_first_themes(bind):
 
     The old schema allows one category and one subcategory of that category. The first
     category is kept. A subcategory is kept only when the dataset has a single category,
-    because only then is it known to belong to the kept category.
+    because only then is it known to belong to the kept category. The applicable legislation
+    is then worked out again from the kept themes, with the previous revision's rule.
     """
     try:
         # Subcategories first: the number of categories is needed before they are reduced
@@ -124,3 +126,8 @@ def keep_first_themes(bind):
     except DatabaseError as e:
         log.error(f"Database error during downgrade: {e}")
         raise
+
+    importlib.import_module(
+        "ckanext.digitraffic_core.migration.digitraffic_core.versions"
+        ".f54f9de5a9f3_applicable_legislation_from_mobility_"
+    ).fill_in_applicable_legislation(bind)

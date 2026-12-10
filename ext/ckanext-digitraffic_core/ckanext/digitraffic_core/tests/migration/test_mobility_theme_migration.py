@@ -19,6 +19,9 @@ PARKING = MOBILITY_THEME + "parking-service-and-rest-area-information"
 REAL_TIME_TRAFFIC_DATA = MOBILITY_THEME + "real-time-traffic-data"
 BIKE_PARKING = MOBILITY_THEME + "bike-parking-locations"
 CAR_PARKING = MOBILITY_THEME + "car-parking-availability"
+TRUCK_PARKING_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2013/885/oj"
+REAL_TIME_TRAFFIC_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj"
+MULTIMODAL_TRAVEL_INFORMATION = "https://eur-lex.europa.eu/eli/reg_del/2024/490/oj"
 
 
 def store_extras(dataset_id: str, **extras: str) -> None:
@@ -74,3 +77,21 @@ class TestMobilityThemeMigration:
         assert stored(one_category["id"], "mobility_theme_sub") == BIKE_PARKING
         assert stored(two_categories["id"], "mobility_theme") == REAL_TIME_TRAFFIC_DATA
         assert stored(two_categories["id"], "mobility_theme_sub") is None
+
+    def test_downgrade_works_out_the_legislation_of_the_kept_themes(self):
+        organization = factories.Organization()
+        dataset = linked_dataset(organization)
+        store_extras(
+            dataset["id"],
+            mobility_theme=json.dumps([PARKING, REAL_TIME_TRAFFIC_DATA]),
+            mobility_theme_sub=json.dumps([BIKE_PARKING]),
+            applicable_legislation=json.dumps([REAL_TIME_TRAFFIC_INFORMATION, MULTIMODAL_TRAVEL_INFORMATION]),
+        )
+
+        run(migration.keep_first_themes)
+
+        assert json.loads(stored(dataset["id"], "applicable_legislation")) == [
+            TRUCK_PARKING_INFORMATION,
+            REAL_TIME_TRAFFIC_INFORMATION,
+            MULTIMODAL_TRAVEL_INFORMATION,
+        ]
