@@ -81,7 +81,6 @@ test.describe.serial('Add new dataset', () => {
       'Test Dataset Full Info',
       Frequency.DAILY,
       new Set([RegionalCoverage.LAU_FI_005, RegionalCoverage.LAU_FI_009]),
-      // In the order the dataset page shows them: sorted by label
       [topMobilityTheme, secondTopMobilityTheme],
       'This is a test dataset description with all fields.',
       undefined,
