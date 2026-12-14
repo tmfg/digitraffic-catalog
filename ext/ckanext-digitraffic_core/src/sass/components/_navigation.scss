@@ -67,7 +67,7 @@ $app-bar-nav: app-bar-nav;
   align-items: center;
   justify-content: space-between;
 
-  font-weight: 600;
+  font-weight: 400;
 
   border-bottom: 1px solid var(--fds-color-brand-black, #000);
 
@@ -184,13 +184,20 @@ $app-bar-nav: app-bar-nav;
     margin: 0;
     .form-group {
       margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
       [data-lucide="globe"] {
         pointer-events: none;
         height: $icon-height;
         width: $icon-height;
-        top: calc(((var(--digitraffic-nav-min-height)) - ($icon-height)) / 2);
+        flex-shrink: 0;
         position: relative;
         z-index: calc(var(--digitraffic-focus-z-index) + 10);
+      }
+      .language-label {
+        pointer-events: none;
+        white-space: nowrap;
       }
     }
   }
@@ -224,15 +231,6 @@ $app-bar-nav: app-bar-nav;
     align-items: center;
     padding: 10px;
     cursor: pointer;
-  }
-
-  .checkmark-container {
-    width: 10px;
-    margin-right: 5px;
-  }
-
-  .checkmark-container .checkmark {
-    color: black;
   }
 
   .custom-language-option:hover {
