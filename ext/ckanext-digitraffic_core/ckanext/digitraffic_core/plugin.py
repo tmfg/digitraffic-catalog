@@ -5,7 +5,6 @@ from typing import Union
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 import ckanext.digitraffic_core.actions.digitraffic_user_info as dui_actions
-import ckanext.digitraffic_core.actions.group as group_actions
 import ckanext.digitraffic_core.actions.organization as organization_actions
 import ckanext.digitraffic_core.actions.organization_contact as organization_contact_actions
 import ckanext.digitraffic_core.actions.package as package_actions
@@ -71,6 +70,9 @@ from ckanext.digitraffic_core.validators.resource_validators import (
     standard_license_validator,
 )
 from ckanext.digitraffic_core.views.digitraffic_edit_view import DigitrafficEditView
+from ckanext.digitraffic_core.views.group_routes_middleware import (
+    add_group_routes_removal_middleware,
+)
 from ckanext.digitraffic_core.views.organization_contacts_view import (
     organization_contacts as organization_contacts_blueprint,
 )
@@ -99,6 +101,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
     def make_middleware(self, app, config):
         add_encoding_middleware(app)
         add_url_validity_check_middleware(app)
+        add_group_routes_removal_middleware(app)
         return app
 
     def make_error_log_middleware(self, app, config):
@@ -182,8 +185,6 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "package_owner_org_update": package_actions.package_owner_org_update,
             "organization_create": organization_actions.organization_create,
             "organization_update": organization_actions.organization_update,
-            "group_create": group_actions.group_create,
-            "group_update": group_actions.group_update,
             "user_create": user_actions.user_create,
             "user_update": user_actions.user_update,
             "organization_contact_list": organization_contact_actions.organization_contact_list,

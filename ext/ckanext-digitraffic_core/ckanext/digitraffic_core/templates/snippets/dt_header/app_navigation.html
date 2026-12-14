@@ -1,10 +1,8 @@
 {% set dataset_type = h.default_package_type() %}
 {% set org_type = h.default_group_type('organization') %}
-{% set group_type = h.default_group_type('group') %}
 
 {% with dataset=(dataset_type ~ '.search', h.humanize_entity_type('package', dataset_type, 'main nav') or _('Datasets'), ["dataset", "resource"]),
 organization=(org_type ~ '.index', h.humanize_entity_type('organization', org_type, 'main nav') or _('Organizations'), ['organization']),
-group=(group_type ~ '.index', h.humanize_entity_type('group', group_type, 'main nav') or _('Groups'), ['group']),
 about=('home.about', _('About'))%}
 <div id="app-nav-bar-wrapper">
     <div id="app-nav-bar" data-module="digitraffic_core_app_navigation">
@@ -19,7 +17,7 @@ about=('home.about', _('About'))%}
         <div id="nav-interactions-wrapper" aria-labelledby="app-nav-hamburger-button">
             <nav id="app-navigation">
                 <ul>
-                    {{ h.build_nav_main(dataset, organization, group, about) }}
+                    {{ h.build_nav_main(dataset, organization, about) }}
                 </ul>
             </nav>
             <div id="nav-actions">
