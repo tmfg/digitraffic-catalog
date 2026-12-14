@@ -118,13 +118,7 @@ def get_organization_dataset_counts():
 
 
 def get_site_title():
-    titles = {
-        "en": "Traffic Data Catalogue",
-        "fi": "Liikennedatakatalogi",
-        "sv": "Trafikdatakatalog",
-    }
-    lang = toolkit.h.lang()
-    return titles.get(lang, config.get("ckan.site_title", "CKAN"))
+    return "NAP"
 
 
 def organization_contact_choices(owner_org: Optional[str]) -> dict[str, Any]:
