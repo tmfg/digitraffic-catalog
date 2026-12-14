@@ -45,7 +45,7 @@ test.describe.serial('Add new dataset', () => {
       'Test Dataset',
       Frequency.NEVER,
       new Set([RegionalCoverage.LAU_FI_005]),
-      Array.from(TOP_MOBILITY_THEMES)[0]!,
+      [Array.from(TOP_MOBILITY_THEMES)[0]!],
       'This is a test dataset description.',
       undefined,
       {
@@ -72,6 +72,7 @@ test.describe.serial('Add new dataset', () => {
     const organizationEditor = getKnownUserOrThrow(users, Identity.OrganizationEditor)
 
     const topMobilityTheme = "https://w3id.org/mobilitydcat-ap/mobility-theme/dynamic-traffic-signs-and-regulations";
+    const secondTopMobilityTheme = "https://w3id.org/mobilitydcat-ap/mobility-theme/real-time-traffic-data";
     if (firstDatasetName === undefined) {
       throw new Error('First dataset ID is not set. Ensure the previous test has run successfully.');
     }
@@ -80,11 +81,11 @@ test.describe.serial('Add new dataset', () => {
       'Test Dataset Full Info',
       Frequency.DAILY,
       new Set([RegionalCoverage.LAU_FI_005, RegionalCoverage.LAU_FI_009]),
-      topMobilityTheme,
+      [topMobilityTheme, secondTopMobilityTheme],
       'This is a test dataset description with all fields.',
       undefined,
       {
-        dataContentSubCategory: MOBILITY_THEME_TREE[topMobilityTheme][0],
+        dataContentSubCategory: [MOBILITY_THEME_TREE[topMobilityTheme][0], MOBILITY_THEME_TREE[secondTopMobilityTheme][0]],
         theme: [Theme.TRAN, Theme.TECH],
         transportMode: [TransportMode.CAR, TransportMode.BIKE_HIRE],
         startTimestamp: new Date('2023-01-01T00:00:00+0200'),
@@ -260,7 +261,7 @@ test.describe.serial('Add new dataset', () => {
       rdf.MOBILITYDCATAP.transportMode,
 
       // Optional properties
-      // rdf.DCATAP.applicableLegislation, Applicable legislation is not used
+      rdf.DCATAP.applicableLegislation,
       rdf.MOBILITYDCATAP.assessmentResult,
       //rdf.DCT.hasVersion, Version info is collected but there is no linking between versions, yet.
       rdf.DCT.identifier,

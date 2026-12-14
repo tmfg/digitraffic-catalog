@@ -416,7 +416,9 @@ class MobilityData:
                 ],
                 "distribution": distribution,
                 "accrualPeriodicity": maybe_many(dataset_dict["frequency"], Frequency),
-                "mobility_theme": MobilityTheme(dataset_dict["mobility_theme"]),
+                "mobility_theme": [
+                    MobilityTheme(entry) for entry in dataset_dict["mobility_theme"]
+                ],
                 "title": [
                     Literal(dataset_dict["title_translated"][key], lang=key)
                     for key in (dataset_dict.get("title_translated", {})).keys()
@@ -429,9 +431,10 @@ class MobilityData:
                 ),
                 **(
                     {
-                        "mobility_theme_sub": MobilityThemeSub(
-                            dataset_dict["mobility_theme_sub"]
-                        )
+                        "mobility_theme_sub": [
+                            MobilityThemeSub(entry)
+                            for entry in dataset_dict["mobility_theme_sub"]
+                        ]
                     }
                     if dataset_dict.get("mobility_theme_sub")
                     else {}
@@ -502,6 +505,16 @@ class MobilityData:
                 **(
                     {"language": [URIRef(entry) for entry in dataset_dict["language"]]}
                     if dataset_dict.get("language")
+                    else {}
+                ),
+                **(
+                    {
+                        "applicable_legislation": [
+                            URIRef(entry)
+                            for entry in dataset_dict["applicable_legislation"]
+                        ]
+                    }
+                    if dataset_dict.get("applicable_legislation")
                     else {}
                 ),
                 **quality_annotations,

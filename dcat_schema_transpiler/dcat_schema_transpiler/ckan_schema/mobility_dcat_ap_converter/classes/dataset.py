@@ -17,7 +17,7 @@ from mobility_dcat_ap.dataset import (
     CVOCAB_TRANSPORT_MODE,
 )
 from mobility_dcat_ap.namespace import MOBILITYDCATAP
-from rdflib import Dataset, URIRef
+from rdflib import Dataset, Graph, URIRef
 from rdflib.namespace import DCAT, DCTERMS, FOAF, OWL, SKOS
 from rdflib.term import Node
 
@@ -33,6 +33,26 @@ from dcat_schema_transpiler.namespaces.DQV import DQV
 from dcat_schema_transpiler.rdfs.rdfs_class import RDFSClass
 from dcat_schema_transpiler.rdfs.rdfs_property import RDFSProperty
 from dcat_schema_transpiler.rdfs.rdfs_resource import RDFSResource
+
+
+def theme_applicable_legislation(graph: Graph, theme: URIRef) -> List[str]:
+    # The vocabulary writes several regulations of one theme as a single comma-separated value.
+    return sorted(
+        {
+            iri.strip()
+            for value in graph.objects(theme, DCATAP.applicableLegislation)
+            for iri in str(value).split(",")
+            if iri.strip()
+        }
+    )
+
+
+def with_applicable_legislation(graph: Graph, choices: List[Dict]) -> List[Dict]:
+    for choice in choices:
+        legislation = theme_applicable_legislation(graph, URIRef(choice["value"]))
+        if legislation:
+            choice["applicable_legislation"] = legislation
+    return choices
 
 
 class DCATDataset(RangeValueConverter):
@@ -257,48 +277,58 @@ class DCATDataset(RangeValueConverter):
                         "field_name": self.ckan_field(p, "main"),
                         **super().get_property_label_with_help_text(p.iri, "main"),
                         "required": is_required,
-                        "preset": "select",
+                        "preset": "multi_select",
                         "sorted_choices": True,
+                        "form_include_blank_choice": True,
                         "validators": super().get_validators(
-                            ["mobility_theme_validator"]
+                            ["value_to_list", "mobility_theme_validator"]
                         ),
-                        "choices": RangeValueConverter.vocab_choices(
-                            graph=g,
-                            filter=lambda s: (
-                                s,
-                                SKOS.broader,
-                                URIRef(
-                                    "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-category"
-                                ),
-                            )
-                            in g,
-                            vocab=CVOCAB_MOBILITY_THEME,
+                        "output_validators": "mobility_theme_validator",
+                        "choices": with_applicable_legislation(
+                            g,
+                            RangeValueConverter.vocab_choices(
+                                graph=g,
+                                filter=lambda s: (
+                                    s,
+                                    SKOS.broader,
+                                    URIRef(
+                                        "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-category"
+                                    ),
+                                )
+                                in g,
+                                vocab=CVOCAB_MOBILITY_THEME,
+                            ),
                         ),
                     },
                     {
                         "field_name": self.ckan_field(p, "sub"),
                         **super().get_property_label_with_help_text(p.iri, "sub"),
                         "required": False,
-                        "preset": "select_mobility_sub_theme",
+                        "preset": "multi_select",
                         "sorted_choices": True,
                         "form_include_blank_choice": True,
                         "validators": super().get_validators(
                             [
-                                "scheming_choices",
+                                "value_to_list",
                                 "mobility_theme_sub_validator",
+                                "mobility_theme_sub_category_validator",
                             ]
                         ),
-                        "choices": RangeValueConverter.vocab_choices(
-                            graph=g,
-                            filter=lambda s: (
-                                s,
-                                SKOS.broader,
-                                URIRef(
-                                    "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-sub-category"
-                                ),
-                            )
-                            in g,
-                            vocab=CVOCAB_MOBILITY_THEME,
+                        "output_validators": "mobility_theme_sub_validator",
+                        "choices": with_applicable_legislation(
+                            g,
+                            RangeValueConverter.vocab_choices(
+                                graph=g,
+                                filter=lambda s: (
+                                    s,
+                                    SKOS.broader,
+                                    URIRef(
+                                        "https://w3id.org/mobilitydcat-ap/mobility-theme/data-content-sub-category"
+                                    ),
+                                )
+                                in g,
+                                vocab=CVOCAB_MOBILITY_THEME,
+                            ),
                         ),
                     },
                 ]

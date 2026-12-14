@@ -443,6 +443,49 @@ class TestProfile:
             str(o) for o in serializer.g.objects(dataset_ref, DCTERMS.language)
         } == set(languages)
 
+    def test_mobility_theme_multiple_values(self):
+        """Mobility theme is repeating (1..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        theme = "https://w3id.org/mobilitydcat-ap/mobility-theme/"
+        themes = [
+            theme + "parking-service-and-rest-area-information",
+            theme + "real-time-traffic-data",
+            theme + "bike-parking-locations",
+        ]
+        dataset_dict["mobility_theme"] = themes[:2]
+        dataset_dict["mobility_theme_sub"] = themes[2:]
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o) for o in serializer.g.objects(dataset_ref, MOBILITYDCATAP.mobilityTheme)
+        } == set(themes)
+
+    def test_applicable_legislation_multiple_values(self):
+        owner_org, dataset_dict = self._create_base_dataset()
+        mobility_theme = "https://w3id.org/mobilitydcat-ap/mobility-theme/"
+        dataset_dict["mobility_theme"] = mobility_theme + "parking-service-and-rest-area-information"
+        del dataset_dict["mobility_theme_sub"]
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o)
+            for o in serializer.g.objects(
+                dataset_ref, URIRef("http://data.europa.eu/r5r/applicableLegislation")
+            )
+        } == {
+            "https://eur-lex.europa.eu/eli/reg_del/2013/885/oj",
+            "https://eur-lex.europa.eu/eli/reg_del/2022/670/oj",
+            "https://eur-lex.europa.eu/eli/reg_del/2024/490/oj",
+        }
+
     def test_theme_multiple_values(self):
         """Dataset theme is repeating (0..n) in DCAT-AP."""
         owner_org, dataset_dict = self._create_base_dataset()

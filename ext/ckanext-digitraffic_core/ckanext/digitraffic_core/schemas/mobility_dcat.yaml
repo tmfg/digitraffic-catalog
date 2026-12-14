@@ -273,40 +273,55 @@ dataset_fields:
     fi: Kategoria
     sv: Kategori för datainnehåll
   required: true
-  preset: select
+  preset: multi_select
   sorted_choices: true
-  validators: scheming_required mobility_theme_validator
+  form_include_blank_choice: true
+  validators: scheming_required value_to_list mobility_theme_validator
+  output_validators: mobility_theme_validator
   choices:
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/air-and-space-travel
     label:
       en: Air and space travel
       fi: Ilma- ja avaruusmatkailu
       sv: Flyg- och rymdresor
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/cycle-network-data
     label:
       en: Cycle network data
       fi: Pyöräilyverkon tiedot
       sv: Cykelvägsdata
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/dynamic-traffic-signs-and-regulations
     label:
       en: Dynamic traffic signs and regulations
       fi: Dynaamiset liikennemerkit ja -säännöt
       sv: Dynamiska trafikskyltar och regler
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/filling-and-charging-stations
     label:
       en: Filling and charging stations
       fi: Tankkaus- ja latausasemat
       sv: Tanknings- och laddningsstationer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg/2023/1804/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/freight-and-logistics
     label:
       en: Freight and logistics
       fi: Rahti ja logistiikka
       sv: Frakt och logistik
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/general-information-for-trip-planning
     label:
       en: General information for trip-planning
       fi: Yleistä tietoa reittisuunnitteluun
       sv: Allmän information för reseplanering
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/other
     label:
       en: Other
@@ -317,61 +332,89 @@ dataset_fields:
       en: Parking, service and rest area information
       fi: Pysäköinti-, palvelu- ja levähdysalueiden tiedot
       sv: Information om parkering, service och rastplatser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/885/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/pedestrian-network-data
     label:
       en: Pedestrian network data
       fi: Jalankulkuverkon tiedot
       sv: Data om gångnät
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/public-transport-non-scheduled-transport
     label:
       en: Public transport non-scheduled transport
       fi: Joukkoliikenne, aikatauluttamaton
       sv: Kollektivtrafik som inte är schemalagd
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/public-transport-scheduled-transport
     label:
       en: Public transport scheduled transport
       fi: Joukkoliikenne, säännöllinen
       sv: Kollektivtrafik, reguljär trafik
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/real-time-traffic-data
     label:
       en: Real-time traffic data
       fi: Reaaliaikaiset liikennetiedot
       sv: Trafikdata i realtid
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/road-events-and-conditions
     label:
       en: Road events and conditions
       fi: Tieolosuhteet ja tapahtumat
       sv: Väghändelser och vägförhållanden
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/886/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/road-work-information
     label:
       en: Road work information
       fi: Tietyötiedot
       sv: Information om vägarbeten
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/886/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/sharing-and-hiring-services
     label:
       en: Sharing and Hiring Services
       fi: Vuokraus- ja yhteiskäyttöpalvelut
       sv: Delnings- och uthyrningstjänster
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/static-road-network-data
     label:
       en: Static road network data
       fi: Staattiset tieverkon tiedot
       sv: Data om det statiska vägnätet
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/static-traffic-signs-and-regulations
     label:
       en: Static traffic signs and regulations
       fi: Staattiset liikennemerkit ja -säännöt
       sv: Statiska trafikskyltar och regler
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/toll-information
     label:
       en: Toll information
       fi: Tietullitiedot
       sv: Information om vägtullar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/waterways-and-water-bodies
     label:
       en: Waterways and water bodies
       fi: Vesiväylät ja vesistöt
       sv: Vattendrag och vattenområden
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   necessity: mandatory
 - field_name: mobility_theme_sub
   label:
@@ -379,166 +422,231 @@ dataset_fields:
     fi: Alakategoria
     sv: Underkategori för datainnehåll
   required: false
-  preset: select_mobility_sub_theme
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
-  validators: scheming_required scheming_choices mobility_theme_sub_validator
+  validators: scheming_required value_to_list mobility_theme_sub_validator mobility_theme_sub_category_validator
+  output_validators: mobility_theme_sub_validator
   choices:
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/accesibility-information-for-vehicles
     label:
       en: Accesibility information for vehicles
       fi: Ajoneuvojen esteettömyystiedot
       sv: Tillgänglighetsinformation för fordon
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/accidents-and-incidents
     label:
       en: Accidents and incidents
       fi: Liikenneonnettomuudet ja -häiriöt
       sv: Olyckor och tillbud
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/886/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/address-identifiers
     label:
       en: Address identifiers
       fi: Osoitetunnisteet
       sv: Adressidentifierare
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/applicable-road-user-charges-and-payment-methods
     label:
       en: Applicable road user charges and payment methods
       fi: Sovellettavat tienkäyttömaksut ja maksutavat
       sv: Tillämpliga vägavgifter och betalningsmetoder
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/availability-of-charging-points-for-electric-vehicles
     label:
       en: Availability of charging points for electric vehicles
       fi: Sähköajoneuvojen latauspisteiden saatavuus
       sv: Tillgång till laddstationer för elbilar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg/2023/1804/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/availability-of-delivery-areas
     label:
       en: Availability of delivery areas
       fi: Lastaus- ja purkauspaikkojen saatavuus
       sv: Tillgänglighet av leveransområden
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/availability-of-filling-stations
     label:
       en: Availability of filling stations
       fi: Tankkausasemien saatavuus
       sv: Tillgång till bensinstationer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/basic-commercial-conditions
     label:
       en: Basic commercial conditions
       fi: Kaupalliset perusehdot
       sv: Grundläggande kommersiella villkor
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/basic-common-standard-fares
     label:
       en: Basic common standard fares
       fi: Yleiset perusmaksut
       sv: Grundläggande gemensamma standardpriser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/bike-hiring-availability
     label:
       en: Bike-hiring Availability
       fi: Vuokrapyörien saatavuus
       sv: Tillgänglighet för cykeluthyrning
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/bike-hiring-stations
     label:
       en: Bike-hiring Stations
       fi: Pyöränvuokrausasemat
       sv: Stationer för uthyrning av cyklar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/bike-parking-locations
     label:
       en: Bike-parking locations
       fi: Polkupyöräparkit
       sv: Parkeringsplatser för cyklar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/bike-sharing-availability
     label:
       en: Bike sharing Availability
       fi: Kaupunkipyörien saatavuus
       sv: Cykeldelning tillgänglighet
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/bike-sharing-locations-and-stations
     label:
       en: Bike-sharing Locations and stations
       fi: Kaupunkipyörien sijainnit ja asemat
       sv: Cykeldelningens platser och stationer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/bridge-access-conditions
     label:
       en: Bridge access conditions
       fi: Siltojen käyttörajoitukset
       sv: Villkor för tillträde till broar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/bridge-closures-and-access-conditions
     label:
       en: Bridge closures and access conditions
       fi: Siltojen sulkemiset ja käyttörajoitukset
       sv: Stängning av broar och tillträdesvillkor
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/car-hiring-availability
     label:
       en: Car-hiring Availability
       fi: Autonvuokrauksen saatavuus
       sv: Tillgänglighet för biluthyrning
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/car-hiring-stations
     label:
       en: Car-hiring Stations
       fi: Autonvuokrausasemat
       sv: Stationer för biluthyrning
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/car-parking-availability
     label:
       en: Car parking availability
       fi: Autojen pysäköinnin saatavuus
       sv: Tillgång till bilparkering
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/car-parking-locations-and-conditions
     label:
       en: Car parking locations and conditions
       fi: Autojen pysäköintipaikat ja -olosuhteet
       sv: Parkeringsplatser och villkor för bilparkering
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/car-sharing-availability
     label:
       en: Car-sharing Availability
       fi: Yhteiskäyttöautojen saatavuus
       sv: Tillgänglighet för bildelning
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/car-sharing-locations-and-stations
     label:
       en: Car-sharing Locations and stations
       fi: Yhteiskäyttöautojen sijainnit ja asemat
       sv: Bildelningens platser och stationer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/common-fare-products
     label:
       en: Common fare products
       fi: Yleiset lipputuotteet
       sv: Vanliga biljettprodukter
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/connection-links
     label:
       en: Connection links
       fi: Vaihtoyhteydet
       sv: Anslutningslänkar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/current-travel-times
     label:
       en: Current travel times
       fi: Ajankohtaiset matka-ajat
       sv: Aktuella restider
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/direction-of-travel-on-reversible-lanes
     label:
       en: Direction of travel on reversible lanes
       fi: Vaihtuvasuuntaisten kaistojen ajosuunta
       sv: Färdriktning i reversibla körfält
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/disruptions-delays-cancellations
     label:
       en: Disruptions, delays, cancellations
       fi: Häiriöt, viivästykset, peruutukset
       sv: Störningar, förseningar, inställda avgångar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/dynamic-overtaking-bans-on-heavy-goods-vehicles
     label:
       en: Dynamic overtaking bans on heavy goods vehicles
       fi: Dynaamiset raskaiden ajoneuvojen ohituskiellot
       sv: Dynamiska omkörningsförbud för tunga lastbilar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/dynamic-speed-limits
     label:
       en: Dynamic speed limits
       fi: Dynaamiset nopeusrajoitukset
       sv: Dynamiska hastighetsgränser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/e-scooter-sharing-availability
     label:
       en: E-scooter-sharing Availability
       fi: Yhteiskäyttöisten sähköpotkulautojen saatavuus
       sv: Tillgänglighet för elsparkcykeldelning
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/e-scooter-sharing-locations-and-stations
     label:
       en: E-scooter-sharing Locations and stations
       fi: Yhteiskäyttöisten sähköpotkulautojen sijainnit ja asemat
       sv: Elsparkcykeldelningens platser och stationer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/environmental-standards-for-vehicles
     label:
       en: Environmental standards for vehicles
@@ -554,111 +662,156 @@ dataset_fields:
       en: Fares
       fi: Maksut ja tariffit
       sv: Biljettpriser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/freight-delivery-regulations
     label:
       en: Freight delivery regulations
       fi: Rahdinkuljetusmääräykset
       sv: Regler för fraktleveranser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/geometry
     label:
       en: Geometry
       fi: Geometria
       sv: Geometri
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/gradients
     label:
       en: Gradients
       fi: Kaltevuudet
       sv: Lutningar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/hours-of-operation
     label:
       en: Hours of operation
       fi: Käyttöajat
       sv: Öppettider
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/identification-of-tolled-roads
     label:
       en: Identification of tolled roads
       fi: Tietullin alaisten teiden yksilöiminen
       sv: Identifiering av avgiftsbelagda vägar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/junctions
     label:
       en: Junctions
       fi: Liittymät
       sv: Korsningar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/lane-closures-and-access-conditions
     label:
       en: Lane closures and access conditions
       fi: Kaistojen sulkemiset ja käyttörajoitukset
       sv: Avstängning av körfält och framkomlighetsvillkor
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/location-and-conditions-of-charging-points
     label:
       en: Location and conditions of charging points
       fi: Latauspisteiden sijainnit ja olosuhteet
       sv: Laddstationernas placering och villkor
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg/2023/1804/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/location-and-conditions-of-filling-stations
     label:
       en: Location and conditions of filling stations
       fi: Tankkausasemien sijainnit ja olosuhteet
       sv: Tankstationernas läge och villkor
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/location-and-length-of-queues
     label:
       en: Location and length of queues
       fi: Jonojen sijainti ja pituus
       sv: Plats och längd på köerna
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/location-of-delivery-areas
     label:
       en: Location of delivery areas
       fi: Lastaus- ja purkausalueiden sijainti
       sv: Placering av leveransområden
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/location-of-tolling-stations
     label:
       en: Location of tolling stations
       fi: Tietulliasemien sijainti
       sv: Placering av vägtullstationer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/locations-and-stations
     label:
       en: Locations and stations
       fi: Sijainnit ja asemat
       sv: Platser och stationer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/long-term-road-works
     label:
       en: Long-term road works
       fi: Pitkäaikaiset tietyöt
       sv: Långvariga vägarbeten
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/network-closures-diversions
     label:
       en: Network closures/diversions
       fi: Verkon suljetut osat ja/tai kiertotiet
       sv: Nedläggning/omläggning av nät
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/network-detailed-attributes
     label:
       en: Network detailed attributes
       fi: Verkon yksityiskohtaiset tiedot
       sv: Detaljerade attribut för nätverk
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/network-geometry-and-lane-character
     label:
       en: Network geometry and lane character
       fi: Verkkogeometria ja kaistojen luonne
       sv: Nätverksgeometri och körfältskaraktär
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/network-topology-and-routes-lines
     label:
       en: Network topology and routes/lines
       fi: 'Verkkotopologia ja reitit/linjat '
       sv: Nätverkstopologi och vägar/linjer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/number-of-lanes
     label:
       en: Number of lanes
       fi: Kaistojen määrä
       sv: Antal körfält
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/operational-calendar
     label:
       en: Operational Calendar
       fi: Operatiivinen kalenteri
       sv: Operativ kalender
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/other-access-restrictions-and-traffic-regulations
     label:
       en: Other access restrictions and traffic regulations
       fi: Muut käyttörajoitukset ja liikennesäännöt
       sv: Andra tillträdsbegränsningar och trafikbestämmelser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/other-static-traffic-signs
     label:
       en: Other static traffic signs
@@ -669,11 +822,15 @@ dataset_fields:
       en: Other temporary traffic management measures or plans
       fi: Muut tilapäiset liikenteenhallintatoimenpiteet tai -suunnitelmat
       sv: Andra tillfälliga trafikstyrningsåtgärder eller planer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/other-traffic-regulations
     label:
       en: Other traffic regulations
       fi: Muut liikennesäännöt
       sv: Övriga trafikregler
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/parameters-needed-to-calculate-costs
     label:
       en: Parameters needed to calculate costs
@@ -684,101 +841,143 @@ dataset_fields:
       en: Parameters needed to calculate environmental factors
       fi: Ympäristötekijöiden laskemiseen tarvittavat parametrit
       sv: Parametrar som behövs för att beräkna miljöfaktorer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/park-and-ride-stops
     label:
       en: Park and Ride stops
       fi: Julkisen liikenteen liityntäpysäköinti
       sv: Park and Ride-hållplatser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/passenger-classes
     label:
       en: Passenger classes
       fi: Matkustajaluokat
       sv: Passagerarklasser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/payment-methods
     label:
       en: Payment methods
       fi: Maksutavat
       sv: Betalningsmetoder
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/payment-methods-for-tolls
     label:
       en: Payment methods for tolls
       fi: Tietullien maksutavat
       sv: Betalningsmetoder för vägtullar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/pedestrian-accessibility-facilities
     label:
       en: Pedestrian accessibility facilities
       fi: Jalankulkijoiden esteettömyyttä tukevat välineet
       sv: Tillgänglighetsmöjligheter för fotgängare
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/pedestrian-network-geometry
     label:
       en: Pedestrian network geometry
       fi: Jalankulkuverkon geometria
       sv: Geometri för fotgängarnätverk
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/permanent-access-restrictions
     label:
       en: Permanent access restrictions
       fi: Pysyvät käyttörajoitukset
       sv: Permanenta åtkomstbegränsningar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/planned-interchanges-between-scheduled-services
     label:
       en: Planned interchanges between scheduled services
       fi: Suunnitellut vaihdot säännöllisten palvelujen välillä
       sv: Planerade bytespunkter mellan linjetrafik
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/points-of-interest
     label:
       en: Points of interest
       fi: Kohdepisteet
       sv: Intressanta platser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/poor-road-conditions
     label:
       en: Poor road conditions
       fi: Huonokuntoiset tiet
       sv: Dåligt väglag
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/886/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/predicted-travel-times
     label:
       en: Predicted travel times
       fi: Ennustetut matka-ajat
       sv: Förutspådda restider
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/provider-data
     label:
       en: Provider data
       fi: Palveluntarjoajan tiedot
       sv: Uppgifter om leverantör
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/purchase-information
     label:
       en: Purchase information
       fi: Ostotiedot
       sv: Information om köp
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/real-time-estimated-departure-and-arrival-times
     label:
       en: Real-time estimated departure and arrival times
       fi: Reaaliaikaiset arvioidut lähtö- ja saapumisajat
       sv: Beräknade avgångs- och ankomsttider i realtid
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/reservation-and-purchase-options
     label:
       en: Reservation and purchase options
       fi: Varaus- ja ostovaihtoehdot
       sv: Reservations- och köpalternativ
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/road-classification
     label:
       en: Road classification
       fi: Tien luokitus
       sv: Vägklassificering
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/road-closures-and-access-conditions
     label:
       en: Road closures and access conditions
       fi: Teiden sulkemiset ja käyttörajoitukset
       sv: Avstängda vägar och villkor för framkomlighet
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/road-weather-conditions
     label:
       en: Road weather conditions
       fi: Tieolosuhteet
       sv: Vägförhållanden
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/886/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/road-width
     label:
       en: Road width
       fi: Teiden leveys
       sv: Vägens bredd
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/service-and-rest-area-availability
     label:
       en: Service and rest area availability
@@ -789,66 +988,93 @@ dataset_fields:
       en: Service and rest area locations and conditions
       fi: Palvelu- ja levähdysalueiden sijainnit ja olosuhteet
       sv: Platser och villkor för service- och rastplatser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/service-areas-and-service-times
     label:
       en: Service areas and service times
       fi: Palvelualueet ja palveluajat
       sv: Serviceområden och servicetider
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/short-term-road-works
     label:
       en: Short-term road works
       fi: Lyhytaikaiset tietyöt
       sv: Kortvariga vägarbeten
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/886/oj
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/special-fare-products
     label:
       en: Special Fare Products
       fi: Erikoismaksutuotteet
       sv: Specialprisprodukter
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/speed
     label:
       en: Speed
       fi: Nopeus
       sv: Hastighet
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/speed-limits
     label:
       en: Speed limits
       fi: Nopeusrajoitukset
       sv: Hastighetsgränser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/stop-facilities-accessibility-and-paths-within-facility
     label:
       en: Stop facilities accessibility and paths within facility
       fi: Pysäkkien esteettömyys ja reitit
       sv: Hållplatsanläggningars tillgänglighet och stigar inom anläggningen
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/stop-facilities-geometry-and-map-layout
     label:
       en: Stop facilities geometry and map layout
       fi: Pysäkkien geometria ja kartta
       sv: Geometri och kartlayout för hållplatsanläggningar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/stop-facilities-location-and-features
     label:
       en: Stop facilities location and features
       fi: Pysäkkien sijainti ja toiminnot
       sv: Hållplatsens läge och funktioner
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/stop-facilities-status-of-features
     label:
       en: Stop facilities status of features
       fi: Pysäkkien toimintojen tila
       sv: Status för hållplatsernas funktioner
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/timetables-static
     label:
       en: Timetables static
       fi: Aikataulut, staattiset
       sv: Tidtabeller, statiska
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/topographic-places
     label:
       en: Topographic places
       fi: Topografiset paikat
       sv: Topografiska platser
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/traffic-circulation-plans
     label:
       en: Traffic circulation plans
       fi: Liikennevirtasuunnitelmat
       sv: Planer för trafikcirkulation
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/traffic-data-at-border-crossings-to-third-countries
     label:
       en: Traffic data at border crossings to third countries
@@ -859,41 +1085,57 @@ dataset_fields:
       en: Traffic volume
       fi: Liikenteen määrä
       sv: Trafikvolym
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/transport-operators
     label:
       en: Transport operators
       fi: Liikenteenharjoittajat
       sv: Transportörer
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/truck-parking-availability
     label:
       en: Truck parking availability
       fi: Kuorma-autopysäköinnin saatavuus
       sv: Tillgänglighet för lastbilsparkering
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/885/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/truck-parking-locations-and-conditions
     label:
       en: Truck parking locations and conditions
       fi: Kuorma-autojen pysäköintipaikat ja -olosuhteet
       sv: Parkeringsplatser och villkor för lastbilar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2013/885/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/tunnel-access-conditions
     label:
       en: Tunnel access conditions
       fi: Tunneleiden käyttörajoitukset
       sv: Villkor för tillträde till tunnlar
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/tunnel-closures-and-access-conditions
     label:
       en: Tunnel closures and access conditions
       fi: Tunneleiden sulkemiset ja käyttörajoitukset
       sv: Stängning av tunnlar och villkor för tillträde
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/vehicle-details
     label:
       en: Vehicle details
       fi: Ajoneuvojen tiedot
       sv: Uppgifter om fordonet
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2024/490/oj
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/waiting-time-at-border-crossings-to-non-eu-member-states
     label:
       en: Waiting time at border crossings to non-EU Member States
       fi: Odotusaika rajanylityspaikoilla EU:n ulkopuolisiin maihin
       sv: Väntetid vid gränsövergångar till länder utanför EU
+    applicable_legislation:
+    - https://eur-lex.europa.eu/eli/reg_del/2022/670/oj
   necessity: optional
 - field_name: theme
   label:
@@ -3556,7 +3798,9 @@ dataset_fields:
     sv: Tillämplig lagstiftning
   required: false
   form_snippet: null
-  validators: keep_stored_extras_value ignore_missing unicode_safe
+  display_snippet: display_snippets/applicable_legislation.html
+  validators: applicable_legislation_from_mobility_theme
+  output_validators: scheming_multiple_choice_output
 resource_fields:
 - field_name: url
   label:

@@ -26,6 +26,7 @@ from ckanext.digitraffic_core.model.mobility_theme import (
 from ckanext.digitraffic_core.model.period_of_time import PeriodOfTime
 from ckanext.digitraffic_core.model.quality_annotation import QualityAnnotation
 from ckanext.digitraffic_core.rdf.mobility_dcat_ap import MOBILITYDCATAP
+from ckanext.digitraffic_core.rdf.dcat_ap import DCATAP
 from ckanext.digitraffic_core.rdf.dqv import DQV
 
 
@@ -34,8 +35,8 @@ class DatasetInput(TypedDict):
     description: List[Literal]
     distribution: List[Distribution]
     accrualPeriodicity: Frequency
-    mobility_theme: MobilityTheme
-    mobility_theme_sub: NotRequired[MobilityThemeSub]
+    mobility_theme: List[MobilityTheme]
+    mobility_theme_sub: NotRequired[List[MobilityThemeSub]]
     spatial: Location
     title: Literal
     publisher: Agent
@@ -57,6 +58,7 @@ class DatasetInput(TypedDict):
     is_referenced_by: NotRequired[List[URIRef]]
     version_info: NotRequired[Literal]
     version_notes: NotRequired[List[Literal]]
+    applicable_legislation: NotRequired[List[URIRef]]
 
 
 class Dataset(ClassInstance):
@@ -70,7 +72,7 @@ class Dataset(ClassInstance):
         self.distribution = input["distribution"]
         self.accrualPeriodicity = input["accrualPeriodicity"]
         self.mobility_theme = input["mobility_theme"]
-        self.mobility_theme_sub = input.get("mobility_theme_sub")
+        self.mobility_theme_sub = input.get("mobility_theme_sub") or []
         self.spatial = input["spatial"]
         self.title = input["title"]
         self.publisher = input["publisher"]
@@ -92,14 +94,13 @@ class Dataset(ClassInstance):
         self.is_referenced_by = input.get("is_referenced_by")
         self.version_info = input.get("version_info")
         self.version_notes = input.get("version_notes")
+        self.applicable_legislation = input.get("applicable_legislation")
 
     def _is_valid_input(self, input: DatasetInput) -> bool:
-        mobility_theme_sub = input.get("mobility_theme_sub")
-        if mobility_theme_sub:
-            return is_valid_mobility_theme_sub(
-                input["mobility_theme"], mobility_theme_sub
-            )
-        return True
+        return all(
+            is_valid_mobility_theme_sub(input["mobility_theme"], mobility_theme_sub)
+            for mobility_theme_sub in input.get("mobility_theme_sub") or []
+        )
 
     def predicate_objects(self):
         pos = [
@@ -107,12 +108,10 @@ class Dataset(ClassInstance):
             # multilingual field
             *[(DCTERMS.description, entry) for entry in self.description],
             (DCTERMS.accrualPeriodicity, self.accrualPeriodicity),
-            (MOBILITYDCATAP.mobilityTheme, self.mobility_theme),
-            (
-                (MOBILITYDCATAP.mobilityTheme, self.mobility_theme_sub)
-                if self.mobility_theme_sub
-                else None
-            ),
+            *[
+                (MOBILITYDCATAP.mobilityTheme, mobility_theme)
+                for mobility_theme in self.mobility_theme + self.mobility_theme_sub
+            ],
             (DCTERMS.spatial, self.spatial),
             (DCTERMS.title, self.title),
             (DCTERMS.publisher, self.publisher),
@@ -226,6 +225,14 @@ class Dataset(ClassInstance):
                     for dataset_url in self.is_referenced_by
                 ]
                 if self.is_referenced_by
+                else []
+            ),
+            *(
+                [
+                    (DCATAP.applicableLegislation, legislation)
+                    for legislation in self.applicable_legislation
+                ]
+                if self.applicable_legislation
                 else []
             ),
         ]

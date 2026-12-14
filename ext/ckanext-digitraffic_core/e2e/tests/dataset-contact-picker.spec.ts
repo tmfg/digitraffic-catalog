@@ -28,7 +28,7 @@ function datasetInfo(title: string, contactPoints: ContactPoint[]): DatasetInfo 
     title,
     Frequency.NEVER,
     new Set([RegionalCoverage.LAU_FI_005]),
-    Array.from(TOP_MOBILITY_THEMES)[0]!,
+    [Array.from(TOP_MOBILITY_THEMES)[0]!],
     'A dataset for the contact picker tests.',
     undefined,
     { contactPoints }
