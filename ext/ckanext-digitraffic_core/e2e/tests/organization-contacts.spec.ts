@@ -32,7 +32,7 @@ function datasetLinking(title: string, contactPoint: ContactPoint): DatasetInfo 
     `${title} ${run}`,
     Frequency.NEVER,
     new Set([RegionalCoverage.LAU_FI_005]),
-    Array.from(TOP_MOBILITY_THEMES)[0]!,
+    [Array.from(TOP_MOBILITY_THEMES)[0]!],
     'A dataset linking an organisation contact.',
     undefined,
     { contactPoints: [contactPoint] }

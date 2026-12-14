@@ -277,11 +277,13 @@ class DCATDataset(RangeValueConverter):
                         "field_name": self.ckan_field(p, "main"),
                         **super().get_property_label_with_help_text(p.iri, "main"),
                         "required": is_required,
-                        "preset": "select",
+                        "preset": "multi_select",
                         "sorted_choices": True,
+                        "form_include_blank_choice": True,
                         "validators": super().get_validators(
-                            ["mobility_theme_validator"]
+                            ["value_to_list", "mobility_theme_validator"]
                         ),
+                        "output_validators": "mobility_theme_validator",
                         "choices": with_applicable_legislation(
                             g,
                             RangeValueConverter.vocab_choices(
@@ -302,15 +304,17 @@ class DCATDataset(RangeValueConverter):
                         "field_name": self.ckan_field(p, "sub"),
                         **super().get_property_label_with_help_text(p.iri, "sub"),
                         "required": False,
-                        "preset": "select_mobility_sub_theme",
+                        "preset": "multi_select",
                         "sorted_choices": True,
                         "form_include_blank_choice": True,
                         "validators": super().get_validators(
                             [
-                                "scheming_choices",
+                                "value_to_list",
                                 "mobility_theme_sub_validator",
+                                "mobility_theme_sub_category_validator",
                             ]
                         ),
+                        "output_validators": "mobility_theme_sub_validator",
                         "choices": with_applicable_legislation(
                             g,
                             RangeValueConverter.vocab_choices(

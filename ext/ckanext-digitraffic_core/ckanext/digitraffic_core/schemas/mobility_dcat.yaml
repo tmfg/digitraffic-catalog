@@ -273,9 +273,11 @@ dataset_fields:
     fi: Kategoria
     sv: Kategori för datainnehåll
   required: true
-  preset: select
+  preset: multi_select
   sorted_choices: true
-  validators: scheming_required mobility_theme_validator
+  form_include_blank_choice: true
+  validators: scheming_required value_to_list mobility_theme_validator
+  output_validators: mobility_theme_validator
   choices:
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/air-and-space-travel
     label:
@@ -420,10 +422,11 @@ dataset_fields:
     fi: Alakategoria
     sv: Underkategori för datainnehåll
   required: false
-  preset: select_mobility_sub_theme
+  preset: multi_select
   sorted_choices: true
   form_include_blank_choice: true
-  validators: scheming_required scheming_choices mobility_theme_sub_validator
+  validators: scheming_required value_to_list mobility_theme_sub_validator mobility_theme_sub_category_validator
+  output_validators: mobility_theme_sub_validator
   choices:
   - value: https://w3id.org/mobilitydcat-ap/mobility-theme/accesibility-information-for-vehicles
     label:

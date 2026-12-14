@@ -110,6 +110,13 @@ const datasetViewMixin: DatasetViewMixin = {
         test.expect((datasetInfoFromPage.optionalValues?.relatedDatasets?.length ?? 0) > 0).toBeTruthy();
         datasetInfoFromPage.optionalValues!.relatedDatasets = datasetInfo.optionalValues.relatedDatasets;
       }
+      test.expect(new Set(datasetInfoFromPage.dataContentCategory)).toEqual(new Set(datasetInfo.dataContentCategory));
+      datasetInfoFromPage.dataContentCategory = datasetInfo.dataContentCategory;
+      if (datasetInfoFromPage.optionalValues) {
+        test.expect(new Set(datasetInfoFromPage.optionalValues.dataContentSubCategory ?? []))
+          .toEqual(new Set(datasetInfo.optionalValues?.dataContentSubCategory ?? []));
+        datasetInfoFromPage.optionalValues.dataContentSubCategory = datasetInfo.optionalValues?.dataContentSubCategory;
+      }
       test.expect(datasetInfoFromPage).toStrictEqual(datasetInfo);
       return this;
     });

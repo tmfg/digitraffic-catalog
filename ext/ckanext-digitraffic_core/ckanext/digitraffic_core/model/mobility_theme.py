@@ -1,3 +1,5 @@
+import json
+
 from ckanext.digitraffic_core.model.schema_vocabulary import SchemaVocabularyType
 from ckanext.digitraffic_core.model.schema_choice_vocabulary import SchemaChoiceVocabulary
 from rdflib import URIRef, Namespace
@@ -325,14 +327,34 @@ class MobilityThemeSub(SchemaChoiceVocabulary):
         super().__init__(iri)
 
 
+def theme_iris(value) -> list[str]:
+    """
+    The theme addresses of a data content category or subcategory field value.
+
+    The value is a list when sent by the form or the API, a JSON list in text form once
+    validated or stored, and a single address when sent so by an API client.
+    """
+    if isinstance(value, str):
+        if value.startswith("["):
+            try:
+                value = json.loads(value)
+            except json.JSONDecodeError:
+                return []
+        else:
+            value = [value]
+    if not isinstance(value, list):
+        return []
+    return [iri for iri in value if isinstance(iri, str) and iri]
+
+
 def is_valid_mobility_theme_sub(
-    mobility_theme: MobilityTheme, mobility_theme_sub: MobilityThemeSub
+    mobility_themes: list[MobilityTheme], mobility_theme_sub: MobilityThemeSub
 ) -> bool:
-    return mobility_theme_sub.iri in MOBILITY_THEME_TREE[mobility_theme.iri]
-
-
-def is_valid_mobility_theme(mobility_theme: MobilityTheme):
-    return mobility_theme.iri in MOBILITY_THEME_TREE
+    """Whether the subcategory belongs to one of the categories."""
+    return any(
+        mobility_theme_sub.iri in MOBILITY_THEME_TREE[mobility_theme.iri]
+        for mobility_theme in mobility_themes
+    )
 
 
 def _theme_legislation(vocabulary: type[SchemaChoiceVocabulary], iri) -> list[str]:
@@ -341,14 +363,26 @@ def _theme_legislation(vocabulary: type[SchemaChoiceVocabulary], iri) -> list[st
     return vocabulary(iri).choice.get("applicable_legislation", [])
 
 
-def applicable_legislation_for(mobility_theme, mobility_theme_sub=None) -> list[str]:
+def applicable_legislation_for(mobility_themes, mobility_theme_subs=None) -> list[str]:
     """
-    The EU regulations that apply to a dataset of this data content category and subcategory.
+    The EU regulations that apply to a dataset of these data content categories and subcategories.
 
     The vocabulary lists the regulations of each theme in full: a category lists every
-    regulation of its subcategories, and a subcategory only those that concern it. So the
-    subcategory's list is used when one is chosen, otherwise the category's. Unknown themes give none.
+    regulation of its subcategories, and a subcategory only those that concern it. So each
+    chosen category gives the regulations of its chosen subcategories, or its own when none
+    of its subcategories is chosen. Unknown themes give none.
     """
-    if mobility_theme_sub:
-        return _theme_legislation(MobilityThemeSub, mobility_theme_sub)
-    return _theme_legislation(MobilityTheme, mobility_theme)
+    subcategories = theme_iris(mobility_theme_subs)
+    legislation: set[str] = set()
+    for category in theme_iris(mobility_themes):
+        subcategories_of_category = [
+            subcategory
+            for subcategory in subcategories
+            if URIRef(subcategory) in MOBILITY_THEME_TREE.get(URIRef(category), {})
+        ]
+        if subcategories_of_category:
+            for subcategory in subcategories_of_category:
+                legislation.update(_theme_legislation(MobilityThemeSub, subcategory))
+        else:
+            legislation.update(_theme_legislation(MobilityTheme, category))
+    return sorted(legislation)

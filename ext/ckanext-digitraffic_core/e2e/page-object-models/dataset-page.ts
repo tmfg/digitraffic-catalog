@@ -5,8 +5,10 @@ import { type GeoreferencingMethod, georeferencingMethodLabels } from "../../src
 import { type IntendedInformationService, intendedInformationServiceLabels } from "../../src/ts/model/intended-information-service";
 import { type Language, languageLabels } from "../../src/ts/model/language";
 import {
-    labelToMobilityTheme,
+    MOBILITY_THEME_LABELS,
+    SUB_MOBILITY_THEMES,
     type SUB_MOBILITY_THEMES_T,
+    TOP_MOBILITY_THEMES,
     type TOP_MOBILITY_THEMES_T
 } from "../../src/ts/model/mobility-theme";
 import { type NetworkCoverage, networkCoverageLabels } from "../../src/ts/model/network-coverage";
@@ -18,6 +20,17 @@ import { isVisible } from "../util";
 import { BasePage } from "./base";
 import { setPom, URL } from "./pages-controller";
 import { pathParameterURL, urlify } from "./util";
+
+// The dataset page shows one theme as plain text and several as list items
+async function readMobilityThemes<T extends TOP_MOBILITY_THEMES_T | SUB_MOBILITY_THEMES_T>(cell: Locator, themes: Set<T>): Promise<T[]> {
+  const items = await cell.locator('li').allInnerTexts();
+  const labels = items.length > 0 ? items : [await cell.innerText()];
+  return labels
+    .map(label => label.trim())
+    .filter(label => label)
+    .map(label => Array.from(themes).find(theme => MOBILITY_THEME_LABELS[theme].fi === label))
+    .filter((theme): theme is T => theme !== undefined);
+}
 
 export class DatasetPage extends BasePage {
   readonly datasetId: string
@@ -195,11 +208,12 @@ export class DatasetPage extends BasePage {
       const visibilityValue = await this.getVisibility();
       const titleValue = await getTextContent(this.title, 'title');
       const frequencyValue = labelToFrequency(await getTextContent(this.frequency, 'frequency'));
-      const dataContentCategoryValue = labelToMobilityTheme(await getTextContent(this.dataContentCategory, 'dataContentCategory')) as TOP_MOBILITY_THEMES_T;
+      const dataContentCategoryValue = await readMobilityThemes(this.dataContentCategory, TOP_MOBILITY_THEMES);
 
       const descriptionValue = await getTextContent(this.description, 'description');
 
-      const dataContentSubCategoryValue = labelToMobilityTheme(await getTextContent(this.dataContentSubCategory, 'dataContentSubCategory')) as SUB_MOBILITY_THEMES_T;
+      const dataContentSubCategories = await readMobilityThemes(this.dataContentSubCategory, SUB_MOBILITY_THEMES);
+      const dataContentSubCategoryValue = dataContentSubCategories.length > 0 ? dataContentSubCategories : undefined;
       const themeText = (await getTextContent(this.theme, 'theme')) ?? '';
       const themeValue = (Object.entries(themeLabels) as [Theme, string][])
         .map(([theme, label]) => ({ theme, position: themeText.indexOf(label) }))

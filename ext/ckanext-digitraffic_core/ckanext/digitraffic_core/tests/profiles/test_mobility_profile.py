@@ -443,6 +443,27 @@ class TestProfile:
             str(o) for o in serializer.g.objects(dataset_ref, DCTERMS.language)
         } == set(languages)
 
+    def test_mobility_theme_multiple_values(self):
+        """Mobility theme is repeating (1..n) in mobilityDCAT-AP."""
+        owner_org, dataset_dict = self._create_base_dataset()
+        theme = "https://w3id.org/mobilitydcat-ap/mobility-theme/"
+        themes = [
+            theme + "parking-service-and-rest-area-information",
+            theme + "real-time-traffic-data",
+            theme + "bike-parking-locations",
+        ]
+        dataset_dict["mobility_theme"] = themes[:2]
+        dataset_dict["mobility_theme_sub"] = themes[2:]
+
+        dataset = factories.Dataset(**dataset_dict)
+
+        serializer = RDFSerializer()
+        dataset_ref = serializer.graph_from_dataset(dataset)
+
+        assert {
+            str(o) for o in serializer.g.objects(dataset_ref, MOBILITYDCATAP.mobilityTheme)
+        } == set(themes)
+
     def test_applicable_legislation_multiple_values(self):
         owner_org, dataset_dict = self._create_base_dataset()
         mobility_theme = "https://w3id.org/mobilitydcat-ap/mobility-theme/"

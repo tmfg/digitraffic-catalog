@@ -33,6 +33,15 @@ class TestBeforeDatasetIndex:
 
         assert {"Swedish", "svenska"} <= texts
 
+    def test_labels_of_every_mobility_theme_category_are_indexed(self):
+        theme = "https://w3id.org/mobilitydcat-ap/mobility-theme/"
+        texts = index_texts(
+            {"mobility_theme": json.dumps([theme + "toll-information", theme + "real-time-traffic-data"])},
+            "mobility_theme",
+        )
+
+        assert {"Toll information", "Real-time traffic data"} <= texts
+
 
 class TestResourceIndex:
     @pytest.mark.parametrize(

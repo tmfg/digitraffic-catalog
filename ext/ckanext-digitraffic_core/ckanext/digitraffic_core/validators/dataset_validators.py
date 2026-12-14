@@ -21,8 +21,8 @@ from ckanext.digitraffic_core.model.mobility_theme import (
     MobilityTheme,
     MobilityThemeSub,
     applicable_legislation_for,
-    is_valid_mobility_theme,
     is_valid_mobility_theme_sub,
+    theme_iris,
 )
 from ckanext.digitraffic_core.model.network_coverage import NetworkCoverage
 from ckanext.digitraffic_core.model.schema_choice_vocabulary import (
@@ -45,24 +45,27 @@ from sqlalchemy import exists
 logger = logging.getLogger(__name__)
 
 
-def mobility_theme_sub_validator(key, data, errors, context):
-    if data.get(key):
-        mobility_theme_sub = MobilityThemeSub(data.get(key))
-        mobility_theme = MobilityTheme(data[("mobility_theme",)])
-        if is_valid_mobility_theme_sub(mobility_theme, mobility_theme_sub):
-            return data
-        else:
+def mobility_theme_sub_validator(value: Any, context: Context):
+    return multiple_vocabulary_validator(value, MobilityThemeSub, context)
+
+
+def mobility_theme_sub_category_validator(key, data, errors, context):
+    """Every chosen data content subcategory must belong to one of the chosen categories."""
+    mobility_themes = [
+        MobilityTheme(iri)
+        for iri in theme_iris(data.get(("mobility_theme",)))
+        if MobilityTheme.is_known_iri(iri)
+    ]
+    for iri in theme_iris(data.get(key)):
+        # Unknown subcategories are already reported by mobility_theme_sub_validator
+        if MobilityThemeSub.is_known_iri(iri) and not is_valid_mobility_theme_sub(
+            mobility_themes, MobilityThemeSub(iri)
+        ):
             raise toolkit.Invalid(_("Invalid value of mobility theme sub category"))
-    return data
 
 
 def mobility_theme_validator(value: Any, context: Context):
-    if value:
-        if is_valid_mobility_theme(MobilityTheme(value)):
-            return value
-        else:
-            raise toolkit.Invalid(_("Invalid value of mobility theme category"))
-    return value
+    return multiple_vocabulary_validator(value, MobilityTheme, context)
 
 
 def phone_number_validator(value: Any, context: Context):
@@ -344,13 +347,14 @@ def dataset_reference_validator(value: Any, context: Context):
 
 def applicable_legislation_from_mobility_theme(key, data, errors, context):
     """
-    Set the dataset's applicable legislation from its data content category and subcategory.
+    Set the dataset's applicable legislation from its data content categories and subcategories.
 
     Any value sent by the form or the API is replaced. When no legislation applies,
     the field is left out so that a previously stored value is removed.
     """
     # Field validators run in alphabetical order, so the theme fields are not validated
-    # yet; unknown themes give no legislation and fail in their own validators.
+    # yet and may be a list or a single address; unknown themes give no legislation and
+    # fail in their own validators.
     legislation = applicable_legislation_for(
         data.get(("mobility_theme",)), data.get(("mobility_theme_sub",))
     )
