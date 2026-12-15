@@ -16,6 +16,7 @@ import "./modules/iri-fragment-input";
 import "./modules/language-menu";
 import "./modules/language-toggle-buttons";
 import "./modules/multi-select";
+import "./modules/nav-dropdown";
 import "./modules/organization-contact-form";
 import "./modules/organization-contact-select";
 import "./modules/temporal-coverage";

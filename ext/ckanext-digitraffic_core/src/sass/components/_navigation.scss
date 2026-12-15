@@ -132,6 +132,56 @@ $app-bar-nav: app-bar-nav;
 #app-navigation {
   background-color: #ffffff;
   color: #000000;
+
+  .nav-dropdown-button {
+    @include reset-style-for-select-and-button;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--digitraffic-nav-min-height);
+    padding: 0 var(--digitraffic-nav-side-padding);
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    border-bottom: $gray-border;
+
+    [data-lucide] {
+      width: $icon-height;
+      height: $icon-height;
+    }
+
+    [data-lucide^="chevron-"] {
+      display: none;
+    }
+
+    &[aria-expanded="true"] [data-lucide="chevron-up"] {
+      display: inline-block;
+    }
+
+    &[aria-expanded="false"] [data-lucide="chevron-down"] {
+      display: inline-block;
+    }
+  }
+
+  .nav-dropdown-menu {
+    display: none;
+
+    &.expanded {
+      display: flex;
+    }
+
+    a {
+      padding-left: calc(var(--digitraffic-nav-side-padding) * 2);
+
+      [data-lucide] {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
 }
 #nav-actions {
   display: flex;
@@ -278,6 +328,39 @@ $app-bar-nav: app-bar-nav;
     ul {
       flex-direction: row;
       align-items: center;
+    }
+  }
+  #app-navigation {
+    .nav-dropdown {
+      position: relative;
+    }
+
+    .nav-dropdown-button {
+      width: auto;
+      padding: 1rem 24px;
+      border-bottom: none;
+    }
+
+    .nav-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      z-index: var(--digitraffic-focus-z-index);
+      flex-direction: column;
+      align-items: stretch;
+      min-width: max-content;
+      background-color: var(--fds-color-brand-white, #ffffff);
+      border-top: 1px solid var(--fds-color-brand-black, #000000);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+
+      li:not(:last-child) a {
+        border-bottom: $gray-border;
+      }
+
+      a {
+        padding: 1rem 24px;
+        white-space: nowrap;
+      }
     }
   }
   #nav-actions {

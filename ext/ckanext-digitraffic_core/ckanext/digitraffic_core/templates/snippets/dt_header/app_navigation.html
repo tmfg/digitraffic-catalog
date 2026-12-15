@@ -2,8 +2,7 @@
 {% set org_type = h.default_group_type('organization') %}
 
 {% with dataset=(dataset_type ~ '.search', h.humanize_entity_type('package', dataset_type, 'main nav') or _('Datasets'), ["dataset", "resource"]),
-organization=(org_type ~ '.index', h.humanize_entity_type('organization', org_type, 'main nav') or _('Organizations'), ['organization']),
-about=('home.about', _('About'))%}
+organization=(org_type ~ '.index', h.humanize_entity_type('organization', org_type, 'main nav') or _('Organizations'), ['organization'])%}
 <div id="app-nav-bar-wrapper">
     <div id="app-nav-bar" data-module="digitraffic_core_app_navigation">
         <span class="datacatalog-header"><a href="{{ h.url_for('/') }}">{{ h.get_site_title() }}</a></span>
@@ -17,7 +16,27 @@ about=('home.about', _('About'))%}
         <div id="nav-interactions-wrapper" aria-labelledby="app-nav-hamburger-button">
             <nav id="app-navigation">
                 <ul>
-                    {{ h.build_nav_main(dataset, organization, about) }}
+                    {{ h.build_nav_main(dataset, organization) }}
+                    <li class="nav-dropdown{% if request.endpoint in ['home.about', 'digitraffic_pages.guides_page'] %} active{% endif %}"
+                        data-module="digitraffic_core_nav_dropdown">
+                        <button class="nav-dropdown-button"
+                                aria-controls="about-service-menu"
+                                aria-expanded="false">
+                            <span>{{ _('About the service') }}</span>
+                            <i data-lucide="chevron-down"></i>
+                            <i data-lucide="chevron-up"></i>
+                        </button>
+                        <ul id="about-service-menu" class="nav-dropdown-menu">
+                            <li><a href="{{ h.url_for('home.about') }}">{{ _('What is a national access point?') }}</a></li>
+                            <li><a href="{{ h.url_for('digitraffic_pages.guides_page') }}">{{ _('Guides') }}</a></li>
+                            <li>
+                                <a href="https://www.fintraffic.fi/fi/fintraffic/tietosuoja-ja-kayttoehdot" target="_blank" rel="noopener noreferrer">
+                                    <i data-lucide="external-link"></i>
+                                    <span>{{ _('Privacy and terms of use') }}</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
                 </ul>
             </nav>
             <div id="nav-actions">

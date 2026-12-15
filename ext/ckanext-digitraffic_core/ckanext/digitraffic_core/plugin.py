@@ -216,6 +216,9 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
     def instructions_page(self):
         return toolkit.render("home/instructions.html")
 
+    def guides_page(self):
+        return toolkit.render("home/guides.html")
+
     def logged_out_page(self) -> str:
         return toolkit.redirect_to("home.index")
 
@@ -259,6 +262,12 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
         _digitraffic_pages_blueprint.add_url_rule(
             "/help/instructions",
             view_func=self.instructions_page,
+            methods=["GET"],
+        )
+
+        _digitraffic_pages_blueprint.add_url_rule(
+            "/instructions",
+            view_func=self.guides_page,
             methods=["GET"],
         )
 
