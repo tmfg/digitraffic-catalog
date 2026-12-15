@@ -489,6 +489,8 @@ For repeating URL fields (e.g. `quality_description`, `dqv:hasQualityAnnotation`
 
 **Why:** Search system handles repeating fields specially (joins values). Mismatch causes index errors or missing results.
 
+**Published RDF:** `before_dataset_index` also runs the dataset form's validation and stores the result as `metadata_valid`. `catalog.ttl` lists only datasets where it is `true`, and a dataset's own RDF (`/dataset/<id>.ttl` etc.) returns 404 when the dataset fails validation. Its page then shows a note that the RDF metadata is not available, and to users who can edit the dataset also the fields to fix (`profiles/metadata_validity.py`, `actions/dcat.py`). So a change that makes a field required, or stricter, takes every stored dataset that does not meet it out of the catalogue once the index is rebuilt. Check how many stored datasets the change affects, and migrate their data where it can be derived.
+
 ---
 
 ### 8. Database Migration

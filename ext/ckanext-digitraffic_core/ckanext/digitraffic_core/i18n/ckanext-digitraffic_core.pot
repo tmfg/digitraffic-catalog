@@ -779,19 +779,39 @@ msgid "Choose a contact"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/scheming/package/read.html:25
-msgid "XML format"
-msgstr ""
-
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:26
-msgid "N3 format"
-msgstr ""
-
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:27
-msgid "TTL format"
+msgid "RDF metadata"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/scheming/package/read.html:28
+msgid "XML format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:29
+msgid "N3 format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:30
+msgid "TTL format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:31
 msgid "JSON format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:34
+msgid "The RDF metadata is not available because the dataset is missing required information."
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:37
+msgid "Information to add or correct:"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:39
+msgid "Dataset:"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:47
+msgid "Resources:"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/scheming/package/snippets/additional_info.html:89
