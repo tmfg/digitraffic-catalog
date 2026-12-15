@@ -30,7 +30,7 @@ organization=(org_type ~ '.index', h.humanize_entity_type('organization', org_ty
                             <li><a href="{{ h.url_for('home.about') }}">{{ _('What is a national access point?') }}</a></li>
                             <li><a href="{{ h.url_for('digitraffic_pages.guides_page') }}">{{ _('Guides') }}</a></li>
                             <li>
-                                <a href="https://www.fintraffic.fi/fi/fintraffic/tietosuoja-ja-kayttoehdot" target="_blank" rel="noopener noreferrer">
+                                <a href="{{ h.privacy_policy_url() }}" target="_blank" rel="noopener noreferrer">
                                     <i data-lucide="external-link"></i>
                                     <span>{{ _('Privacy and terms of use') }}</span>
                                 </a>

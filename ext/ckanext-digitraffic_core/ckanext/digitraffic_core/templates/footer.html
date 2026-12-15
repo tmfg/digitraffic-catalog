@@ -1,68 +1,81 @@
+{% set fintraffic_urls = {"fi": "https://www.fintraffic.fi/fi", "en": "https://www.fintraffic.fi/en", "sv": "https://www.fintraffic.fi/sv"} %}
+{% set fintraffic_url = fintraffic_urls.get(h.lang()) or fintraffic_urls.fi %}
 <div id="footer-wrapper">
     <footer id="footer">
         <div id="footer-branding">
-            <a href="https://www.fintraffic.fi/fi">
+            <a href="{{ fintraffic_url }}">
                 <svg viewBox="0 0 253 42" style="height: 18px">
                     <use href="/assets/fintraffic_horizontal_white.svg#fintraffic_horizontal_white"></use>
                 </svg>
             </a>
-            <a href="https://www.fintraffic.fi/fi">
+            <a href="{{ fintraffic_url }}">
                 fintraffic.fi
             </a>
         </div>
         <div id="footer-divider"></div>
         {% with first_column_links=[
         {
-        "title": "Liikennetilanne",
-        "url": "https://liikennetilanne.fintraffic.fi"
+        "title": _("Traffic Situation"),
+        "url": "https://liikennetilanne.fintraffic.fi",
+        "urls": {"en": "https://liikennetilanne.fintraffic.fi/?lang=en", "sv": "https://liikennetilanne.fintraffic.fi/?lang=sv"}
         },
         {
-        "title": "Fintraffic Mobiili",
-        "url": "https://www.fintraffic.fi/fi/mobiili"
+        "title": _("Fintraffic App"),
+        "url": "https://www.fintraffic.fi/fi/mobiili",
+        "urls": {"en": "", "sv": ""}
         },
         {
-        "title": "Palauteväylä",
-        "url": "https://palautevayla.fi/aspa"
+        "title": _("Feedback Channel"),
+        "url": "https://palautevayla.fi/aspa",
+        "urls": {"en": "https://www.palautevayla.fi/aspa/en/liikenteen-asiakaspalvelu-etsi-tietoa", "sv": "https://www.palautevayla.fi/aspa/sv/liikenteen-asiakaspalvelu-etsi-tietoa"}
         },
         {
-        "title": "Junalähdöt",
-        "url": "https://junalahdot.fi/"
+        "title": _("Train Departures"),
+        "url": "https://junalahdot.fi/",
+        "urls": {"en": "https://junalahdot.fi/?lang=3", "sv": "https://junalahdot.fi/?lang=2"}
         },
         {
         "title": "Fintraffic Sky",
-        "url": "https://sky.fintraffic.fi/"
+        "url": "https://sky.fintraffic.fi/",
+        "urls": {"en": "", "sv": ""}
         }
         ],
         second_column_links=[
         {
         "title": "Digitraffic",
-        "url": "https://www.digitraffic.fi/"
+        "url": "https://www.digitraffic.fi/",
+        "urls": {"en": "https://www.digitraffic.fi/en/", "sv": "https://www.digitraffic.fi/en/"}
         },
         {
         "title": "Digitransit",
-        "url": "https://digitransit.fi/"
+        "url": "https://digitransit.fi/",
+        "urls": {"en": "https://digitransit.fi/en/", "sv": "https://digitransit.fi/en/"}
         },
         {
         "title": "NAP",
-        "url": "https://www.finap.fi"
+        "url": "https://www.finap.fi",
+        "urls": {"en": "https://finap.fi/en/index.html", "sv": "https://finap.fi/sv/index.html"}
         }
         ],
         third_column_links=[
         {
-        "title": "Saavutettavuus",
-        "url": "https://www.fintraffic.fi/fi/fintraffic/saavutettavuusselosteet"
+        "title": _("Accessibility"),
+        "url": "https://www.fintraffic.fi/fi/fintraffic/saavutettavuusselosteet",
+        "urls": {"en": "https://www.fintraffic.fi/en", "sv": "https://www.fintraffic.fi/sv/fintraffic/tillganglighetsutlatande"}
         },
         {
-        "title": "Tietosuoja ja käyttöehdot",
-        "url": "https://www.fintraffic.fi/fi/fintraffic/tietosuoja-ja-kayttoehdot"
+        "title": _("Privacy Policy"),
+        "url": h.privacy_policy_url(),
         },
         {
-        "title": "Palaute",
-        "url": "https://www.fintraffic.fi/fi/palaute"
+        "title": _("Feedback"),
+        "url": "https://www.fintraffic.fi/fi/palaute",
+        "only_lang": "fi"
         },
         {
-        "title": "Yhteystiedot",
-        "url": "https://www.fintraffic.fi/fi/yhteystiedot"
+        "title": _("Contact Information"),
+        "url": "https://www.fintraffic.fi/fi/yhteystiedot",
+        "urls": {"en": "https://www.fintraffic.fi/en/fintraffic/contact-information-and-invoicing-instructions", "sv": "https://www.fintraffic.fi/sv/fintraffic/kontaktuppgifter"}
         }
         ] %}
         <nav class="navigation"

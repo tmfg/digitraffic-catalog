@@ -1477,3 +1477,35 @@ msgstr "Tietosuoja ja käyttöehdot"
 #: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:25
 msgid "Guides"
 msgstr "Ohjeet"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Traffic Situation"
+msgstr "Liikennetilanne"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Fintraffic App"
+msgstr "Fintraffic Mobiili"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback Channel"
+msgstr "Palauteväylä"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Train Departures"
+msgstr "Junalähdöt"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Accessibility"
+msgstr "Saavutettavuus"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Privacy Policy"
+msgstr "Tietosuoja ja käyttöehdot"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback"
+msgstr "Palaute"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Contact Information"
+msgstr "Yhteystiedot"
