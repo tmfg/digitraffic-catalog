@@ -2,6 +2,9 @@
 
 import pytest
 from ckan.tests import factories
+from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
+    create_dataset,
+)
 
 
 @pytest.mark.usefixtures("with_plugins", "clean_db")
@@ -12,16 +15,25 @@ class TestGroupRoutesRemoved:
             "/group/",
             "/fi/group/",
             "/group/new",
-            "/group/some-group",
-            "/group/activity/some-group",
             "/dashboard/groups",
         ],
     )
     def test_group_pages_are_not_found(self, app, path):
         assert app.get(path, status=404)
 
-    def test_dataset_groups_tab_is_not_found(self, app):
-        dataset = factories.Dataset()
+    @pytest.mark.parametrize("path", ["/group/{}", "/group/about/{}"])
+    def test_existing_group_pages_are_not_found(self, app, path):
+        group = factories.Group()
+
+        assert app.get(path.format(group["name"]), status=404)
+
+    def test_user_groups_tab_is_not_found(self, app):
+        user = factories.User()
+
+        assert app.get(f"/user/{user['name']}/groups", status=404)
+
+    def test_dataset_groups_tab_is_not_found_for_an_existing_dataset(self, app):
+        dataset = create_dataset(factories.Organization())
 
         assert app.get(f"/dataset/groups/{dataset['name']}", status=404)
 
