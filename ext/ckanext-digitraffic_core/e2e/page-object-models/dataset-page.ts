@@ -64,7 +64,7 @@ export class DatasetPage extends BasePage {
   readonly rightsHolders: Locator
 
   constructor(page: Page, datasetId: string) {
-    super(page, [page.getByRole('heading', { name: 'RDF links' })]);
+    super(page, [page.getByRole('heading', { name: 'RDF-metatiedot' })]);
     this.datasetId = datasetId;
     this.pageUrl = urlify(pathParameterURL(URL.Dataset, { 'datasetId': datasetId }));
     this.ttlLink = this.page.getByRole('link', { name: 'TTL-muoto' });
