@@ -38,6 +38,8 @@ id - id for select
         <i data-lucide="globe"></i>
         {% if is_icon_select %}
             <span class="language-label">{{ language_labels.get(current_lang, current_lang) }}</span>
+            <i data-lucide="chevron-down"></i>
+            <i data-lucide="chevron-up"></i>
         {% endif %}
     </nav>
     <input type="hidden" name="url" id="language-option-hidden" />

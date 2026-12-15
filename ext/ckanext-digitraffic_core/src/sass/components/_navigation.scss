@@ -188,6 +188,9 @@ $app-bar-nav: app-bar-nav;
   flex-wrap: wrap;
   flex-direction: column;
   align-items: stretch;
+  .list-unstyled a {
+    white-space: nowrap;
+  }
   .site-search {
     --digitraffic-nav-search-radius: 17px;
     margin: 0;
@@ -248,6 +251,24 @@ $app-bar-nav: app-bar-nav;
       .language-label {
         pointer-events: none;
         white-space: nowrap;
+      }
+      [data-lucide^="chevron-"] {
+        display: none;
+        pointer-events: none;
+        flex-shrink: 0;
+        width: $icon-height;
+        height: $icon-height;
+      }
+      [data-lucide="chevron-down"] {
+        display: inline-block;
+      }
+      &.open {
+        [data-lucide="chevron-down"] {
+          display: none;
+        }
+        [data-lucide="chevron-up"] {
+          display: inline-block;
+        }
       }
     }
   }
