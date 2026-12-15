@@ -1,6 +1,7 @@
 """Group pages and group API actions are removed."""
 
 import pytest
+from ckan.plugins.toolkit import url_for
 from ckan.tests import factories
 from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
     create_dataset,
@@ -30,7 +31,7 @@ class TestGroupRoutesRemoved:
     def test_user_groups_tab_is_not_found(self, app):
         user = factories.User()
 
-        assert app.get(f"/user/{user['name']}/groups", status=404)
+        assert app.get(url_for("user.read_groups", id=user["name"]), status=404)
 
     def test_dataset_groups_tab_is_not_found_for_an_existing_dataset(self, app):
         dataset = create_dataset(factories.Organization())
