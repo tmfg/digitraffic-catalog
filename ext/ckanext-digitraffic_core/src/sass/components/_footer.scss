@@ -53,6 +53,24 @@
   gap: 1rem;
 }
 
+#footer-tisgrade {
+  margin-left: auto;
+
+  img {
+    width: 355px;
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  #footer-tisgrade {
+    margin-left: 0;
+    flex: 1 1 100%;
+    margin-top: 1rem;
+  }
+}
+
 #footer-divider {
   border-top: 1px solid var(--fds-color-neutral-200);
   flex: 1 1 100%;
@@ -62,7 +80,6 @@
 .footer-menu {
   display: flex;
   flex-direction: column;
-  font-weight: 600;
   line-height: 1.6rem;
 }
 

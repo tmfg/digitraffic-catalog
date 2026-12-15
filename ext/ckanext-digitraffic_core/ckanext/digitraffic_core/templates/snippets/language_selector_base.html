@@ -26,6 +26,11 @@ id - id for select
             {% endif %}
 
             <div class="custom-language-option" data-value="{{ clean_url }}"  {% if locale.short_name == current_lang %}selected="selected"{% endif %} role="menuitem" tabindex="0">
+                <span class="checkmark-container">
+                    {% if locale.short_name == current_lang %}
+                    <span class="checkmark">✔</span>
+                    {% endif %}
+                </span>
                 {{ language_labels.get(locale.short_name, (locale.display_name or locale.english_name).capitalize()) }}
             </div>
             {% endfor %}

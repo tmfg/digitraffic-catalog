@@ -233,6 +233,15 @@ $app-bar-nav: app-bar-nav;
     cursor: pointer;
   }
 
+  .checkmark-container {
+    width: 10px;
+    margin-right: 5px;
+  }
+
+  .checkmark-container .checkmark {
+    color: black;
+  }
+
   .custom-language-option:hover {
     background-color: #f1f1f1;
   }
