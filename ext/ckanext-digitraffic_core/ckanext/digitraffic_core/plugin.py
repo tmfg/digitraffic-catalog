@@ -89,6 +89,7 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
     plugins.implements(plugins.IAuthFunctions)
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.IPackageController, inherit=True)
+    plugins.implements(plugins.IFacets, inherit=True)
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IMiddleware)
     plugins.implements(plugins.IClick)
@@ -162,6 +163,14 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
         # templates.
         toolkit.add_resource("assets", "digitraffic_core")
         toolkit.add_resource("assets", "digitraffic_web_component")
+
+    def dataset_facets(self, facets_dict, package_type):
+        facets_dict.pop("tags", None)
+        return facets_dict
+
+    def organization_facets(self, facets_dict, organization_type, package_type):
+        facets_dict.pop("tags", None)
+        return facets_dict
 
     def before_dataset_index(self, data_dict):
         return before_dataset_index(data_dict)
