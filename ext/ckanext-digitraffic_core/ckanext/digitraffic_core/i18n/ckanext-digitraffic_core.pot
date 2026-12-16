@@ -1324,7 +1324,7 @@ msgid "Accessibility"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/footer.html
-msgid "Privacy Policy"
+msgid "Privacy policy"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/footer.html
@@ -1332,5 +1332,5 @@ msgid "Feedback"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/footer.html
-msgid "Contact Information"
+msgid "Contact information"
 msgstr ""

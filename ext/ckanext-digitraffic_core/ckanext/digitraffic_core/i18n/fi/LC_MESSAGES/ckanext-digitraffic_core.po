@@ -1499,7 +1499,7 @@ msgid "Accessibility"
 msgstr "Saavutettavuus"
 
 #: ckanext/digitraffic_core/templates/footer.html
-msgid "Privacy Policy"
+msgid "Privacy policy"
 msgstr "Tietosuoja ja käyttöehdot"
 
 #: ckanext/digitraffic_core/templates/footer.html
@@ -1507,5 +1507,5 @@ msgid "Feedback"
 msgstr "Palaute"
 
 #: ckanext/digitraffic_core/templates/footer.html
-msgid "Contact Information"
+msgid "Contact information"
 msgstr "Yhteystiedot"

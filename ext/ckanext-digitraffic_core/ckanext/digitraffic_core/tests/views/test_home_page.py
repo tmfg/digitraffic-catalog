@@ -62,7 +62,7 @@ class TestFooterLocalization:
         "lang, present, absent",
         [
             ("fi", ["Liikennetilanne", "Saavutettavuus", "Palaute"], ["Accessibility"]),
-            ("en", ["Traffic Situation", "Accessibility", "Contact Information"], ["Palaute", "Feedback<"]),
+            ("en", ["Traffic Situation", "Accessibility", "Contact information"], ["Palaute", "Feedback<"]),
             ("sv", ["Trafikläget", "Tillgänglighetsutlåtande", "Kontaktinformation"], ["Palaute", "Feedback<"]),
         ],
     )
@@ -123,11 +123,12 @@ class TestLanguageSpecificLinks:
 
 @pytest.mark.usefixtures("with_plugins")
 class TestFooterBrandingLink:
-    def test_logo_and_text_link_to_fintraffic_fi(self, app):
+    @pytest.mark.parametrize("lang", ["fi", "en", "sv"])
+    def test_logo_and_text_link_to_fintraffic_fi_in_the_current_language(self, app, lang):
         # when
-        body = app.get("/en/").body
+        body = app.get(f"/{lang}/").body
         branding = body[body.index('id="footer-branding"'):]
         branding = branding[: branding.index('id="footer-divider"')]
 
         # then
-        assert branding.count('href="https://www.fintraffic.fi/fi"') == 2
+        assert branding.count(f'href="https://www.fintraffic.fi/{lang}"') == 2

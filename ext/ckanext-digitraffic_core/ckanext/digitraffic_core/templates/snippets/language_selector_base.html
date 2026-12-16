@@ -6,7 +6,7 @@ id - id for select
 #}
 
 {% set current_lang = request.environ.CKAN_LANG %}
-{% set language_labels = {'fi': 'Suomeksi', 'sv': 'På Svenska', 'en': 'In English'} %}
+{% set language_labels = {'fi': 'Suomeksi', 'sv': 'På svenska', 'en': 'In English'} %}
 <div data-module="digitraffic_core_language_menu">
 <form id="language-menu-form" class="lang-select {% if is_icon_select %}lang-icon{% endif %}" action="{% url_for 'util.internal_redirect' %}" method="POST">
     {{ h.csrf_input() }}
