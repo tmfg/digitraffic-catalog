@@ -38,8 +38,11 @@ This guide covers best practices for creating and deploying database migrations 
 
 ```bash
 ckan db upgrade -p digitraffic_core     # apply pending migrations (idempotent)
-ckan db downgrade -p digitraffic_core   # revert the plugin's latest migration
+ckan db downgrade -p digitraffic_core -v <previous revision>   # revert down to <previous revision>
 ```
+
+`ckan db downgrade` defaults to `--version base`: without `-v` it reverts **every** migration of the
+plugin. To revert only the latest one, give the revision before it (its `down_revision`).
 
 In deployed environments migrations run automatically during container initialization (before app starts).
 
@@ -55,7 +58,7 @@ In deployed environments migrations run automatically during container initializ
 
 **DDL (schema changes) and data changes are treated differently:**
 
-| | Extension's own tables (`digitraffic_user_info`, `vaco_entry`, ...) | CKAN tables (`package`, `package_extra`, `resource`, `user`, `group`, ...) |
+| | Extension's own tables (`digitraffic_user_info`, `vaco_entry`, `vaco_context`, ...) | CKAN tables (`package`, `package_extra`, `resource`, `user`, `group`, ...) |
 |---|---|---|
 | **DDL** (create/alter/drop tables, columns, indexes, constraints, foreign keys) | ✅ Yes, with Alembic's `op.*` operations | ❌ **NEVER** |
 | **Data changes** (`UPDATE`/`INSERT`/`DELETE` rows) | ✅ Yes | ✅ Yes, when stored data needs converting (e.g. rewriting `package.extras`), see [Data Migrations on CKAN Tables](#data-migrations-on-ckan-tables) |
@@ -309,7 +312,7 @@ For how the Solr index works, how to detect a stale index and how to reindex, se
 1. For data migrations, create a few datasets in the old format first (and note a few values to compare)
 2. Apply the migration: `ckan db upgrade -p digitraffic_core`
 3. Verify: for DDL on your own tables, check with `psql` (e.g. `\d my_table`); for data migrations, check the converted rows (e.g. `SELECT id, extras FROM package WHERE ...`)
-4. Revert it: `ckan db downgrade -p digitraffic_core`, and verify the change is fully undone (data back in the old format, schema changes removed)
+4. Revert it: `ckan db downgrade -p digitraffic_core -v <its down_revision>`, and verify the change is fully undone (data back in the old format, schema changes removed)
 5. Apply it again to confirm `upgrade()` works after a `downgrade()`
 6. For data migrations, rebuild the search index locally (`ckan search-index rebuild`) and check that the API returns the new format
 7. Run the full test suite
@@ -330,7 +333,7 @@ For how the Solr index works, how to detect a stale index and how to reindex, se
 4. **Wrong JSONB operators:** `->` returns JSONB (use for objects), `->>` returns text (use for strings); in SQL use `extras->'field'->>'subfield'`, not Python dict syntax
 5. **Using CKAN functions in migration** (e.g. `ckan.lib.search.rebuild()`): the CKAN app isn't loaded in the Alembic context. Use only Alembic/SQLAlchemy operations and plain SQL
 6. **DDL on CKAN tables:** not allowed (see [What Migrations May Touch](#what-migrations-may-touch)); only data changes are
-7. **`downgrade()` isn't the exact reverse of `upgrade()`:** `ckan db downgrade -p digitraffic_core` then fails or leaves leftovers
+7. **`downgrade()` isn't the exact reverse of `upgrade()`:** `ckan db downgrade -p digitraffic_core -v <down_revision>` then fails or leaves leftovers
 8. **Missing `::text` cast in `downgrade()`** when restoring a repeating field (see [Data Migrations on CKAN Tables](#data-migrations-on-ckan-tables))
 9. **`violates check constraint "package_flat_extras"`:** the `UPDATE` writes a value into `package.extras` that is not a string, usually `null` from a missing value. Wrap the built object in `jsonb_strip_nulls()` (see [CKAN 2.12+ storage](#ckan-212-storage))
 
@@ -380,7 +383,7 @@ After a data migration, this is a stale Solr search index, not a migration probl
 - ✅ Handle NULL/missing values gracefully and avoid data loss
 - ✅ Log how many rows were affected
 - ✅ Note the local `ckan search-index rebuild` in the migration docstring/log for data migrations
-- ✅ Test `upgrade()` and `downgrade()` locally with `ckan db upgrade/downgrade -p digitraffic_core`
+- ✅ Test `upgrade()` and `downgrade()` locally with `ckan db upgrade -p digitraffic_core` and `ckan db downgrade -p digitraffic_core -v <down_revision>`
 - ✅ Keep each migration focused on one change
 
 ### ❌ DON'T
