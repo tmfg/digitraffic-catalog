@@ -4,7 +4,7 @@ dataset form's validation."""
 import pytest
 from ckan import model
 from ckan.plugins.toolkit import url_for
-from ckan.tests import factories
+from ckan.tests import factories, helpers
 from ckanext.dcat.utils import dataset_uri
 from rdflib import Graph, URIRef
 from rdflib.namespace import DCAT, RDF
@@ -12,6 +12,7 @@ from rdflib.namespace import DCAT, RDF
 from ckanext.digitraffic_core.model.format import Format
 from ckanext.digitraffic_core.model.mobility_data_standard import MobilityDataStandard
 from ckanext.digitraffic_core.model.rights_type import RightsType
+from ckanext.digitraffic_core.profiles.metadata_validity import dataset_metadata_problems
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
     linked_dataset,
     reindex,
@@ -27,11 +28,11 @@ def _resource() -> dict:
     }
 
 
-def _remove_rights_type(dataset: dict) -> None:
-    """Drop the resource's rights type past validation, as data written straight into the database
-    can lack it."""
+def _remove_resource_field(dataset: dict, field: str) -> None:
+    """Drop a field of the dataset's resource past validation, as data written straight into the
+    database can lack it."""
     resource = model.Session.get(model.Resource, dataset["resources"][0]["id"])
-    resource.extras = {key: value for key, value in resource.extras.items() if key != "rights_type"}
+    resource.extras = {key: value for key, value in resource.extras.items() if key != field}
     model.Session.commit()
     reindex(dataset["id"])
 
@@ -42,7 +43,7 @@ def datasets() -> tuple[dict, dict]:
     organization = factories.Organization()
     valid = linked_dataset(organization, resources=[_resource()])
     invalid = linked_dataset(organization, resources=[_resource()])
-    _remove_rights_type(invalid)
+    _remove_resource_field(invalid, "rights_type")
     return valid, invalid
 
 
@@ -64,6 +65,37 @@ class TestDcatPublication:
 
         app.get(f"/dataset/{valid['id']}.ttl", status=200)
         app.get(f"/dataset/{invalid['id']}.ttl", status=404)
+
+    def test_distribution_stored_without_format_iri_is_not_published(self, app, datasets):
+        # given: validation would fill in the format IRI, but the RDF is built from the stored
+        # distribution
+        valid, _ = datasets
+        _remove_resource_field(valid, "format_iri")
+
+        # when
+        turtle = app.get("/catalog.ttl").body
+
+        # then
+        graph = Graph().parse(data=turtle, format="turtle")
+        assert not set(graph.subjects(RDF.type, DCAT.Dataset))
+        app.get(f"/dataset/{valid['id']}.ttl", status=404)
+        problems = dataset_metadata_problems(valid["id"])
+        assert problems["resources"][0]["fields"] == ["Format"]
+
+    def test_editing_the_distribution_stores_its_format_iri(self, app, datasets):
+        # given
+        valid, _ = datasets
+        _remove_resource_field(valid, "format_iri")
+        stored = helpers.call_action("resource_show", id=valid["resources"][0]["id"])
+
+        # when: CKAN skips validation, which fills in the IRI, if no field changed
+        description = {**stored["description_translated"], "en": "Edited"}
+        helpers.call_action("resource_update", **dict(stored, description_translated=description))
+
+        # then
+        app.get(f"/dataset/{valid['id']}.ttl", status=200)
+        graph = Graph().parse(data=app.get("/catalog.ttl").body, format="turtle")
+        assert set(graph.subjects(RDF.type, DCAT.Dataset)) == {URIRef(dataset_uri(valid))}
 
     def test_dataset_page_links_rdf_of_valid_metadata(self, app, datasets):
         valid, _ = datasets

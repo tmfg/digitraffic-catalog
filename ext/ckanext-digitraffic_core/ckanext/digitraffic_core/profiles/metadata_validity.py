@@ -45,7 +45,25 @@ def metadata_errors(dataset_dict: dict[str, Any]) -> dict[str, Any]:
         plugin.update_package_schema(),
         "package_update",
     )
+    _add_missing_format_iri_errors(dataset_dict.get("resources") or [], errors)
     return errors
+
+
+def _add_missing_format_iri_errors(resources: list[dict[str, Any]], errors: dict[str, Any]) -> None:
+    """
+    Validation fills in a distribution's format IRI from its format label, but only on the
+    validated copy; the RDF is built from the stored distribution. A distribution stored without
+    the IRI is reported under its format. Saving the distribution with some field changed stores
+    the IRI; CKAN skips validation when nothing changed.
+    """
+    missing = [index for index, resource in enumerate(resources) if not resource.get("format_iri")]
+    if not missing:
+        return
+    resource_errors = list(errors.get("resources") or [])
+    resource_errors += [{} for _ in range(len(resources) - len(resource_errors))]
+    for index in missing:
+        resource_errors[index].setdefault("format", []).append("The format IRI is not stored")
+    errors["resources"] = resource_errors
 
 
 def _dataset_from_database(dataset_id: str) -> dict[str, Any]:
