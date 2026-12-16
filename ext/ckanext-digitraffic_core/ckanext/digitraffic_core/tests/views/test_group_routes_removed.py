@@ -2,7 +2,7 @@
 
 import pytest
 from ckan.plugins.toolkit import url_for
-from ckan.tests import factories
+from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.tests.validators.test_dataset_validators import (
     create_dataset,
 )
@@ -36,7 +36,11 @@ class TestGroupRoutesRemoved:
     def test_dataset_groups_tab_is_not_found_for_an_existing_dataset(self, app):
         dataset = create_dataset(factories.Organization())
 
-        assert app.get(f"/dataset/groups/{dataset['name']}", status=404)
+        try:
+            assert app.get(f"/dataset/groups/{dataset['name']}", status=404)
+        finally:
+            # the clean_db fixture does not remove the dataset from the Solr index
+            helpers.call_action("dataset_purge", id=dataset["id"])
 
     @pytest.mark.parametrize("action", ["group_list", "group_show", "group_create"])
     def test_group_api_actions_are_not_found(self, app, action):
@@ -46,3 +50,18 @@ class TestGroupRoutesRemoved:
 
     def test_organization_api_actions_still_work(self, app):
         assert app.get("/api/3/action/organization_list", status=200)
+
+
+@pytest.mark.usefixtures("with_plugins", "clean_db")
+class TestGroupFacetRemoved:
+    def test_dataset_search_has_no_groups_facet(self, app):
+        body = app.get("/fi/dataset/").body
+
+        assert "Ryhmät" not in body
+
+    def test_organization_page_has_no_groups_facet(self, app):
+        organization = factories.Organization()
+
+        body = app.get(f"/fi/organization/{organization['name']}").body
+
+        assert "Ryhmät" not in body
