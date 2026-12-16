@@ -1,8 +1,13 @@
 import pytest
 from ckan import model
-from ckan.tests import factories
+from ckan.tests import factories, helpers
 from ckanext.digitraffic_core.model.rights_type import RightsType
+from ckanext.digitraffic_core.orm_model.vaco_context import VacoContext
+from ckanext.digitraffic_core.orm_model.vaco_context_repository import (
+    VacoContextRepository,
+)
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
+from sqlalchemy.exc import IntegrityError
 from ckanext.digitraffic_core.tests.organization_contacts.contact_test_util import (
     INDIVIDUAL_TYPE,
     links,
@@ -44,6 +49,15 @@ def entries_of(resource_id):
     )
 
 
+def context_of(resource_id):
+    return VacoContextRepository(model.Session).find_context(resource_id)
+
+
+def store_context(resource_id, context):
+    model.Session.add(VacoContext(resource_id=resource_id, context=context))
+    model.Session.commit()
+
+
 @pytest.mark.usefixtures("vaco_table", "clean_index", "with_plugins")
 class TestSubmit:
     def test_sends_gtfs_netex_and_gbfs_resources(self):
@@ -67,7 +81,13 @@ class TestSubmit:
         result = submit_all(client)
 
         assert (result.sent, result.failed, result.skipped) == (3, 0, 0)
-        gtfs, netex, gbfs, _ = dataset["resources"]
+        gtfs, netex, gbfs, other = dataset["resources"]
+        assert [context_of(r["id"]) for r in dataset["resources"]] == [
+            gtfs["id"],
+            netex["id"],
+            gbfs["id"],
+            None,
+        ]
         metadata = {
             "caller": "FINAP",
             "operator-name": organization["title"],
@@ -279,6 +299,7 @@ class TestSubmit:
         assert (result.sent, result.failed, result.skipped) == (0, 0, 1)
         assert client.payloads == []
         assert entries_of(dataset["resources"][0]["id"]) == []
+        assert context_of(dataset["resources"][0]["id"]) is None
 
     def test_a_failed_send_is_recorded_and_the_rest_are_sent(self):
         organization = factories.Organization(ytunnus="9000001-1")
@@ -300,6 +321,8 @@ class TestSubmit:
         assert failed.status == SEND_FAILED
         assert failed.complete
         assert "boom" in failed.error
+        # The context is fixed from the first attempt on, also when it fails
+        assert context_of(broken["id"]) == broken["id"]
         [sent] = entries_of(working["id"])
         assert sent.entry_public_id == "entry-2"
 
@@ -320,3 +343,43 @@ class TestSubmit:
 
         assert "etag" not in client.payloads[0]
         assert client.payloads[0]["context"] == resource_id
+
+    def test_a_resource_is_sent_with_its_stored_context_also_after_a_form_save(self):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[resource("https://feed.example/gtfs.zip", "gtfs", "GTFS")],
+        )
+        resource_id = dataset["resources"][0]["id"]
+        store_context(resource_id, "172/3628/1325")
+        submit_all(FakeVacoClient())
+        # The resource form posts only its own fields; CKAN replaces the stored resource with them
+        helpers.call_action(
+            "resource_update",
+            id=resource_id,
+            **resource("https://feed.example/new.zip", "gtfs", "GTFS"),
+        )
+        client = FakeVacoClient()
+
+        submit_one(client, resource_id)
+
+        assert client.payloads[0]["url"] == "https://feed.example/new.zip"
+        assert client.payloads[0]["context"] == "172/3628/1325"
+        assert context_of(resource_id) == "172/3628/1325"
+
+    def test_a_context_taken_by_another_resource_is_not_reused(self):
+        organization = factories.Organization(ytunnus="9000001-1")
+        dataset = create_dataset(
+            organization,
+            resources=[resource("https://feed.example/gtfs.zip", "gtfs", "GTFS")],
+        )
+        resource_id = dataset["resources"][0]["id"]
+        store_context("another-resource", resource_id)
+        client = FakeVacoClient()
+
+        with pytest.raises(IntegrityError):
+            submit_all(client)
+
+        model.Session.rollback()
+        assert client.payloads == []
+        assert context_of(resource_id) is None

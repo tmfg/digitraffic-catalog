@@ -197,6 +197,7 @@ class TestConvertedResource:
             "netex",
             "9000001-1",
             "Operator",
+            "netex",
         )
 
         assert payload["validations"] == [{"name": "netex.entur"}]
