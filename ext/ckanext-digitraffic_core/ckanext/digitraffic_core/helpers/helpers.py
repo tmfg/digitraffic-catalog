@@ -11,6 +11,7 @@ from ckan.types import Context
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
+from ckanext.digitraffic_core.profiles.metadata_validity import dataset_metadata_problems
 from ckanext.digitraffic_core.vaco.display import vaco_validation
 import sqlalchemy as sa
 
@@ -186,4 +187,5 @@ helpers = {
     "organization_contact_choices": organization_contact_choices,
     "affiliation_choices": affiliation_choices,
     "vaco_validation": vaco_validation,
+    "dataset_metadata_problems": dataset_metadata_problems,
 }

@@ -19,14 +19,41 @@
 {% endblock %}
 
 {% block package_additional_info %}
+    {% set metadata_problems = h.dataset_metadata_problems(pkg.id) %}
+    {% set metadata_valid = not (metadata_problems.dataset or metadata_problems.resources) %}
     <section class="rdf-links">
-        <h3>RDF links</h3>
+        <h3>{% trans %}RDF metadata{% endtrans %}</h3>
+        {% if metadata_valid %}
         {% with endpoint=h.dcat_get_endpoint('dataset')  %}
             <a href="{{ h.url_for(endpoint, _id=pkg.id, _format='xml', _external=True) }}" type="application/rdf+xml" target="_blank">{% trans %}XML format{% endtrans %}</a>
             <a href="{{ h.url_for(endpoint, _id=pkg.id, _format='n3', _external=True) }}" type="text/n3" target="_blank">{% trans %}N3 format{% endtrans %}</a>
             <a href="{{ h.url_for(endpoint, _id=pkg.id, _format='ttl', _external=True) }}" type="text/ttl" target="_blank">{% trans %}TTL format{% endtrans %}</a>
             <a href="{{ h.url_for(endpoint, _id=pkg.id, _format='jsonld', _external=True) }}" type="application/ld+json" target="_blank">{% trans %}JSON format{% endtrans %}</a>
         {% endwith %}
+        {% else %}
+            <p class="text-muted">{% trans %}The RDF metadata is not available because the dataset is missing required information.{% endtrans %}</p>
+            {% if h.check_access('package_update', {'id': pkg.id}) %}
+            <div class="metadata-problems">
+                <p>{% trans %}Information to add or correct:{% endtrans %}</p>
+                {% if metadata_problems.dataset %}
+                <p class="metadata-problems-group">{% trans %}Dataset:{% endtrans %}</p>
+                <ul class="metadata-problems-dataset">
+                    {% for field in metadata_problems.dataset %}
+                    <li>{{ field }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                {% if metadata_problems.resources %}
+                <p class="metadata-problems-group">{% trans %}Resources:{% endtrans %}</p>
+                <ul class="metadata-problems-resources">
+                    {% for resource in metadata_problems.resources %}
+                    <li><a href="{{ h.url_for(pkg.type ~ '_resource.edit', id=pkg.name, resource_id=resource.id) }}">{{ resource.name }}</a>: {{ resource.fields | join(', ') }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            {% endif %}
+        {% endif %}
     </section>
     {{ super() }}
 

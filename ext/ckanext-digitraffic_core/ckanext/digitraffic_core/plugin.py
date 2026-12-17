@@ -4,6 +4,7 @@ from typing import Union
 
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
+import ckanext.digitraffic_core.actions.dcat as dcat_actions
 import ckanext.digitraffic_core.actions.digitraffic_user_info as dui_actions
 import ckanext.digitraffic_core.actions.organization as organization_actions
 import ckanext.digitraffic_core.actions.organization_contact as organization_contact_actions
@@ -200,6 +201,9 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "organization_contact_create": organization_contact_actions.organization_contact_create,
             "organization_contact_update": organization_contact_actions.organization_contact_update,
             "organization_contact_delete": organization_contact_actions.organization_contact_delete,
+            "dcat_catalog_show": dcat_actions.dcat_catalog_show,
+            "dcat_catalog_search": dcat_actions.dcat_catalog_search,
+            "dcat_dataset_show": dcat_actions.dcat_dataset_show,
         }
 
     def get_auth_functions(self):

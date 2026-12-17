@@ -919,20 +919,40 @@ msgid "Choose a contact"
 msgstr "Valitse yhteystieto"
 
 #: ckanext/digitraffic_core/templates/scheming/package/read.html:25
+msgid "RDF metadata"
+msgstr "RDF-metatiedot"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:28
 msgid "XML format"
 msgstr "XML-muoto"
 
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:26
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:29
 msgid "N3 format"
 msgstr "N3-muoto"
 
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:27
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:30
 msgid "TTL format"
 msgstr "TTL-muoto"
 
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:28
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:31
 msgid "JSON format"
 msgstr "JSON-muoto"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:34
+msgid "The RDF metadata is not available because the dataset is missing required information."
+msgstr "RDF-metatiedot eivät ole saatavilla, koska aineistosta puuttuu pakollisia tietoja."
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:37
+msgid "Information to add or correct:"
+msgstr "Lisättävät tai korjattavat tiedot:"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:39
+msgid "Dataset:"
+msgstr "Tietoaineisto:"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:47
+msgid "Resources:"
+msgstr "Resurssit:"
 
 #: ckanext/digitraffic_core/templates/scheming/package/snippets/additional_info.html:89
 msgid "State"

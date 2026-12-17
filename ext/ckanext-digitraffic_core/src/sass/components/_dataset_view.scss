@@ -8,4 +8,32 @@
 
 .module-content section.rdf-links {
     margin-bottom: 20px;
+
+    .metadata-problems {
+        p {
+            margin-bottom: 0.25rem;
+        }
+
+        .metadata-problems-group {
+            font-weight: 600;
+            margin-top: 0.75rem;
+        }
+
+        ul {
+            margin-bottom: 0;
+            padding-left: 1.25rem;
+        }
+
+        a,
+        a:hover,
+        a:focus {
+            color: var(--bs-link-color);
+            text-decoration: none;
+        }
+
+        a:hover,
+        a:focus {
+            color: var(--bs-link-hover-color);
+        }
+    }
 }
