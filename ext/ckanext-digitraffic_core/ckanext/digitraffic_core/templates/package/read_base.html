@@ -4,3 +4,7 @@
 
 {% block package_license %}
 {% endblock %}
+
+{% block content_primary_nav %}
+  {{ h.build_nav_icon(dataset_type ~ '.read', _('Dataset'),  id=pkg.name, icon='sitemap') }}
+{% endblock %}

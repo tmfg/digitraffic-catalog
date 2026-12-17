@@ -1436,3 +1436,52 @@ msgstr "Värdet hör inte till vokabulären {namespace}"
 msgid "Only a system administrator can set this field."
 msgstr "Endast en systemadministratör kan ange detta fält."
 
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "About the service"
+msgstr "Om tjänsten"
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "What is a national access point?"
+msgstr "Vad är en nationell kontaktpunkt?"
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:35
+msgid "Privacy and terms of use"
+msgstr "Dataskydd och användarvillkor"
+
+#: ckanext/digitraffic_core/templates/home/guides.html:3
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:25
+msgid "Guides"
+msgstr "Anvisningar"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Traffic Situation"
+msgstr "Trafikläget"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Fintraffic App"
+msgstr "Fintraffic Appen"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback Channel"
+msgstr "Responskanalen"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Train Departures"
+msgstr "Tågavgångar"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Accessibility"
+msgstr "Tillgänglighetsutlåtande"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Privacy policy"
+msgstr "Dataskydd"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback"
+msgstr "Respons"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Contact information"
+msgstr "Kontaktinformation"

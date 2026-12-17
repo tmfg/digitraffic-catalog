@@ -35,10 +35,12 @@ export const Dropdown = <T extends HTMLElement>(): ckan.Module<T, DropdownMO> =>
         case ' ':
         case 'Enter':
           event.preventDefault()
+          event.stopPropagation()
           this._toggleList()
           break
         case 'ArrowDown':
           event.preventDefault()
+          event.stopPropagation()
           this._focus('first')
           break
       }
@@ -51,18 +53,21 @@ export const Dropdown = <T extends HTMLElement>(): ckan.Module<T, DropdownMO> =>
       switch (key) {
         case 'Escape':
           event.preventDefault()
+          event.stopPropagation()
           this._closeList()
           this._focus('menuController')
           break
         case 'ArrowDown':
           if (!$(event.target).is('select')) {
             event.preventDefault()
+            event.stopPropagation()
             this._focus('next')
           }
           break
         case 'ArrowUp':
           if (!$(event.target).is('select')) {
             event.preventDefault()
+            event.stopPropagation()
             this._focus('previous')
           }
           break
