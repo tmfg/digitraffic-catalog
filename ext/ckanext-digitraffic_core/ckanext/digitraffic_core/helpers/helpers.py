@@ -119,13 +119,19 @@ def get_organization_dataset_counts():
 
 
 def get_site_title():
-    titles = {
-        "en": "Traffic Data Catalogue",
-        "fi": "Liikennedatakatalogi",
-        "sv": "Trafikdatakatalog",
-    }
-    lang = toolkit.h.lang()
-    return titles.get(lang, config.get("ckan.site_title", "CKAN"))
+    return "NAP"
+
+
+_PRIVACY_POLICY_URL = "https://www.fintraffic.fi/fi/fintraffic/tietosuoja-ja-kayttoehdot"
+PRIVACY_POLICY_URLS = {
+    "fi": _PRIVACY_POLICY_URL,
+    "en": _PRIVACY_POLICY_URL,
+    "sv": _PRIVACY_POLICY_URL,
+}
+
+
+def privacy_policy_url() -> str:
+    return PRIVACY_POLICY_URLS.get(toolkit.h.lang(), PRIVACY_POLICY_URLS["fi"])
 
 
 def organization_contact_choices(owner_org: Optional[str]) -> dict[str, Any]:
@@ -177,6 +183,7 @@ helpers = {
     "dataset_display_name": dataset_display_name,
     "get_organization_dataset_counts": get_organization_dataset_counts,
     "get_site_title": get_site_title,
+    "privacy_policy_url": privacy_policy_url,
     "organization_contact_choices": organization_contact_choices,
     "affiliation_choices": affiliation_choices,
     "vaco_validation": vaco_validation,

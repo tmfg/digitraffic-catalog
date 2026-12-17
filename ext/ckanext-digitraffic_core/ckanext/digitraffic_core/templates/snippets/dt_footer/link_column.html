@@ -1,10 +1,9 @@
 <div class="footer-menu">
     <ul class="footer-menu-link-list">
-        {% for link in links %}
+        {% for link in links if not link.only_lang or link.only_lang == h.lang() %}
         <li>
-            <a href="{{ link.url }}" class="link" target="_blank" rel="noopener noreferrer">
+            <a href="{{ (link.urls or {}).get(h.lang()) or link.url }}" class="link" target="_blank" rel="noopener noreferrer">
                 <span>{{ link.title }}</span>
-                <i data-lucide="external-link"></i>
             </a>
         </li>
         {% endfor %}

@@ -1480,3 +1480,52 @@ msgstr "Arvo ei kuulu sanastoon {namespace}"
 msgid "Only a system administrator can set this field."
 msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
 
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "About the service"
+msgstr "Tietoja palvelusta"
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "What is a national access point?"
+msgstr "Mikä on kansallinen yhteyspiste?"
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:35
+msgid "Privacy and terms of use"
+msgstr "Tietosuoja ja käyttöehdot"
+
+#: ckanext/digitraffic_core/templates/home/guides.html:3
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:25
+msgid "Guides"
+msgstr "Ohjeet"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Traffic Situation"
+msgstr "Liikennetilanne"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Fintraffic App"
+msgstr "Fintraffic Mobiili"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback Channel"
+msgstr "Palauteväylä"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Train Departures"
+msgstr "Junalähdöt"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Accessibility"
+msgstr "Saavutettavuus"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Privacy policy"
+msgstr "Tietosuoja ja käyttöehdot"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback"
+msgstr "Palaute"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Contact information"
+msgstr "Yhteystiedot"

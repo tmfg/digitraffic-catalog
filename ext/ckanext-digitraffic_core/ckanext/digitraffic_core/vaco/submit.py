@@ -11,6 +11,9 @@ from ckanext.digitraffic_core.identifiers.ytunnus import Ytunnus
 from ckanext.digitraffic_core.orm_model.organization_contact_repository import (
     OrganizationContactRepository,
 )
+from ckanext.digitraffic_core.orm_model.vaco_context_repository import (
+    VacoContextRepository,
+)
 from ckanext.digitraffic_core.orm_model.vaco_entry import VacoEntry
 from ckanext.digitraffic_core.vaco.client import VacoApiError, VacoClient
 from ckanext.digitraffic_core.vaco.resources import (
@@ -61,6 +64,7 @@ def build_payload(
     format: str,
     business_id: str,
     operator_name: str,
+    context: str,
     contact_email: Optional[str] = None,
 ) -> dict[str, Any]:
     dataset_label = _id_with_name(package["id"], package.get("title_translated"))
@@ -71,7 +75,7 @@ def build_payload(
         "format": format,
         "name": f"{dataset_label} / {resource_label} / {FORMAT_NAMES[format]}",
         "businessId": business_id,
-        "context": resource["id"],
+        "context": context,
         # VACO adds a company it does not know yet only when the caller is FINAP.
         "metadata": {"caller": "FINAP", "operator-name": operator_name},
         "notifications": _contact_emails(package),
@@ -174,12 +178,15 @@ def submit_resource(
             package["owner_org"],
         )
         return SubmitOutcome.NO_YTUNNUS
+    # Stored on the first send, so the context stays the same whatever happens to the resource dict
+    context = VacoContextRepository(model.Session).assign_context(resource["id"])
     payload = build_payload(
         package,
         resource,
         format,
         business_id,
         organization.title if organization else "",
+        context,
         _organization_email(organization.id),
     )
     if _submit(client, package, resource, payload):
@@ -207,10 +214,11 @@ def _submit(
 ) -> bool:
     submitted_at = datetime.now(timezone.utc)
     log.debug(
-        "Sending resource %s of dataset %s (%s) to %s",
+        "Sending resource %s of dataset %s (%s, context %s) to %s",
         resource["id"],
         package["name"],
         payload["format"],
+        payload["context"],
         client.queue_url,
     )
     try:
