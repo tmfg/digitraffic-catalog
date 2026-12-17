@@ -2,6 +2,8 @@ import os
 import yaml
 import json
 
+from ckanext.digitraffic_core.profiles.metadata_validity import METADATA_VALID_FIELD, has_valid_metadata
+
 DATASET_FIELDS_WITH_REPEATING_SUBFIELDS = [
     "contact_point",
     "rights_holder",
@@ -137,4 +139,5 @@ def before_dataset_index(data_dict):
                 # A multi-valued dynamic field is also defined in the Solr schema for fields
                 # matching this pattern. Multi-valued means that an array can be given as the value.
                 data_dict[f"res_extras_{field}"] = list(field_texts)
+    data_dict[METADATA_VALID_FIELD] = "true" if has_valid_metadata(data) else "false"
     return data_dict

@@ -919,20 +919,40 @@ msgid "Choose a contact"
 msgstr "Valitse yhteystieto"
 
 #: ckanext/digitraffic_core/templates/scheming/package/read.html:25
+msgid "RDF metadata"
+msgstr "RDF-metatiedot"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:28
 msgid "XML format"
 msgstr "XML-muoto"
 
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:26
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:29
 msgid "N3 format"
 msgstr "N3-muoto"
 
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:27
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:30
 msgid "TTL format"
 msgstr "TTL-muoto"
 
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:28
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:31
 msgid "JSON format"
 msgstr "JSON-muoto"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:34
+msgid "The RDF metadata is not available because the dataset is missing required information."
+msgstr "RDF-metatiedot eivät ole saatavilla, koska aineistosta puuttuu pakollisia tietoja."
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:37
+msgid "Information to add or correct:"
+msgstr "Lisättävät tai korjattavat tiedot:"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:39
+msgid "Dataset:"
+msgstr "Tietoaineisto:"
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:47
+msgid "Resources:"
+msgstr "Resurssit:"
 
 #: ckanext/digitraffic_core/templates/scheming/package/snippets/additional_info.html:89
 msgid "State"
@@ -1460,3 +1480,52 @@ msgstr "Arvo ei kuulu sanastoon {namespace}"
 msgid "Only a system administrator can set this field."
 msgstr "Vain järjestelmän pääkäyttäjä voi asettaa tämän kentän."
 
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "About the service"
+msgstr "Tietoja palvelusta"
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "What is a national access point?"
+msgstr "Mikä on kansallinen yhteyspiste?"
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:35
+msgid "Privacy and terms of use"
+msgstr "Tietosuoja ja käyttöehdot"
+
+#: ckanext/digitraffic_core/templates/home/guides.html:3
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:25
+msgid "Guides"
+msgstr "Ohjeet"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Traffic Situation"
+msgstr "Liikennetilanne"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Fintraffic App"
+msgstr "Fintraffic Mobiili"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback Channel"
+msgstr "Palauteväylä"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Train Departures"
+msgstr "Junalähdöt"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Accessibility"
+msgstr "Saavutettavuus"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Privacy policy"
+msgstr "Tietosuoja ja käyttöehdot"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback"
+msgstr "Palaute"
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Contact information"
+msgstr "Yhteystiedot"

@@ -1,0 +1,19 @@
+{% ckan_extends %}
+
+{% block user_nums %}
+{% set num_followers = h.follow_count('user', user.id) %}
+<div class="nums">
+  <dl>
+    <dt>{{ _('Followers') }}</dt>
+    <dd>{{ h.SI_number_span(num_followers) }}</dd>
+  </dl>
+  <dl>
+    <dt>{{ h.humanize_entity_type('package', dataset_type, 'facet label') or _('Datasets') }}</dt>
+    <dd>{{ h.SI_number_span(user.number_created_packages) }}</dd>
+  </dl>
+  <dl>
+    <dt>{{ h.humanize_entity_type('organization', org_type, 'facet label') or _('Organizations') }}</dt>
+    <dd>{{ orgs_available | count }}</dd>
+  </dl>
+</div>
+{% endblock %}

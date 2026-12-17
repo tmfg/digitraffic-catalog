@@ -779,19 +779,39 @@ msgid "Choose a contact"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/scheming/package/read.html:25
-msgid "XML format"
-msgstr ""
-
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:26
-msgid "N3 format"
-msgstr ""
-
-#: ckanext/digitraffic_core/templates/scheming/package/read.html:27
-msgid "TTL format"
+msgid "RDF metadata"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/scheming/package/read.html:28
+msgid "XML format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:29
+msgid "N3 format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:30
+msgid "TTL format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:31
 msgid "JSON format"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:34
+msgid "The RDF metadata is not available because the dataset is missing required information."
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:37
+msgid "Information to add or correct:"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:39
+msgid "Dataset:"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/scheming/package/read.html:47
+msgid "Resources:"
 msgstr ""
 
 #: ckanext/digitraffic_core/templates/scheming/package/snippets/additional_info.html:89
@@ -1285,3 +1305,52 @@ msgstr ""
 msgid "Only a system administrator can set this field."
 msgstr ""
 
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "About the service"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:21
+msgid "What is a national access point?"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:35
+msgid "Privacy and terms of use"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/home/guides.html:3
+#: ckanext/digitraffic_core/templates/snippets/dt_header/app_navigation.html:25
+msgid "Guides"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Traffic Situation"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Fintraffic App"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback Channel"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Train Departures"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Accessibility"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Privacy policy"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Feedback"
+msgstr ""
+
+#: ckanext/digitraffic_core/templates/footer.html
+msgid "Contact information"
+msgstr ""
