@@ -5,15 +5,17 @@ from ckan.tests import factories
 
 
 @pytest.mark.usefixtures("with_plugins", "clean_db")
-class TestTagsFacetRemoved:
-    def test_dataset_search_has_no_tags_facet(self, app):
+class TestUnusedFacetsRemoved:
+    @pytest.mark.parametrize("facet_title", ["Avainsanat", "Lisenssit"])
+    def test_dataset_search_does_not_have_the_facet(self, app, facet_title):
         body = app.get("/fi/dataset/").body
 
-        assert "Avainsanat" not in body
+        assert facet_title not in body
 
-    def test_organization_page_has_no_tags_facet(self, app):
+    @pytest.mark.parametrize("facet_title", ["Avainsanat", "Lisenssit"])
+    def test_organization_page_does_not_have_the_facet(self, app, facet_title):
         organization = factories.Organization()
 
         body = app.get(f"/fi/organization/{organization['name']}").body
 
-        assert "Avainsanat" not in body
+        assert facet_title not in body
