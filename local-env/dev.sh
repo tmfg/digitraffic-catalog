@@ -22,6 +22,8 @@ usage: ./dev.sh <command> [args]
   reload                    docker compose restart ckan        (after Python changes)
   reload-env                docker compose up -d --force-recreate (after .env.local changes)
   attach                    docker compose attach ckan         (pdb; detach with Ctrl-P Ctrl-Q)
+  admin <username>          docker compose exec -u ckan ckan ckan sysadmin add <username>
+                            gives sysadmin rights to an existing user
 
 Set DIGITRAFFIC_CI_PATH env variable.
 EOF
@@ -78,6 +80,14 @@ case "$command" in
     ;;
   attach)
     docker compose attach ckan
+    ;;
+  admin)
+    if [[ $# -ne 1 ]]; then
+      usage
+      exit 1
+    fi
+    # shellcheck disable=SC2086
+    docker compose exec $exec_opts -u ckan ckan ckan sysadmin add "$1"
     ;;
   help | -h | --help)
     usage

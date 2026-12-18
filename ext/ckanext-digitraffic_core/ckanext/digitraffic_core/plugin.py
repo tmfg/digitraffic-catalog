@@ -81,7 +81,7 @@ from ckanext.digitraffic_core.views.removed_view import RemovedView
 from flask import Blueprint
 
 
-_REMOVED_FACETS = ("tags", "license_id")
+_REMOVED_FACETS = ("tags", "license_id", "groups")
 
 
 @toolkit.blanket.config_declarations
