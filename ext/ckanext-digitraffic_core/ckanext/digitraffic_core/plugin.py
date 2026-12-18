@@ -81,6 +81,9 @@ from ckanext.digitraffic_core.views.removed_view import RemovedView
 from flask import Blueprint
 
 
+_REMOVED_FACETS = ("tags", "license_id")
+
+
 @toolkit.blanket.config_declarations
 class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
     """Digitraffic core plugin."""
@@ -169,11 +172,13 @@ class DigitrafficCorePlugin(plugins.SingletonPlugin, DefaultTranslation):
         toolkit.add_resource("assets", "digitraffic_web_component")
 
     def dataset_facets(self, facets_dict, package_type):
-        facets_dict.pop("groups", None)
+        for facet in _REMOVED_FACETS:
+            facets_dict.pop(facet, None)
         return facets_dict
 
     def organization_facets(self, facets_dict, organization_type, package_type):
-        facets_dict.pop("groups", None)
+        for facet in _REMOVED_FACETS:
+            facets_dict.pop(facet, None)
         return facets_dict
 
     def before_dataset_index(self, data_dict):
